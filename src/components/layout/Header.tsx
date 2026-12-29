@@ -153,7 +153,7 @@ export function Header() {
               asChild
               size="md"
               tone={useDarkControls ? 'dark' : 'default'}
-              aria-label={`Saved events (${savedIds.length})`}
+              aria-label={`Saved ${savedIds.length} ${savedIds.length === 1 ? 'event' : 'events'}`}
               icon={<Bookmark className="size-4" />}
             >
               <Link to="/saved">
@@ -210,7 +210,7 @@ export function Header() {
               size="lg"
               tone={useDarkControls ? 'dark' : 'default'}
               className="min-w-[44px] !px-2"
-              aria-label={`Saved events (${savedIds.length})`}
+              aria-label={`${savedIds.length} saved ${savedIds.length === 1 ? 'event' : 'events'}`}
             >
               <Link to="/saved" className="inline-flex items-center !gap-1">
                 <Bookmark aria-hidden="true" className="size-4" />

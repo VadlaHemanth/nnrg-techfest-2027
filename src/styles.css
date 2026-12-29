@@ -663,6 +663,7 @@ html.motion-off .lite-btn:active { transform: none; }
 }
 .toss-handle::before { content: ''; width: 32px; height: 4px; border-radius: 4px; background: var(--border); }
 .event-copy h4 { font-size: clamp(20px, 1.65vw, 24px); line-height: 1.16; letter-spacing: -.035em; font-weight: 680; }
+.event-copy h4 a { display: flex; align-items: center; width: fit-content; min-height: 30px; }
 .event-copy p { font-size: 14px; color: var(--muted-foreground); line-height: 1.5; margin: 8px 0 20px; text-wrap: pretty; }
 .event-actions { display: flex; gap: 12px; margin-top: auto; }
 .event-actions a {
