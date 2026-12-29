@@ -25,9 +25,9 @@ export function isHeroPinned(): boolean {
 
 export function setHeroPinned(pinned: boolean): void {
   heroPinned = pinned
-  if (!pinned) {
-    inHoldWindow = true
-  }
+  inHoldWindow =
+    !pinned || (progress >= SCENE_BANDS.riseEnd - 0.005 && progress <= SCENE_BANDS.holdEnd + 0.005)
+  for (const l of listeners) l(progress)
 }
 
 export function isInHoldWindow(): boolean {
@@ -39,6 +39,9 @@ export function setSceneProgress(p: number): void {
   progress = clamped
   inHoldWindow =
     !heroPinned || (clamped >= SCENE_BANDS.riseEnd - 0.005 && clamped <= SCENE_BANDS.holdEnd + 0.005)
+  if (typeof window !== 'undefined' && window.location.search.includes('qa=1')) {
+    ;(window as unknown as { __nnrgProgress?: number }).__nnrgProgress = clamped
+  }
   for (const l of listeners) l(clamped)
 }
 

@@ -3,13 +3,13 @@ import { SITE } from '@/data/site'
 
 export function Footer() {
   return (
-    <footer className="safe-bottom border-t border-[#E5DDDF] bg-[#FAF8F5] px-4 py-14 sm:px-6 lg:px-8">
+    <footer className="safe-bottom border-t border-[#E5DDDF] bg-[#FAF8F5] px-4 py-14 sm:px-6 lg:px-8 dark:border-white/10 dark:bg-[#090609]/95">
       <div className="mx-auto max-w-[1280px]">
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,0.8fr)_minmax(0,0.8fr)]">
           <div>
             <Link
               to="/"
-              className="inline-flex items-center rounded-md bg-white p-1.5 shadow-[0_1px_4px_rgba(17,14,18,0.08)] ring-1 ring-[#E5DDDF]"
+              className="inline-flex items-center rounded-md bg-white p-1.5 shadow-[0_1px_6px_rgba(0,0,0,0.2)] ring-1 ring-[#E5DDDF] dark:ring-white/20"
             >
               <img
                 src="/media/nnrg-logo-192.webp"
@@ -20,14 +20,14 @@ export function Footer() {
                 className="h-14 w-auto object-contain"
               />
             </Link>
-            <p className="mt-4 max-w-sm text-sm leading-relaxed text-[#625960]">
+            <p className="mt-4 max-w-sm text-sm leading-relaxed text-[#625960] dark:text-[#C7B7BE]">
               {SITE.addressShort}
             </p>
           </div>
 
           {SITE.footer.groups.map((grp) => (
             <div key={grp.heading}>
-              <h3 className="text-xs font-semibold tracking-[0.12em] text-[#171417] uppercase">
+              <h3 className="text-xs font-semibold tracking-[0.12em] text-[#171417] uppercase dark:text-[#F8F3F5]">
                 {grp.heading}
               </h3>
               <ul className="mt-3 space-y-2">
@@ -35,7 +35,7 @@ export function Footer() {
                   <li key={lnk.label}>
                     <Link
                       to={lnk.to}
-                      className="inline-flex min-h-[36px] items-center text-sm text-[#625960] hover:text-[#A6192E]"
+                      className="inline-flex min-h-[36px] items-center text-sm text-[#625960] hover:text-[#A6192E] dark:text-[#C7B7BE] dark:hover:text-[#FF8C9A]"
                     >
                       {lnk.label}
                     </Link>
@@ -46,7 +46,7 @@ export function Footer() {
           ))}
         </div>
 
-        <div className="mt-10 border-t border-[#E5DDDF] pt-6 text-xs text-[#625960]">
+        <div className="mt-10 border-t border-[#E5DDDF] pt-6 text-xs text-[#625960] dark:border-white/10 dark:text-[#A997A0]">
           {SITE.footer.copyright}
         </div>
       </div>

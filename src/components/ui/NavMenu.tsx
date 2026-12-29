@@ -1,15 +1,45 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Menu, X } from 'lucide-react'
 import { useNavigate } from 'react-router'
-import {
-  GlassMenu,
-  GlassMenuContent,
-  GlassMenuItem,
-  GlassMenuSeparator,
-  GlassMenuTrigger,
-} from '@/components/liquid-glass/glass-menu'
-import { useFxMode } from '@/lib/fx'
+import { useGlassActive } from '@/lib/glassReady'
 import { cn } from '@/lib/utils'
+
+const LazyGlassMenuBundle = lazy(() =>
+  import('@/components/liquid-glass/glass-menu').then((m) => ({
+    default: function GlassMenuImpl({
+      open,
+      onOpenChange,
+      items,
+      dark,
+      onSelect,
+    }: {
+      open: boolean
+      onOpenChange: (open: boolean) => void
+      items: NavMenuItemSpec[]
+      dark: boolean
+      onSelect: (item: NavMenuItemSpec) => void
+    }) {
+      return (
+        <m.GlassMenu open={open} onOpenChange={onOpenChange}>
+          <m.GlassMenuTrigger
+            aria-label="Open navigation menu"
+            className={cn('h-11 w-11 px-0', dark ? 'text-white' : 'text-[#171417]')}
+          >
+            <Menu aria-hidden="true" className="size-5" />
+          </m.GlassMenuTrigger>
+          <m.GlassMenuContent align="end" side="bottom" sideOffset={8}>
+            {items.map((item) => (
+              <div key={item.label}>
+                {item.separatorBefore && <m.GlassMenuSeparator />}
+                <m.GlassMenuItem onSelect={() => onSelect(item)}>{item.label}</m.GlassMenuItem>
+              </div>
+            ))}
+          </m.GlassMenuContent>
+        </m.GlassMenu>
+      )
+    },
+  })),
+)
 
 export interface NavMenuItemSpec {
   label: string
@@ -25,7 +55,7 @@ export interface NavMenuProps {
 }
 
 export function NavMenu({ items, dark = false, className = '' }: NavMenuProps) {
-  const fx = useFxMode()
+  const glassActive = useGlassActive()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
 
@@ -46,35 +76,7 @@ export function NavMenu({ items, dark = false, className = '' }: NavMenuProps) {
     navigate(item.to)
   }
 
-  if (fx === 'full') {
-    return (
-      <div className={className}>
-        <GlassMenu open={open} onOpenChange={setOpen}>
-          <GlassMenuTrigger
-            aria-label="Open navigation menu"
-            className={cn(
-              'h-12 w-12 px-0',
-              dark ? 'text-white' : 'text-[#171417]',
-            )}
-          >
-            <Menu aria-hidden="true" className="size-5" />
-          </GlassMenuTrigger>
-          <GlassMenuContent align="end" side="bottom" sideOffset={8}>
-            {items.map((item) => (
-              <div key={item.label}>
-                {item.separatorBefore && <GlassMenuSeparator />}
-                <GlassMenuItem onSelect={() => handleSelect(item)}>
-                  {item.label}
-                </GlassMenuItem>
-              </div>
-            ))}
-          </GlassMenuContent>
-        </GlassMenu>
-      </div>
-    )
-  }
-
-  return (
+  const fallback = (
     <div className={cn('relative', className)}>
       <button
         type="button"
@@ -82,29 +84,33 @@ export function NavMenu({ items, dark = false, className = '' }: NavMenuProps) {
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         className={cn(
-          'inline-flex size-11 cursor-pointer items-center justify-center rounded-full border backdrop-blur-md transition-colors',
+          'inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border backdrop-blur-md transition-colors',
           dark
-            ? 'border-white/25 bg-[#110E12]/50 text-white'
+            ? 'border-white/25 bg-[#110E12]/55 text-white'
             : 'border-[#E5DDDF] bg-white/90 text-[#171417]',
         )}
       >
-        {open ? <X aria-hidden="true" className="size-5" /> : <Menu aria-hidden="true" className="size-5" />}
+        {open ? (
+          <X aria-hidden="true" className="size-5" />
+        ) : (
+          <Menu aria-hidden="true" className="size-5" />
+        )}
       </button>
       {open && (
         <nav
           aria-label="Mobile menu"
-          className="absolute right-0 top-14 z-50 min-w-[210px] rounded-2xl border border-[#E5DDDF] bg-[#FAF8F5] p-2 shadow-xl"
+          className="absolute right-0 top-14 z-50 min-w-[220px] rounded-2xl border border-[#E5DDDF] bg-[#FAF8F5]/95 p-2 shadow-xl backdrop-blur-xl dark:border-white/16 dark:bg-[#170e14]/95"
         >
           {items.map((item) => (
             <div key={item.label}>
-              {item.separatorBefore && <div className="my-1.5 h-px bg-[#E5DDDF]" />}
+              {item.separatorBefore && <div className="my-1.5 h-px bg-[#E5DDDF] dark:bg-white/12" />}
               <a
                 href={item.to}
                 onClick={(e) => {
                   e.preventDefault()
                   handleSelect(item)
                 }}
-                className="flex min-h-[44px] items-center rounded-xl px-3.5 text-sm font-medium text-[#171417] hover:bg-[#F7E9EC] hover:text-[#450D20]"
+                className="flex min-h-[44px] items-center rounded-xl px-3.5 text-sm font-medium text-[#171417] hover:bg-[#F7E9EC] hover:text-[#450D20] dark:text-[#F8F3F5] dark:hover:bg-white/10 dark:hover:text-white"
               >
                 {item.label}
               </a>
@@ -112,6 +118,24 @@ export function NavMenu({ items, dark = false, className = '' }: NavMenuProps) {
           ))}
         </nav>
       )}
+    </div>
+  )
+
+  if (!glassActive) {
+    return fallback
+  }
+
+  return (
+    <div className={className}>
+      <Suspense fallback={fallback}>
+        <LazyGlassMenuBundle
+          open={open}
+          onOpenChange={setOpen}
+          items={items}
+          dark={dark}
+          onSelect={handleSelect}
+        />
+      </Suspense>
     </div>
   )
 }

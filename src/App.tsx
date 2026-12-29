@@ -1,6 +1,5 @@
 import { lazy, Suspense } from 'react'
 import { Route, Routes, useLocation } from 'react-router'
-import { GlassSurfaceProvider } from '@/components/liquid-glass'
 import { Header } from '@/components/layout/Header'
 import { ToastRegion } from '@/components/ui/ToastRegion'
 import { useScrollMemory } from '@/hooks/useScrollMemory'
@@ -29,7 +28,7 @@ const OpticsLab = import.meta.env.DEV
 
 function RouteFallback() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#FAF8F5] pt-[76px] text-sm text-[#625960]">
+    <div className="flex min-h-screen items-center justify-center bg-[#FAF8F5] pt-[76px] text-sm text-[#625960] dark:bg-[#0B070A] dark:text-[#C7B7BE]">
       Loading…
     </div>
   )
@@ -41,7 +40,7 @@ export function App() {
   const background = (location.state as { background?: typeof location } | null)?.background
 
   return (
-    <GlassSurfaceProvider surface="hybrid">
+    <>
       <a href="#main" className="skip-link">
         Skip to main content
       </a>
@@ -63,7 +62,8 @@ export function App() {
           </Routes>
         )}
       </Suspense>
+      <div aria-hidden="true" className="nnrg-page-vignette" />
       <ToastRegion />
-    </GlassSurfaceProvider>
+    </>
   )
 }

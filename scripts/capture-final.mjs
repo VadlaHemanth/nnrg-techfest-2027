@@ -7,6 +7,42 @@ const BASE = 'http://127.0.0.1:4173'
 const OUT = '/home/ubuntu/.gemini/antigravity-cli/brain/02942294-3feb-4d21-8448-53d49e1e1579/shots/final'
 await fs.mkdir(OUT, { recursive: true })
 
+async function waitForTotalPin(page, fallback = 4500) {
+  let totalPin = 0
+  for (let i = 0; i < 80; i++) {
+    const res = await page.evaluate(() => {
+      const dept = document.getElementById('departments')
+      const pin = dept ? Math.max(0, dept.getBoundingClientRect().top + window.scrollY - window.innerHeight) : 0
+      const expected = Math.round(window.innerHeight * (window.innerWidth / window.innerHeight <= 0.8 ? 4.2 : 5.0))
+      return { pin, expected }
+    })
+    totalPin = res.pin
+    if (res.pin >= res.expected - 40) return res.pin
+    await page.waitForTimeout(100)
+  }
+  return totalPin || fallback
+}
+
+async function waitForProgress(page, frac, maxWaitMs = 7000) {
+  const start = Date.now()
+  while (Date.now() - start < maxWaitMs) {
+    const p = await page.evaluate(() => window.__nnrgProgress)
+    if (typeof p === 'number' && Math.abs(p - frac) < 0.015) break
+    await page.waitForTimeout(80)
+  }
+  await page.evaluate(
+    () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null)))),
+  )
+  await page.waitForTimeout(300)
+}
+
+const blurActive = async (p) => {
+  await p.evaluate(() => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+  })
+  await p.waitForTimeout(180)
+}
+
 const browser = await chromium.launch(
   chromiumLaunchOptions([
     '--use-gl=angle',
@@ -17,24 +53,20 @@ const browser = await chromium.launch(
 )
 
 try {
-  // 1. Desktop 1440x900 frames + short scroll/hover video
-  const dCtx = await browser.newContext({
-    viewport: { width: 1440, height: 900 },
-    recordVideo: { dir: OUT, size: { width: 1280, height: 800 } },
-  })
+  // 1. Desktop 1440x900 still frames (clean context, NO recordVideo overhead)
+  const dCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
   const dPage = await dCtx.newPage()
+  const dPageErrors = []
+  dPage.on('pageerror', (e) => dPageErrors.push(e.message))
   await dPage.goto(`${BASE}/?qa=1`, { waitUntil: 'networkidle' })
   await dPage.evaluate(() => document.fonts.ready)
-  await dPage.waitForTimeout(800)
-
-  const totalPin = await dPage.evaluate(() => {
-    const dept = document.getElementById('departments')
-    return dept ? Math.max(0, dept.getBoundingClientRect().top + window.scrollY - window.innerHeight) : 4500
-  })
+  const totalPin = await waitForTotalPin(dPage, 4500)
+  await dPage.waitForTimeout(1000)
 
   const shotD = async (frac, name) => {
     await dPage.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), Math.round(totalPin * frac))
-    await dPage.waitForTimeout(750)
+    await waitForProgress(dPage, frac)
+    await blurActive(dPage)
     await dPage.screenshot({ path: path.join(OUT, `${name}.png`) })
   }
 
@@ -42,16 +74,33 @@ try {
   await shotD(0.26, 'd-02-partial-rise')
   await shotD(0.42, 'd-03-settled-title')
 
-  // Pointer hover sweep over line 2 ink for video & capture
-  const h1Box = await dPage.locator('h1').boundingBox()
-  if (h1Box) {
-    const ty = h1Box.y + h1Box.height * 0.62
-    await dPage.mouse.move(h1Box.x + h1Box.width * 0.14, ty)
-    for (let s = 1; s <= 9; s++) {
-      await dPage.mouse.move(h1Box.x + h1Box.width * (0.14 + s * 0.075), ty, { steps: 3 })
-      await dPage.waitForTimeout(30)
+  // Pointer hover sweep over line 2 ink for ruby glint capture
+  for (let i = 0; i < 80; i++) {
+    const ready = await dPage.evaluate(() => {
+      const y = document.querySelectorAll('[data-title-line]')[1]?.getBoundingClientRect().y ?? 999
+      return Boolean(window.__nnrgQA?.armed && window.__nnrgQA?.inkReady && y < 360)
+    })
+    if (ready) break
+    await dPage.waitForTimeout(100)
+  }
+  await dPage.waitForTimeout(300)
+  const span2 = await dPage.locator('[data-title-line]').nth(1).boundingBox()
+  if (span2) {
+    const sy = span2.y + span2.height * 0.26
+    await dPage.mouse.move(span2.x + span2.width * 0.06, sy)
+    for (let s = 1; s <= 10; s++) {
+      await dPage.mouse.move(span2.x + span2.width * (0.06 + s * 0.05), sy, { steps: 2 })
+      await dPage.waitForTimeout(35)
     }
-    await dPage.waitForTimeout(70)
+    await dPage.waitForTimeout(40)
+    const qaState = await dPage.evaluate(() => window.__nnrgQA)
+    console.log('HOVER_QA:', JSON.stringify(qaState))
+    if (dPageErrors.length > 0) {
+      throw new Error(`Page errors during hover: ${dPageErrors.join('; ')}`)
+    }
+    if (!qaState || qaState.glowActivations < 1 || qaState.starsSpawned < 5) {
+      throw new Error(`Hover starfield did not activate properly: ${JSON.stringify(qaState)}`)
+    }
     await dPage.screenshot({ path: path.join(OUT, 'd-04-hover.png') })
   }
 
@@ -59,54 +108,110 @@ try {
   await shotD(0.81, 'd-06-portico')
   await shotD(0.915, 'd-07-gate-open')
 
-  // Scroll into home sections
-  const scrollSection = async (id, name) => {
+  const scrollSection = async (id, headingSelector, name) => {
     await dPage.evaluate((sid) => {
-      document.getElementById(sid)?.scrollIntoView({ behavior: 'instant' })
+      const el = document.getElementById(sid)
+      if (el) el.scrollIntoView({ behavior: 'instant', block: 'start' })
     }, id)
-    await dPage.waitForTimeout(700)
+    await dPage.evaluate(
+      () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null)))),
+    )
+    await dPage.waitForTimeout(300)
+    await dPage.evaluate((sid) => {
+      const el = document.getElementById(sid)
+      if (!el) return
+      const y = Math.max(0, el.getBoundingClientRect().top + window.scrollY - 68)
+      window.scrollTo({ top: y, behavior: 'instant' })
+    }, id)
+    await dPage.evaluate(
+      () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null)))),
+    )
+    await dPage.waitForTimeout(650)
+    await dPage.locator(headingSelector).waitFor({ state: 'visible', timeout: 15000 })
+    await blurActive(dPage)
     await dPage.screenshot({ path: path.join(OUT, `${name}.png`) })
   }
-  await scrollSection('departments', 'd-08-departments')
-  await scrollSection('team', 'd-09-team')
-  await scrollSection('faq', 'd-10-faq')
-  await scrollSection('arrive', 'd-11-map')
+  await scrollSection('departments', '#depts-heading', 'd-08-departments')
+  await dPage
+    .getByRole('radiogroup', { name: /Filter events by department/i })
+    .getByRole('radio', { name: /CSE \(AI & ML\)/i })
+    .click()
+  await dPage.waitForTimeout(750)
+  await blurActive(dPage)
+  await dPage.screenshot({ path: path.join(OUT, 'd-08b-dept-filtered.png') })
+  await scrollSection('team', '#team-heading', 'd-09-team')
+  await scrollSection('faq', '#faq-heading', 'd-10-faq')
+  await scrollSection('arrive', '#arrive-heading', 'd-11-map')
 
-  // Inner routes
-  await dPage.goto(`${BASE}/departments/aiml`, { waitUntil: 'networkidle' })
-  await dPage.waitForTimeout(500)
-  await dPage.screenshot({ path: path.join(OUT, 'd-12-deck.png') })
-
-  await dPage.goto(`${BASE}/events`, { waitUntil: 'networkidle' })
-  await dPage.waitForTimeout(600)
-  await dPage.screenshot({ path: path.join(OUT, 'd-13-events.png') })
-
-  // Save 2 events and capture Saved & Register queue
-  await dPage.getByRole('button', { name: /Save Speak Sphere/i }).click()
-  await dPage.getByRole('button', { name: /Save Paper Presentation/i }).first().click()
-  await dPage.goto(`${BASE}/saved`, { waitUntil: 'networkidle' })
-  await dPage.waitForTimeout(450)
-  await dPage.screenshot({ path: path.join(OUT, 'd-14-saved.png') })
-
-  await dPage.goto(`${BASE}/register?mode=saved`, { waitUntil: 'networkidle' })
-  await dPage.waitForTimeout(450)
-  await dPage.screenshot({ path: path.join(OUT, 'd-15-register-queue.png') })
-
-  const videoPath = await dPage.video()?.path()
-  await dCtx.close()
-  if (videoPath) {
-    await fs.rename(videoPath, path.join(OUT, 'desktop-scroll-hover.webm')).catch(() => {})
+  // Inner routes on fresh page (zero hero WebGL carryover)
+  const iPage = await dCtx.newPage()
+  const snapRoute = async (route, name, after) => {
+    await iPage.goto(`${BASE}${route}`, { waitUntil: 'load' })
+    await iPage.locator('h1').waitFor({ state: 'visible', timeout: 30000 })
+    await iPage.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+    await iPage.waitForTimeout(900)
+    if (after) await after(iPage)
+    await blurActive(iPage)
+    await iPage.screenshot({ path: path.join(OUT, `${name}.png`) })
   }
+  // New Department stack-to-grid choreography: capture stacked top state + scrolled arranged grid state
+  await snapRoute('/departments/aiml', 'd-12-deck-stack')
+  await iPage.evaluate(() => window.scrollTo({ top: Math.round(window.innerHeight * 0.44), behavior: 'instant' }))
+  await iPage.waitForTimeout(1000)
+  await blurActive(iPage)
+  await iPage.screenshot({ path: path.join(OUT, 'd-12b-deck-arranged.png') })
+  await iPage.screenshot({ path: path.join(OUT, 'd-12-deck.png') })
+
+  await snapRoute('/events', 'd-13-events')
+  await iPage.getByRole('button', { name: /Save Speak Sphere/i }).click()
+  await iPage.getByRole('button', { name: /Save Paper Presentation/i }).first().click()
+  await iPage.waitForTimeout(300)
+  await snapRoute('/saved', 'd-14-saved')
+  await snapRoute('/register?mode=saved', 'd-15-register-queue')
+  await dCtx.close()
 
   // 2. Desktop Motion Off & fx=lite
   const offCtx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
   const offPage = await offCtx.newPage()
   await offPage.goto(`${BASE}/?fx=lite`, { waitUntil: 'networkidle' })
+  await offPage.locator('h1').waitFor({ state: 'visible', timeout: 15000 })
   await offPage.waitForTimeout(500)
   await offPage.screenshot({ path: path.join(OUT, 'd-16-motion-off-lite.png') })
   await offCtx.close()
 
-  // 3. Mobile 390x844 DPR 3 captures
+  // 3. Dedicated short desktop scroll & hover video (separate from still PNG captures)
+  const vidCtx = await browser.newContext({
+    viewport: { width: 1280, height: 800 },
+    recordVideo: { dir: OUT, size: { width: 1280, height: 800 } },
+  })
+  const vPage = await vidCtx.newPage()
+  await vPage.goto(`${BASE}/?qa=1`, { waitUntil: 'networkidle' })
+  const vPin = await waitForTotalPin(vPage, 4000)
+  for (const frac of [0.0, 0.22, 0.42]) {
+    await vPage.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), Math.round(vPin * frac))
+    await waitForProgress(vPage, frac, 4000)
+  }
+  const vSpan2 = await vPage.locator('[data-title-line]').nth(1).boundingBox()
+  if (vSpan2) {
+    const sy = vSpan2.y + vSpan2.height * 0.38
+    for (let s = 0; s <= 10; s++) {
+      await vPage.mouse.move(vSpan2.x + vSpan2.width * (0.1 + s * 0.08), sy, { steps: 2 })
+      await vPage.waitForTimeout(40)
+    }
+  }
+  for (const frac of [0.6, 0.81, 0.915, 0.98]) {
+    await vPage.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), Math.round(vPin * frac))
+    await waitForProgress(vPage, frac, 4000)
+  }
+  const videoPath = await vPage.video()?.path()
+  await vidCtx.close()
+  if (videoPath) {
+    const dest = path.join(OUT, 'desktop-scroll-hover.webm')
+    await fs.rm(dest, { force: true })
+    await fs.rename(videoPath, dest)
+  }
+
+  // 4. Mobile 390x844 DPR 3 captures
   const mCtx = await browser.newContext({
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 3,
@@ -114,17 +219,15 @@ try {
     hasTouch: true,
   })
   const mPage = await mCtx.newPage()
-  await mPage.goto(`${BASE}/`, { waitUntil: 'networkidle' })
+  await mPage.goto(`${BASE}/?qa=1`, { waitUntil: 'networkidle' })
   await mPage.evaluate(() => document.fonts.ready)
-  await mPage.waitForTimeout(900)
-  const mTotal = await mPage.evaluate(() => {
-    const dept = document.getElementById('departments')
-    return dept ? Math.max(0, dept.getBoundingClientRect().top + window.scrollY - window.innerHeight) : 3500
-  })
+  const mTotal = await waitForTotalPin(mPage, 3500)
+  await mPage.waitForTimeout(1000)
 
   const shotM = async (frac, name) => {
     await mPage.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), Math.round(mTotal * frac))
-    await mPage.waitForTimeout(850)
+    await waitForProgress(mPage, frac)
+    await blurActive(mPage)
     await mPage.screenshot({ path: path.join(OUT, `${name}.png`) })
   }
   await shotM(0.0, 'm-01-assembled')
@@ -132,18 +235,30 @@ try {
   await shotM(0.81, 'm-03-portico')
   await shotM(0.915, 'm-04-gate-open')
 
-  await mPage.evaluate(() => document.getElementById('departments')?.scrollIntoView({ behavior: 'instant' }))
-  await mPage.waitForTimeout(500)
+  await mPage.evaluate(() => {
+    const el = document.getElementById('departments')
+    if (el) window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - 64), behavior: 'instant' })
+  })
+  await mPage.locator('#depts-heading').waitFor({ state: 'visible', timeout: 10000 })
+  await mPage.waitForTimeout(900)
+  await blurActive(mPage)
   await mPage.screenshot({ path: path.join(OUT, 'm-05-departments.png') })
+  await mPage.close()
 
-  await mPage.goto(`${BASE}/departments/aiml`, { waitUntil: 'networkidle' })
-  await mPage.waitForTimeout(500)
-  await mPage.screenshot({ path: path.join(OUT, 'm-06-deck.png') })
+  const mInnerPage = await mCtx.newPage()
+  await mInnerPage.goto(`${BASE}/departments/aiml`, { waitUntil: 'load' })
+  await mInnerPage.locator('h1').waitFor({ state: 'visible', timeout: 30000 })
+  await mInnerPage.waitForTimeout(900)
+  await blurActive(mInnerPage)
+  await mInnerPage.screenshot({ path: path.join(OUT, 'm-06-deck.png'), timeout: 60000 })
 
-  await mPage.goto(`${BASE}/events`, { waitUntil: 'networkidle' })
-  await mPage.waitForTimeout(500)
-  await mPage.screenshot({ path: path.join(OUT, 'm-07-events.png') })
+  await mInnerPage.goto(`${BASE}/events`, { waitUntil: 'load' })
+  await mInnerPage.locator('h1').waitFor({ state: 'visible', timeout: 30000 })
+  await mInnerPage.waitForTimeout(900)
+  await blurActive(mInnerPage)
+  await mInnerPage.screenshot({ path: path.join(OUT, 'm-07-events.png'), timeout: 60000 })
 
+  await mInnerPage.close()
   await mCtx.close()
   console.log('FINAL_CAPTURES_OK')
 } finally {

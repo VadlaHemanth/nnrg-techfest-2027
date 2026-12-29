@@ -1,5 +1,5 @@
-import { lazy, Suspense, useSyncExternalStore } from 'react'
-import { useFxMode } from '@/lib/fx'
+import { lazy, Suspense } from 'react'
+import { useGlassActive } from '@/lib/glassReady'
 import { cn } from '@/lib/utils'
 
 const LazyGlassSwitch = lazy(() =>
@@ -41,46 +41,51 @@ function NativeSwitchFallback({
           : 'translate-x-[3px]'
 
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label ?? 'Motion effects'}
-      onClick={() => onChange(!checked)}
-      className={cn(
-        'relative inline-flex shrink-0 cursor-pointer items-center rounded-full border transition-colors duration-150',
-        dims,
-        checked
-          ? 'border-[#A6192E] bg-[#A6192E]'
-          : dark
-            ? 'border-white/30 bg-white/20'
-            : 'border-[#171417]/20 bg-[#171417]/15',
-        className,
-      )}
-    >
-      <span
-        aria-hidden="true"
+    <span className={cn('inline-flex items-center gap-2', className)}>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-label={label ?? 'Motion effects'}
+        onClick={() => onChange(!checked)}
         className={cn(
-          'inline-block rounded-full bg-white shadow-sm transition-transform duration-150',
-          knob,
-          shift,
+          'relative inline-flex shrink-0 cursor-pointer items-center rounded-full border transition-colors duration-150',
+          dims,
+          checked
+            ? 'border-[#A6192E] bg-[#A6192E]'
+            : dark
+              ? 'border-white/30 bg-white/20'
+              : 'border-[#171417]/20 bg-[#171417]/15',
         )}
-      />
-    </button>
+      >
+        <span
+          aria-hidden="true"
+          className={cn(
+            'inline-block rounded-full bg-white shadow-sm transition-transform duration-150',
+            knob,
+            shift,
+          )}
+        />
+      </button>
+      {label && (
+        <span
+          aria-hidden="true"
+          className={cn(
+            'text-xs font-medium whitespace-nowrap select-none',
+            dark ? 'text-white' : 'text-[#171417]',
+          )}
+        >
+          {label}
+        </span>
+      )}
+    </span>
   )
 }
 
-const emptySubscribe = () => () => {}
-
 export function MotionSwitch(props: MotionSwitchProps) {
-  const fx = useFxMode()
-  const mounted = useSyncExternalStore(
-    emptySubscribe,
-    () => true,
-    () => false,
-  )
+  const glassActive = useGlassActive()
 
-  if (fx !== 'full' || !mounted) {
+  if (!glassActive) {
     return <NativeSwitchFallback {...props} />
   }
 

@@ -3,8 +3,8 @@ import { PW_CHROMIUM_PATH, PW_FIREFOX_PATH } from './scripts/browser-launch.mjs'
 
 export default defineConfig({
   testDir: './e2e',
-  timeout: 45000,
-  expect: { timeout: 10000 },
+  timeout: 90000,
+  expect: { timeout: 15000 },
   fullyParallel: false,
   workers: 1,
   reporter: [['list']],

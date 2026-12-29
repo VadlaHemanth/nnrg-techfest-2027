@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@custom-variant dark (&:where(.dark, .dark *));
 
 /* Approved "A — Black Cherry" Design System Tokens */
 @theme {
@@ -27,7 +28,7 @@
   color-scheme: light;
   --background: #faf8f5;
   --foreground: #171417;
-  --surface: #ffffff;
+  --surface: rgba(255, 255, 255, 0.88);
   --muted: #f2ecee;
   --muted-foreground: #625960;
   --hairline: #e5dddf;
@@ -41,12 +42,31 @@
   --ring: #a6192e;
   --stage: #faf8f5;
 
+  --gate-void-bg: linear-gradient(180deg, #1e1418 0%, #3e212b 28%, #e8dce0 76%, #f6eff1 100%);
+  --threshold-veil-bg: radial-gradient(circle at 50% 42%, rgba(250, 248, 245, 0.98) 0%, rgba(247, 233, 236, 0.95) 55%, rgba(250, 248, 245, 1) 100%);
+
   /* Hero defaults (refined dynamically from anchors.json + font measure) */
   --hero-ar: 1.776833;
   --hero-roof-pct: 39.74%;
-  --hero-title-size: clamp(3rem, 7.75vw, 9.6rem);
+  --hero-title-size: clamp(3rem, 10.6vw, 182px);
   --hero-cap-ratio: 0.72;
   --header-h: 64px;
+}
+
+/* Dark Black Cherry Liquid Glass Mode (default — activates verbatim liquid-glass dark optics) */
+html.dark {
+  color-scheme: dark;
+  --background: #0b070a;
+  --foreground: #f8f3f5;
+  --surface: rgba(24, 14, 20, 0.72);
+  --muted: rgba(255, 255, 255, 0.08);
+  --muted-foreground: #c7b7be;
+  --hairline: rgba(255, 255, 255, 0.12);
+  --border: rgba(255, 255, 255, 0.14);
+  --stage: #0b070a;
+
+  --gate-void-bg: linear-gradient(180deg, #070406 0%, #2f0b19 36%, #140a0f 78%, #0b070a 100%);
+  --threshold-veil-bg: radial-gradient(circle at 50% 42%, rgba(69, 13, 32, 0.88) 0%, rgba(22, 10, 16, 0.96) 58%, rgba(11, 7, 10, 1) 100%);
 }
 
 @layer base {
@@ -78,13 +98,13 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--crimson);
+    outline: 2px solid var(--ruby-fx);
     outline-offset: 2px;
   }
 
   ::selection {
-    background: var(--rose-tint);
-    color: var(--cherry);
+    background: rgba(166, 25, 46, 0.42);
+    color: #fff;
   }
 }
 
@@ -95,6 +115,9 @@
   left: max(12px, env(safe-area-inset-left));
   z-index: 120;
   transform: translateY(-160%);
+  opacity: 0;
+  pointer-events: none;
+  clip-path: inset(50%);
   border-radius: 9999px;
   background: var(--crimson);
   color: #fff;
@@ -102,10 +125,50 @@
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
-  transition: transform 180ms var(--ease-out);
+  transition: transform 180ms var(--ease-out), opacity 120ms var(--ease-out);
 }
-.skip-link:focus {
+.skip-link:focus-visible {
   transform: translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+  clip-path: none;
+}
+
+/* Subtle premium fade-opacity corner & edge vignette across the viewport */
+.nnrg-page-vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  background: radial-gradient(
+    120% 108% at 50% 46%,
+    transparent 58%,
+    rgba(69, 13, 32, 0.055) 100%
+  );
+}
+html.dark .nnrg-page-vignette {
+  background:
+    radial-gradient(122% 106% at 50% 46%, transparent 56%, rgba(6, 3, 5, 0.46) 100%),
+    linear-gradient(180deg, rgba(6, 3, 5, 0.14) 0%, transparent 12%, transparent 86%, rgba(6, 3, 5, 0.24) 100%);
+}
+
+/* Subtle edge fade overlay on hero corners/bottom so controls float seamlessly */
+.hero-edge-vignette {
+  background:
+    radial-gradient(130% 100% at 50% 44%, transparent 56%, rgba(11, 7, 10, 0.34) 100%),
+    linear-gradient(180deg, rgba(11, 7, 10, 0.16) 0%, transparent 18%, transparent 74%, rgba(11, 7, 10, 0.44) 100%);
+}
+
+/* Horizontal scroll edge-fade mask for swipeable glass sliders */
+.nnrg-scroll-fade-x {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+}
+@media (min-width: 1024px) {
+  .nnrg-scroll-fade-x {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
 }
 
 /* Hero Headline Vertical Black Cherry Gradient (per line, independent of WebGL) */
@@ -128,7 +191,52 @@
 @media (max-aspect-ratio: 4/5) {
   :root {
     --hero-ar: 0.5625;
+    --hero-title-size: clamp(2.5rem, 16vw, 4.5rem);
   }
+}
+
+/* Pre-hide headline behind building on initial paint when motion is enabled (prevents CLS) */
+.nnrg-title-move {
+  transform: translate3d(0, 42vh, 0);
+  opacity: 0;
+  visibility: hidden;
+}
+html.motion-off .nnrg-title-move {
+  transform: none;
+  opacity: 1;
+  visibility: visible;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nnrg-title-move {
+    transform: none;
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
+/* Reserve exact hero scroll track on SSR so scroll height never jumps and below-the-fold cards defer fetches */
+.nnrg-hero-track {
+  min-height: 600svh;
+  overflow-anchor: none;
+}
+@media (max-aspect-ratio: 4/5) {
+  .nnrg-hero-track {
+    min-height: 520svh;
+  }
+}
+html.motion-off .nnrg-hero-track {
+  min-height: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nnrg-hero-track {
+    min-height: auto;
+  }
+}
+
+/* Defer layout/paint work for below-the-fold heavy blocks */
+.nnrg-defer-paint {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 680px;
 }
 
 /* Hero cover world geometry */
@@ -159,7 +267,7 @@
   0%,
   100% {
     transform: translateY(0);
-    opacity: 0.72;
+    opacity: 0.78;
   }
   50% {
     transform: translateY(5px);
@@ -170,11 +278,11 @@
   animation: nnrg-cue-bob 2.6s ease-in-out infinite;
 }
 html.motion-off .nnrg-down-cue {
-  animation: none;
+  animation: none !important;
 }
 @media (prefers-reduced-motion: reduce) {
   .nnrg-down-cue {
-    animation: none;
+    animation: none !important;
   }
 }
 
@@ -183,13 +291,116 @@ html.motion-off .nnrg-down-cue {
   view-transition-name: featured-poster;
 }
 
-/* Abstract glass gallery backdrop beyond the gate */
+/* Full Black Cherry Atmospheric Glass Canvases */
 .nnrg-gallery-bg {
   background-color: #faf8f5;
   background-image:
-    radial-gradient(65% 48% at 15% 10%, rgba(166, 25, 46, 0.08), transparent 65%),
-    radial-gradient(55% 45% at 88% 18%, rgba(69, 13, 32, 0.065), transparent 68%),
-    linear-gradient(180deg, rgba(229, 221, 223, 0.25) 0%, rgba(250, 248, 245, 0) 24%);
+    radial-gradient(65% 48% at 15% 10%, rgba(166, 25, 46, 0.09), transparent 65%),
+    radial-gradient(55% 45% at 88% 22%, rgba(69, 13, 32, 0.075), transparent 68%),
+    radial-gradient(50% 42% at 50% 92%, rgba(255, 83, 103, 0.06), transparent 65%),
+    linear-gradient(180deg, rgba(229, 221, 223, 0.28) 0%, rgba(250, 248, 245, 0) 24%);
+}
+html.dark .nnrg-gallery-bg {
+  background-color: #0b070a;
+  background-image:
+    radial-gradient(64% 48% at 14% 8%, rgba(166, 25, 46, 0.24), transparent 62%),
+    radial-gradient(58% 48% at 86% 24%, rgba(69, 13, 32, 0.52), transparent 64%),
+    radial-gradient(52% 40% at 52% 94%, rgba(255, 83, 103, 0.12), transparent 66%),
+    linear-gradient(180deg, #13080e 0%, #0b070a 30%, #0e070b 100%);
+}
+
+.nnrg-section-glass {
+  background-color: #f4ecee;
+  background-image:
+    radial-gradient(60% 60% at 84% 16%, rgba(166, 25, 46, 0.08), transparent 65%),
+    radial-gradient(55% 50% at 12% 84%, rgba(69, 13, 32, 0.07), transparent 65%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(250, 248, 245, 0.9) 100%);
+}
+html.dark .nnrg-section-glass {
+  background-color: #10090e;
+  background-image:
+    radial-gradient(60% 56% at 82% 14%, rgba(166, 25, 46, 0.2), transparent 64%),
+    radial-gradient(52% 52% at 14% 86%, rgba(69, 13, 32, 0.44), transparent 64%),
+    linear-gradient(180deg, rgba(16, 9, 14, 0.96) 0%, rgba(11, 7, 10, 1) 100%);
+}
+
+/* Unified Liquid Glass card panel for repeating items (zero WebGL bloat across 31 cards) */
+.nnrg-glass-panel {
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(229, 221, 223, 0.92);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 8px 26px rgba(17, 14, 18, 0.05);
+  backdrop-filter: blur(18px) saturate(155%);
+  -webkit-backdrop-filter: blur(18px) saturate(155%);
+}
+.nnrg-glass-panel:hover {
+  border-color: rgba(166, 25, 46, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 16px 38px rgba(69, 13, 32, 0.1);
+}
+html.dark .nnrg-glass-panel {
+  background: linear-gradient(160deg, rgba(36, 18, 28, 0.72) 0%, rgba(20, 11, 17, 0.66) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(255, 83, 103, 0.08),
+    0 14px 36px rgba(0, 0, 0, 0.34);
+  backdrop-filter: blur(18px) saturate(155%);
+  -webkit-backdrop-filter: blur(18px) saturate(155%);
+}
+html.dark .nnrg-glass-panel:hover {
+  border-color: rgba(255, 83, 103, 0.44);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 18px 46px rgba(166, 25, 46, 0.24);
+}
+
+/* Rich optical backdrops so WebGL2 Liquid Glass lensing, specular rims, and sliders shine */
+.nnrg-glass-dock {
+  background:
+    radial-gradient(75% 120% at 12% 20%, rgba(166, 25, 46, 0.42), transparent 62%),
+    radial-gradient(70% 120% at 88% 85%, rgba(255, 83, 103, 0.26), transparent 60%),
+    linear-gradient(135deg, #1b0d14 0%, #3d0f20 52%, #170e14 100%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 20px 50px rgba(0, 0, 0, 0.22);
+}
+html.dark .nnrg-glass-dock {
+  background:
+    radial-gradient(75% 130% at 10% 15%, rgba(255, 83, 103, 0.34), transparent 60%),
+    radial-gradient(70% 120% at 88% 90%, rgba(166, 25, 46, 0.42), transparent 58%),
+    linear-gradient(135deg, rgba(28, 11, 20, 0.88) 0%, rgba(69, 13, 32, 0.78) 52%, rgba(18, 9, 15, 0.9) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 24px 60px rgba(0, 0, 0, 0.42);
+}
+
+.nnrg-glass-band {
+  background:
+    radial-gradient(60% 80% at 18% 20%, rgba(166, 25, 46, 0.16), transparent 65%),
+    radial-gradient(55% 75% at 85% 75%, rgba(69, 13, 32, 0.14), transparent 65%),
+    linear-gradient(180deg, #f3e4e8 0%, #ead6dc 100%);
+  border: 1px solid rgba(166, 25, 46, 0.14);
+}
+html.dark .nnrg-glass-band {
+  background:
+    radial-gradient(65% 85% at 16% 18%, rgba(255, 83, 103, 0.22), transparent 62%),
+    radial-gradient(60% 80% at 86% 80%, rgba(166, 25, 46, 0.32), transparent 62%),
+    linear-gradient(180deg, rgba(46, 13, 25, 0.72) 0%, rgba(20, 10, 16, 0.76) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Liquid Glass subtle light scrim helpers */
@@ -204,16 +415,22 @@ html.motion-off .nnrg-down-cue {
 .hero-sky-scrim {
   background: linear-gradient(
     180deg,
-    rgba(17, 14, 18, 0.28) 0%,
-    rgba(17, 14, 18, 0.08) 58%,
+    rgba(17, 14, 18, 0.34) 0%,
+    rgba(17, 14, 18, 0.1) 60%,
     rgba(17, 14, 18, 0) 100%
   );
 }
 .hero-nav-solid {
-  background: rgba(250, 248, 245, 0.9);
-  backdrop-filter: blur(12px) saturate(140%);
-  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  background: rgba(250, 248, 245, 0.88);
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
   border-bottom: 1px solid var(--hairline);
+}
+html.dark .hero-nav-solid {
+  background: rgba(11, 7, 10, 0.74);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 /* Reduced transparency accessibility override */
@@ -222,6 +439,17 @@ html.motion-off .nnrg-down-cue {
     background: #faf8f5;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
+  }
+  html.dark .hero-nav-solid {
+    background: #0b070a;
+  }
+  .nnrg-glass-panel {
+    background: #ffffff;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  html.dark .nnrg-glass-panel {
+    background: #170e14;
   }
 }
 
@@ -254,13 +482,21 @@ html.motion-off .nnrg-down-cue {
   transform: scale(0.97);
 }
 .lite-btn-clear {
-  background: rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.78);
   border: 1px solid rgba(23, 20, 23, 0.14);
   color: #171417;
   backdrop-filter: blur(10px);
 }
 .lite-btn-clear:hover {
-  background: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.92);
+}
+html.dark .lite-btn-clear {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #faf8f5;
+}
+html.dark .lite-btn-clear:hover {
+  background: rgba(255, 255, 255, 0.16);
 }
 .lite-btn-dark {
   background: rgba(17, 14, 18, 0.54);
@@ -268,9 +504,12 @@ html.motion-off .nnrg-down-cue {
   color: #ffffff;
   backdrop-filter: blur(10px);
 }
+.lite-btn-dark:hover {
+  background: rgba(17, 14, 18, 0.7);
+}
 .lite-btn-tinted {
   background: #a6192e;
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   color: #ffffff;
 }
 .lite-btn-tinted:hover {
@@ -300,9 +539,40 @@ html.motion-off .nnrg-down-cue {
   font-size: 15px;
 }
 
-/* Fix reduced-motion rule syntax check */
+/* Lightweight CSS page-turn transition for Team book */
+@keyframes nnrg-book-next {
+  from {
+    opacity: 0;
+    transform: rotateY(7deg);
+  }
+  to {
+    opacity: 1;
+    transform: rotateY(0deg);
+  }
+}
+@keyframes nnrg-book-prev {
+  from {
+    opacity: 0;
+    transform: rotateY(-7deg);
+  }
+  to {
+    opacity: 1;
+    transform: rotateY(0deg);
+  }
+}
+.nnrg-book-next {
+  animation: nnrg-book-next 240ms var(--ease-out) both;
+}
+.nnrg-book-prev {
+  animation: nnrg-book-prev 240ms var(--ease-out) both;
+}
+html.motion-off .nnrg-book-next,
+html.motion-off .nnrg-book-prev {
+  animation: none !important;
+}
 @media (prefers-reduced-motion: reduce) {
-  .nnrg-down-cue {
+  .nnrg-book-next,
+  .nnrg-book-prev {
     animation: none !important;
   }
 }

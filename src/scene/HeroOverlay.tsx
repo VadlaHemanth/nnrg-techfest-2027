@@ -1,44 +1,61 @@
-import { Link, useLocation } from 'react-router'
-import { ArrowDown, ArrowRight, ArrowUpRight, Bookmark, MapPin } from 'lucide-react'
+import { ArrowDown, ArrowRight, MapPin, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
-import { PreviewCard } from '@/components/ui/PreviewCard'
-import { DEPARTMENT_BY_ID } from '@/data/departments'
-import { FEATURED_EVENT_ID, getEventById, posterUrl } from '@/data/events'
+import { DEPARTMENTS } from '@/data/departments'
+import { EVENTS } from '@/data/events'
 import { SITE } from '@/data/site'
-import { toggleSavedEvent, useSaved } from '@/state/saved'
-import { notifyBookmark } from '@/state/toast'
-import { cn } from '@/lib/utils'
+import { useMotionEnabled } from '@/state/motion'
 
 export function HeroOverlay({
   overlayRef,
+  topPillRef,
 }: {
   overlayRef: React.RefObject<HTMLDivElement | null>
+  topPillRef?: React.RefObject<HTMLDivElement | null>
 }) {
-  const location = useLocation()
-  const { ids: savedIds } = useSaved()
-  const featured = getEventById(FEATURED_EVENT_ID)
-  const isFeaturedSaved = featured ? savedIds.includes(featured.id) : false
-  const dept = featured ? DEPARTMENT_BY_ID[featured.dept] : undefined
+  const motionOn = useMotionEnabled()
 
-  const handleToggleFeatured = (e: React.MouseEvent) => {
+  const scrollToDepartments = (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault()
-    e.stopPropagation()
-    if (!featured) return
-    const saved = toggleSavedEvent(featured.id)
-    notifyBookmark(featured.name, saved, featured.id)
+    document
+      .getElementById('departments')
+      ?.scrollIntoView({ behavior: motionOn ? 'smooth' : 'auto' })
   }
 
   return (
     <div
       ref={overlayRef}
-      className="pointer-events-none absolute inset-0 z-40 flex flex-col justify-end"
+      className="pointer-events-none absolute inset-0 z-40 flex flex-col justify-between"
     >
+      {/* Subtle corner & edge fade vignette so controls float cleanly without darkening campus */}
+      <div aria-hidden="true" className="hero-edge-vignette pointer-events-none absolute inset-0" />
+
       {/* Subtle lower-left local contrast scrim ONLY under Explore Events + Hyderabad */}
       <div
         aria-hidden="true"
         className="hero-corner-scrim-bl pointer-events-none absolute bottom-0 left-0 h-56 w-[min(92vw,460px)]"
       />
 
+      {/* Top-center translucent Liquid Glass Edition Pill (fades out before headline rises) */}
+      <div
+        ref={topPillRef}
+        className={
+          motionOn
+            ? 'relative flex justify-center px-4 pt-[80px] sm:pt-[88px]'
+            : 'pointer-events-none relative flex justify-center px-4 pt-[80px] opacity-0 sm:pt-[88px]'
+        }
+      >
+        <div className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-[#110E12]/38 px-4 py-1.5 text-xs font-medium tracking-wide text-white/95 shadow-[0_8px_28px_rgba(0,0,0,0.22)] backdrop-blur-md">
+          <span
+            aria-hidden="true"
+            className="size-2 rounded-full bg-[#FF5367] shadow-[0_0_10px_#FF5367]"
+          />
+          <span className="whitespace-nowrap">
+            NNRG Tech Fest 2027 · {DEPARTMENTS.length} Departments · {EVENTS.length} Events
+          </span>
+        </div>
+      </div>
+
+      {/* Bottom anchored controls — clean, balanced, zero floating right-corner event cards */}
       <div className="safe-x safe-bottom relative mx-auto flex w-full max-w-[1440px] items-end justify-between gap-4 pb-5 md:pb-8">
         {/* Lower Left: Explore Events + Location pin */}
         <div className="pointer-events-auto flex flex-col items-start gap-2.5">
@@ -47,12 +64,14 @@ export function HeroOverlay({
               asChild
               size="lg"
               surface="frosted"
-              tone="default"
+              tone="cherry"
               icon={<ArrowRight className="size-4" />}
               iconPosition="end"
-              className="min-h-[48px] text-[#171417]"
+              className="min-h-[48px] text-white"
             >
-              <Link to="/events">Explore Events</Link>
+              <a href="#departments" onClick={scrollToDepartments}>
+                Explore Events
+              </a>
             </Button>
           </div>
           <p className="inline-flex items-center gap-1.5 text-sm font-medium text-white drop-shadow-[0_1px_4px_rgba(17,14,18,0.65)]">
@@ -64,96 +83,25 @@ export function HeroOverlay({
         {/* Lower Centre: Quiet scroll cue */}
         <a
           href="#departments"
-          onClick={(e) => {
-            e.preventDefault()
-            document.getElementById('departments')?.scrollIntoView({ behavior: 'smooth' })
-          }}
+          onClick={scrollToDepartments}
           aria-label="Scroll to departments"
-          className="nnrg-down-cue pointer-events-auto hidden flex-col items-center gap-1 rounded-full bg-[#110E12]/35 px-3 py-2 text-[11px] font-medium tracking-wider text-white/95 uppercase backdrop-blur-xs md:inline-flex"
+          className="nnrg-down-cue pointer-events-auto hidden flex-col items-center gap-1 rounded-full border border-white/20 bg-[#110E12]/38 px-3.5 py-2 text-[11px] font-medium tracking-wider text-white/95 uppercase backdrop-blur-md md:inline-flex"
         >
           <span>Scroll</span>
           <ArrowDown aria-hidden="true" className="size-3.5" />
         </a>
 
-        {/* Lower Right (Desktop): One small offset stack featuring Speak Sphere */}
-        {featured && dept && (
-          <div className="pointer-events-auto relative hidden w-[264px] md:block">
-            {/* Subtle offset card silhouettes behind */}
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 translate-x-2 translate-y-2 rounded-[22px] border border-white/25 bg-[#110E12]/28"
-            />
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 translate-x-1 translate-y-1 rounded-[22px] border border-white/30 bg-[#FAF8F5]/38"
-            />
-            <PreviewCard surface="frosted" className="relative p-3">
-              <div className="flex items-stretch gap-3">
-                <Link
-                  to={`/events/${featured.id}`}
-                  state={{ background: location }}
-                  className="vt-poster-featured block h-[76px] w-[76px] shrink-0 overflow-hidden rounded-xl bg-[#110E12]"
-                >
-                  <img
-                    src={posterUrl(featured.poster, 240)}
-                    alt={`${featured.name} poster`}
-                    width={76}
-                    height={76}
-                    className="h-full w-full object-contain"
-                    loading="eager"
-                    decoding="async"
-                  />
-                </Link>
-                <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5">
-                  <div>
-                    <p className="truncate text-[11px] font-semibold tracking-wide text-[#A6192E] uppercase">
-                      {dept.fullName}
-                    </p>
-                    <Link
-                      to={`/events/${featured.id}`}
-                      state={{ background: location }}
-                      className="mt-0.5 block truncate text-[15px] font-bold text-[#171417] hover:text-[#A6192E]"
-                    >
-                      {featured.name}
-                    </Link>
-                  </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      onClick={handleToggleFeatured}
-                      aria-label={
-                        isFeaturedSaved
-                          ? `Remove ${featured.name} from saved`
-                          : `Save ${featured.name}`
-                      }
-                      aria-pressed={isFeaturedSaved}
-                      className={cn(
-                        'inline-flex h-8 cursor-pointer items-center gap-1 rounded-full border px-2.5 text-xs font-medium transition-colors',
-                        isFeaturedSaved
-                          ? 'border-[#A6192E]/40 bg-[#F7E9EC] text-[#A6192E]'
-                          : 'border-[#171417]/12 bg-white/75 text-[#171417] hover:bg-white',
-                      )}
-                    >
-                      <Bookmark
-                        aria-hidden="true"
-                        className={cn('size-3.5', isFeaturedSaved && 'fill-current')}
-                      />
-                      <span>{isFeaturedSaved ? 'Saved' : 'Save'}</span>
-                    </button>
-                    <Link
-                      to={`/events/${featured.id}`}
-                      state={{ background: location }}
-                      aria-label={`Open ${featured.name} details`}
-                      className="inline-flex size-8 items-center justify-center rounded-full bg-[#171417] text-white transition-transform hover:scale-105"
-                    >
-                      <ArrowUpRight aria-hidden="true" className="size-4" />
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            </PreviewCard>
-          </div>
-        )}
+        {/* Lower Right (Desktop): Balanced minimal glass stat chip (NOT a stacked card) */}
+        <a
+          href="#departments"
+          onClick={scrollToDepartments}
+          className="pointer-events-auto hidden items-center gap-2 rounded-full border border-white/25 bg-[#110E12]/42 px-4 py-2.5 text-xs font-medium text-white/95 shadow-[0_8px_28px_rgba(0,0,0,0.22)] backdrop-blur-md transition-colors hover:border-[#FF5367]/50 hover:bg-[#450D20]/60 md:inline-flex"
+        >
+          <Sparkles aria-hidden="true" className="size-3.5 text-[#FF5367]" />
+          <span className="tabular-nums">
+            {DEPARTMENTS.length} Departments · {EVENTS.length} Events
+          </span>
+        </a>
       </div>
     </div>
   )

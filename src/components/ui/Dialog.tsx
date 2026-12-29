@@ -1,14 +1,54 @@
-import { useEffect, useRef, type ReactNode } from 'react'
 import {
-  GlassDialog,
-  GlassDialogClose,
-  GlassDialogContent,
-  GlassDialogDescription,
-  GlassDialogFooter,
-  GlassDialogTitle,
-} from '@/components/liquid-glass/glass-dialog'
-import { useFxMode } from '@/lib/fx'
+  createContext,
+  lazy,
+  Suspense,
+  useContext,
+  useEffect,
+  useRef,
+  type ReactNode,
+} from 'react'
+import { useGlassActive } from '@/lib/glassReady'
 import { cn } from '@/lib/utils'
+
+const DialogGlassContext = createContext(false)
+
+const LazyGlassDialogBundle = lazy(() =>
+  import('@/components/liquid-glass/glass-dialog').then((m) => ({
+    default: function GlassDialogImpl({
+      open,
+      onOpenChange,
+      title,
+      description,
+      children,
+      footer,
+      alert,
+      className,
+    }: DialogProps) {
+      return (
+        <m.GlassDialog
+          open={open}
+          onOpenChange={(next: boolean) => onOpenChange(next)}
+          alert={alert}
+        >
+          <m.GlassDialogContent className={cn('max-w-lg', className)}>
+            <m.GlassDialogTitle>{title}</m.GlassDialogTitle>
+            {description && <m.GlassDialogDescription>{description}</m.GlassDialogDescription>}
+            {children && (
+              <div className="mt-2 max-h-[68svh] min-h-0 overflow-y-auto overscroll-contain pr-1">
+                {children}
+              </div>
+            )}
+            {footer && <m.GlassDialogFooter>{footer}</m.GlassDialogFooter>}
+          </m.GlassDialogContent>
+        </m.GlassDialog>
+      )
+    },
+  })),
+)
+
+const LazyGlassDialogClose = lazy(() =>
+  import('@/components/liquid-glass/glass-dialog').then((m) => ({ default: m.GlassDialogClose })),
+)
 
 export interface DialogProps {
   open: boolean
@@ -34,12 +74,12 @@ export function Dialog({
   className = '',
   returnFocusTo,
 }: DialogProps) {
-  const fx = useFxMode()
+  const glassActive = useGlassActive()
   const nativeRef = useRef<HTMLDialogElement>(null)
   const prevFocusRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
-    if (fx === 'full') return
+    if (glassActive) return
     const el = nativeRef.current
     if (!el) return
     if (open) {
@@ -49,10 +89,10 @@ export function Dialog({
       el.close()
       ;(returnFocusTo ?? prevFocusRef.current)?.focus?.()
     }
-  }, [fx, open, returnFocusTo])
+  }, [glassActive, open, returnFocusTo])
 
   useEffect(() => {
-    if (fx === 'full' || alert) return
+    if (glassActive || alert) return
     const el = nativeRef.current
     if (!el) return
     const onBackdropClick = (e: MouseEvent) => {
@@ -60,47 +100,58 @@ export function Dialog({
     }
     el.addEventListener('click', onBackdropClick)
     return () => el.removeEventListener('click', onBackdropClick)
-  }, [fx, alert, onOpenChange])
+  }, [glassActive, alert, onOpenChange])
 
-  if (fx === 'full') {
-    return (
-      <GlassDialog open={open} onOpenChange={(next: boolean) => onOpenChange(next)} alert={alert}>
-        <GlassDialogContent className={cn('max-w-lg', className)}>
-          <GlassDialogTitle>{title}</GlassDialogTitle>
-          {description && <GlassDialogDescription>{description}</GlassDialogDescription>}
-          {children && (
-            <div className="mt-2 max-h-[68svh] min-h-0 overflow-y-auto overscroll-contain pr-1">
-              {children}
-            </div>
-          )}
-          {footer && <GlassDialogFooter>{footer}</GlassDialogFooter>}
-        </GlassDialogContent>
-      </GlassDialog>
-    )
+  const fallback = (
+    <DialogGlassContext.Provider value={false}>
+      <dialog
+        ref={nativeRef}
+        aria-modal="true"
+        onCancel={(e) => {
+          e.preventDefault()
+          onOpenChange(false)
+        }}
+        className={cn(
+          'm-auto w-[min(94vw,36rem)] rounded-3xl border border-[#E5DDDF] bg-[#FAF8F5] p-6 text-[#171417] shadow-2xl backdrop:bg-[#110E12]/55 backdrop:backdrop-blur-xs dark:border-white/16 dark:bg-[#180e14]/96 dark:text-[#F8F3F5] dark:backdrop:bg-black/70',
+          className,
+        )}
+      >
+        <h2 className="text-xl font-bold tracking-tight text-[#171417] dark:text-[#F8F3F5]">{title}</h2>
+        {description && (
+          <p className="mt-1.5 text-sm text-[#625960] dark:text-[#C7B7BE]">{description}</p>
+        )}
+        {children && (
+          <div className="mt-4 max-h-[68svh] min-h-0 overflow-y-auto overscroll-contain pr-1">
+            {children}
+          </div>
+        )}
+        {footer && (
+          <div className="mt-6 flex flex-wrap items-center justify-end gap-2">{footer}</div>
+        )}
+      </dialog>
+    </DialogGlassContext.Provider>
+  )
+
+  if (!glassActive) {
+    return fallback
   }
 
   return (
-    <dialog
-      ref={nativeRef}
-      aria-modal="true"
-      onCancel={(e) => {
-        e.preventDefault()
-        onOpenChange(false)
-      }}
-      className={cn(
-        'm-auto w-[min(94vw,36rem)] rounded-3xl border border-[#E5DDDF] bg-[#FAF8F5] p-6 text-[#171417] shadow-2xl backdrop:bg-[#110E12]/55 backdrop:backdrop-blur-xs',
-        className,
-      )}
-    >
-      <h2 className="text-xl font-bold tracking-tight text-[#171417]">{title}</h2>
-      {description && <p className="mt-1.5 text-sm text-[#625960]">{description}</p>}
-      {children && (
-        <div className="mt-4 max-h-[68svh] min-h-0 overflow-y-auto overscroll-contain pr-1">
+    <Suspense fallback={fallback}>
+      <DialogGlassContext.Provider value={true}>
+        <LazyGlassDialogBundle
+          open={open}
+          onOpenChange={onOpenChange}
+          title={title}
+          description={description}
+          footer={footer}
+          alert={alert}
+          className={className}
+        >
           {children}
-        </div>
-      )}
-      {footer && <div className="mt-6 flex flex-wrap items-center justify-end gap-2">{footer}</div>}
-    </dialog>
+        </LazyGlassDialogBundle>
+      </DialogGlassContext.Provider>
+    </Suspense>
   )
 }
 
@@ -115,19 +166,9 @@ export function DialogCloseButton({
   onClick?: () => void
   value?: string
 }) {
-  const fx = useFxMode()
-  if (fx === 'full') {
-    return (
-      <GlassDialogClose
-        variant={variant === 'default' ? undefined : variant}
-        value={value}
-        onClick={onClick}
-      >
-        {children}
-      </GlassDialogClose>
-    )
-  }
-  return (
+  const useGlass = useContext(DialogGlassContext)
+
+  const fallback = (
     <button
       type="button"
       onClick={onClick}
@@ -136,11 +177,27 @@ export function DialogCloseButton({
         variant === 'solid'
           ? 'lite-btn-tinted'
           : variant === 'destructive'
-            ? 'border border-[#A6192E]/30 bg-[#F7E9EC] text-[#A6192E] hover:bg-[#f0d8de]'
+            ? 'border border-[#A6192E]/30 bg-[#F7E9EC] text-[#A6192E] hover:bg-[#f0d8de] dark:border-[#FF5367]/35 dark:bg-[#A6192E]/25 dark:text-[#FF8C9A] dark:hover:bg-[#A6192E]/35'
             : 'lite-btn-clear',
       )}
     >
       {children}
     </button>
+  )
+
+  if (!useGlass) {
+    return fallback
+  }
+
+  return (
+    <Suspense fallback={fallback}>
+      <LazyGlassDialogClose
+        variant={variant === 'default' ? undefined : variant}
+        value={value}
+        onClick={onClick}
+      >
+        {children}
+      </LazyGlassDialogClose>
+    </Suspense>
   )
 }

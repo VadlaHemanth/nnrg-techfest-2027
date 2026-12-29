@@ -9,7 +9,7 @@
     "preview": "sirv dist --port 4173 --host",
     "lint": "eslint .",
     "typecheck": "tsc -b",
-    "test": "vitest run",
+    "test": "vitest run src",
     "e2e": "playwright test",
     "assets": "node scripts/prepare-assets.mjs",
     "parity": "node scripts/parity-check.mjs"

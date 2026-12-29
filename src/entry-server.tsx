@@ -1,6 +1,6 @@
+import { Suspense } from 'react'
 import { renderToString } from 'react-dom/server'
 import { Route, Routes, StaticRouter } from 'react-router'
-import { GlassSurfaceProvider } from '@/components/liquid-glass'
 import { Header } from '@/components/layout/Header'
 import { ToastRegion } from '@/components/ui/ToastRegion'
 import { DEPARTMENT_BY_ID, getDepartment } from '@/data/departments'
@@ -85,26 +85,38 @@ export function render(url: string): { html: string; head: string; path: string 
 
   const html = renderToString(
     <StaticRouter location={url}>
-      <GlassSurfaceProvider surface="hybrid">
+      <>
         <a href="#main" className="skip-link">
           Skip to main content
         </a>
         <Header />
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/events" element={<EventsPage />} />
-          <Route path="/events/:eventId" element={<EventDetailPage />} />
-          <Route path="/departments/:deptId" element={<DepartmentDeckPage />} />
-          <Route path="/saved" element={<SavedPage />} />
-          <Route path="/register" element={<RegisterPage />} />
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
+        <Suspense fallback={null}>
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/events" element={<EventsPage />} />
+            <Route path="/events/:eventId" element={<EventDetailPage />} />
+            <Route path="/departments/:deptId" element={<DepartmentDeckPage />} />
+            <Route path="/saved" element={<SavedPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </Suspense>
+        <div aria-hidden="true" className="nnrg-page-vignette" />
         <ToastRegion />
-      </GlassSurfaceProvider>
+      </>
     </StaticRouter>,
   )
 
+  const heroPreloads =
+    cleanPath === '/'
+      ? [
+          `<link rel="preload" as="image" type="image/avif" fetchpriority="high" media="(min-aspect-ratio: 4/5)" imagesrcset="/media/campus-d-fg-1280.avif 1280w, /media/campus-d-fg-1672.avif 1672w" imagesizes="100vw" />`,
+          `<link rel="preload" as="image" type="image/avif" fetchpriority="high" media="(max-aspect-ratio: 4/5)" imagesrcset="/media/campus-m-fg-828.avif 828w, /media/campus-m-fg-1242.avif 1242w, /media/campus-m-fg-2160.avif 2160w" imagesizes="100vw" />`,
+        ]
+      : []
+
   const head = [
+    ...heroPreloads,
     `<title>${escapeAttr(meta.title)}</title>`,
     `<meta name="description" content="${escapeAttr(meta.description)}" />`,
     `<meta property="og:title" content="${escapeAttr(meta.title)}" />`,

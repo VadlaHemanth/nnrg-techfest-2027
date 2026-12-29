@@ -9,3 +9,4 @@ test-results
 .DS_Store
 __pycache__
 scrollcraft/builds
+.wrangler

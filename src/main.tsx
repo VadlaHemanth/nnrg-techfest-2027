@@ -1,5 +1,5 @@
-import '@fontsource/archivo-black/400.css'
-import '@fontsource-variable/inter'
+import '@fontsource/archivo-black/latin-400.css'
+import '@fontsource-variable/inter/wght.css'
 import './styles.css'
 
 import { StrictMode } from 'react'
@@ -22,7 +22,7 @@ const tree = (
   </StrictMode>
 )
 
-if (window.__PRERENDERED_PATH__ && window.__PRERENDERED_PATH__ === window.location.pathname) {
+if (window.__PRERENDERED_PATH__ === '/' && window.location.pathname === '/') {
   hydrateRoot(rootEl, tree)
 } else {
   createRoot(rootEl).render(tree)

@@ -46,17 +46,17 @@ export function SavedPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#FAF8F5] pt-[76px]">
+    <div className="nnrg-gallery-bg flex min-h-screen flex-col pt-[76px]">
       <main id="main" className="mx-auto w-full max-w-[1120px] flex-1 px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
         <div className="flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-end">
           <div>
-            <p className="text-xs font-semibold tracking-[0.14em] text-[#A6192E] uppercase">
+            <p className="text-xs font-semibold tracking-[0.14em] text-[#A6192E] uppercase dark:text-[#FF8C9A]">
               Shortlist
             </p>
-            <h1 className="mt-2 text-[clamp(32px,4.5vw,52px)] leading-[1.06] font-bold tracking-[-0.025em] text-[#171417]">
+            <h1 className="mt-2 text-[clamp(32px,4.5vw,52px)] leading-[1.06] font-bold tracking-[-0.025em] text-[#171417] dark:text-[#F8F3F5]">
               Saved Events
             </h1>
-            <p className="mt-2 text-base text-[#625960]">
+            <p className="mt-2 text-base text-[#625960] dark:text-[#C7B7BE]">
               Stored in this browser profile so you can return anytime and register one event at a
               time.
             </p>
@@ -87,7 +87,7 @@ export function SavedPage() {
         {!storageAvailable && (
           <div
             role="status"
-            className="mt-6 rounded-2xl border border-[#A6192E]/25 bg-[#F7E9EC] px-4 py-3 text-sm text-[#450D20]"
+            className="mt-6 rounded-2xl border border-[#A6192E]/25 bg-[#F7E9EC] px-4 py-3 text-sm text-[#450D20] dark:border-[#FF5367]/35 dark:bg-[#A6192E]/25 dark:text-[#FFD6DC]"
           >
             Browser storage is unavailable in this session. Saved events will stay only until this
             tab closes.
@@ -95,9 +95,11 @@ export function SavedPage() {
         )}
 
         {events.length === 0 ? (
-          <div className="mt-10 rounded-[28px] border border-[#E5DDDF] bg-white p-10 text-center">
-            <h2 className="text-xl font-bold text-[#171417]">No saved events yet</h2>
-            <p className="mx-auto mt-2 max-w-md text-sm text-[#625960]">
+          <div className="nnrg-glass-panel mt-10 rounded-[28px] p-10 text-center">
+            <h2 className="text-xl font-bold text-[#171417] dark:text-[#F8F3F5]">
+              No saved events yet
+            </h2>
+            <p className="mx-auto mt-2 max-w-md text-sm text-[#625960] dark:text-[#C7B7BE]">
               Tap the bookmark button on any department card or catalogue listing to keep your
               shortlist here.
             </p>
@@ -109,7 +111,7 @@ export function SavedPage() {
                 icon={<ArrowRight className="size-4" />}
                 iconPosition="end"
               >
-                <Link to="/events">Browse All 31 Events</Link>
+                <Link to="/#departments">Browse All 31 Events</Link>
               </Button>
             </div>
           </div>
@@ -120,36 +122,36 @@ export function SavedPage() {
               return (
                 <li
                   key={ev.id}
-                  className="flex flex-col gap-4 rounded-[24px] border border-[#E5DDDF] bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between"
+                  className="nnrg-glass-panel flex flex-col gap-4 rounded-[24px] p-4 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="flex items-center gap-4">
                     <Link
                       to={`/events/${ev.id}`}
                       state={{ background: location }}
-                      className="block size-20 shrink-0 overflow-hidden rounded-xl bg-[#110E12]"
+                      className="block aspect-video w-32 shrink-0 overflow-hidden rounded-xl bg-[#1a0d14] sm:w-36"
                     >
                       <img
-                        src={posterUrl(ev.poster, 240)}
+                        src={posterUrl(ev.poster, 320)}
                         alt={`${ev.name} poster`}
-                        className="h-full w-full object-contain"
+                        className="h-full w-full object-cover object-center"
                         loading="lazy"
                       />
                     </Link>
                     <div className="min-w-0">
-                      <span className="inline-flex rounded-full bg-[#F7E9EC] px-2.5 py-0.5 text-xs font-semibold text-[#450D20]">
+                      <span className="inline-flex rounded-full bg-[#F7E9EC] px-2.5 py-0.5 text-xs font-semibold text-[#450D20] dark:bg-[#A6192E]/28 dark:text-[#FFD6DC]">
                         {dept.fullName}
                       </span>
-                      <h2 className="mt-1 text-lg font-bold text-[#171417]">
+                      <h2 className="mt-1 text-lg font-bold text-[#171417] dark:text-[#F8F3F5]">
                         <Link
                           to={`/events/${ev.id}`}
                           state={{ background: location }}
-                          className="hover:text-[#A6192E]"
+                          className="hover:text-[#A6192E] dark:hover:text-[#FF8C9A]"
                         >
                           {ev.name}
                         </Link>
                       </h2>
                       {(ev.fee || ev.team || ev.date) && (
-                        <p className="mt-0.5 text-xs text-[#625960]">
+                        <p className="mt-0.5 text-xs text-[#625960] dark:text-[#C7B7BE]">
                           {[ev.fee, ev.team, ev.date].filter(Boolean).join(' · ')}
                         </p>
                       )}
@@ -169,7 +171,7 @@ export function SavedPage() {
                     <button
                       type="button"
                       onClick={() => handleRemove(ev.id, ev.name)}
-                      className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-[#E5DDDF] bg-[#FAF8F5] px-4 text-sm font-medium text-[#171417] hover:border-[#A6192E]/40 hover:text-[#A6192E]"
+                      className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-[#E5DDDF] bg-[#FAF8F5] px-4 text-sm font-medium text-[#171417] hover:border-[#A6192E]/40 hover:text-[#A6192E] dark:border-white/16 dark:bg-white/10 dark:text-[#F8F3F5] dark:hover:border-[#FF5367]/45 dark:hover:text-[#FF8C9A]"
                     >
                       <BookmarkX aria-hidden="true" className="size-4" />
                       Remove

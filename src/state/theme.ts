@@ -1,0 +1,78 @@
+import { useSyncExternalStore } from 'react'
+
+export type ThemeMode = 'dark' | 'light'
+
+const STORAGE_KEY = 'nnrg.theme.v1'
+const DEFAULT_THEME: ThemeMode = 'dark'
+
+const listeners = new Set<() => void>()
+
+function readInitialTheme(): ThemeMode {
+  if (typeof window === 'undefined') return DEFAULT_THEME
+  try {
+    const saved = window.localStorage.getItem(STORAGE_KEY)
+    if (saved === 'light' || saved === 'dark') return saved
+  } catch {
+    // ignore storage restrictions
+  }
+  return document.documentElement.classList.contains('dark') ? 'dark' : DEFAULT_THEME
+}
+
+let currentTheme: ThemeMode = readInitialTheme()
+
+function syncDocumentTheme(mode: ThemeMode) {
+  if (typeof document === 'undefined') return
+  const root = document.documentElement
+  root.classList.toggle('dark', mode === 'dark')
+  root.dataset.theme = mode
+  const meta = document.querySelector('meta[name="theme-color"]')
+  if (meta) {
+    meta.setAttribute('content', mode === 'dark' ? '#0B070A' : '#FAF8F5')
+  }
+}
+
+if (typeof document !== 'undefined') {
+  syncDocumentTheme(currentTheme)
+}
+
+export function getTheme(): ThemeMode {
+  return currentTheme
+}
+
+export function setTheme(mode: ThemeMode): void {
+  currentTheme = mode
+  syncDocumentTheme(mode)
+  try {
+    window.localStorage.setItem(STORAGE_KEY, mode)
+  } catch {
+    // ignore storage restrictions
+  }
+  for (const listener of listeners) listener()
+}
+
+export function toggleTheme(): ThemeMode {
+  const next: ThemeMode = currentTheme === 'dark' ? 'light' : 'dark'
+  setTheme(next)
+  return next
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener)
+  if (typeof window === 'undefined') return () => listeners.delete(listener)
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === STORAGE_KEY && (e.newValue === 'light' || e.newValue === 'dark')) {
+      currentTheme = e.newValue
+      syncDocumentTheme(currentTheme)
+      listener()
+    }
+  }
+  window.addEventListener('storage', onStorage)
+  return () => {
+    listeners.delete(listener)
+    window.removeEventListener('storage', onStorage)
+  }
+}
+
+export function useTheme(): ThemeMode {
+  return useSyncExternalStore(subscribe, getTheme, () => DEFAULT_THEME)
+}

@@ -3,7 +3,7 @@
 All originals in `/home/ubuntu/Downloads/final/` are untouched. Web derivatives live in `public/media/`.
 No AI image generators were used; all cutouts, sky plates, portico transitions, and gate leaves derive strictly from the approved real campus masters via local compositing.
 
-- Total derived media size: **5.47 MB** (41 files across responsive sizes & formats)
+- Total derived media size: **5.28 MB** (43 files across responsive sizes, formats, and gate geometry JSON)
 - Source logo aspect ratio: `1424x1105` (white field preserved, untinted)
 - Note on four-panel board `image(20261229-142513).webp`: Not found on disk; implemented strictly from the written Black Cherry token specification in the master prompt.
 - Note on `NNRG-Shot-05-Desktop-Entrance-Closeup.png` (3840×2160): Verified via ORB homography (609/681 inliers) to match `NNRG-Shot-05-Desktop-Entrance-V2.png` (1672×941) framing within ~0.4%. Used as the sharper desktop portico master.
@@ -14,11 +14,11 @@ No AI image generators were used; all cutouts, sky plates, portico transitions, 
 | `public/media/roofline-d.json` | NNRG-Shot-01-Desktop-Master-V3.png | Per-4px-column roofline y array | 1.7 |
 | `public/media/campus-m-mask.png` | NNRG-Shot-02-Mobile-Master-V3.png | 1/4-scale grayscale alpha mask | 4.2 |
 | `public/media/roofline-m.json` | NNRG-Shot-02-Mobile-Master-V3.png | Per-4px-column roofline y array | 2.7 |
-| `public/media/campus-d-fg-1280.avif` | NNRG-Shot-01-Desktop-Master-V3.png | 1280x720 AVIF | 115.5 |
+| `public/media/campus-d-fg-1280.avif` | NNRG-Shot-01-Desktop-Master-V3.png | 1280x720 AVIF (recompressed) | 77.2 |
 | `public/media/campus-d-fg-1280.webp` | NNRG-Shot-01-Desktop-Master-V3.png | 1280x720 WebP | 167.9 |
 | `public/media/campus-d-fg-1672.avif` | NNRG-Shot-01-Desktop-Master-V3.png | 1672x941 AVIF | 171.7 |
 | `public/media/campus-d-fg-1672.webp` | NNRG-Shot-01-Desktop-Master-V3.png | 1672x941 WebP | 252.5 |
-| `public/media/campus-m-fg-828.avif` | NNRG-Shot-02-Mobile-Master-V3.png | 828x1472 AVIF | 100.5 |
+| `public/media/campus-m-fg-828.avif` | NNRG-Shot-02-Mobile-Master-V3.png | 828x1472 AVIF (recompressed) | 55.8 |
 | `public/media/campus-m-fg-828.webp` | NNRG-Shot-02-Mobile-Master-V3.png | 828x1472 WebP | 150.9 |
 | `public/media/campus-m-fg-1242.avif` | NNRG-Shot-02-Mobile-Master-V3.png | 1242x2208 AVIF | 197.7 |
 | `public/media/campus-m-fg-1242.webp` | NNRG-Shot-02-Mobile-Master-V3.png | 1242x2208 WebP | 282.8 |
@@ -30,20 +30,22 @@ No AI image generators were used; all cutouts, sky plates, portico transitions, 
 | `public/media/sky-m-720.webp` | NNRG-Shot-02-Mobile-Master-V3.png (extrapolated sky) | 720x1280 WebP | 4.5 |
 | `public/media/trees-d-1280.avif` | NNRG-Shot-01-Desktop-Master-V3.png (foliage mask) | 1280x720 AVIF | 81.6 |
 | `public/media/trees-d-1280.webp` | NNRG-Shot-01-Desktop-Master-V3.png (foliage mask) | 1280x720 WebP | 134.1 |
-| `public/media/trees-m-1080.avif` | NNRG-Shot-02-Mobile-Master-V3.png (foliage mask) | 1080x1920 AVIF | 76.6 |
+| `public/media/trees-m-1080.avif` | NNRG-Shot-02-Mobile-Master-V3.png (foliage mask) | 1080x1920 AVIF (recompressed) | 55.6 |
 | `public/media/trees-m-1080.webp` | NNRG-Shot-02-Mobile-Master-V3.png (foliage mask) | 1080x1920 WebP | 120.5 |
 | `public/media/portico-d-1920.avif` | NNRG-Shot-05-Desktop-Entrance-Closeup.png | 1920x1080 AVIF | 186.7 |
 | `public/media/portico-d-1920.webp` | NNRG-Shot-05-Desktop-Entrance-Closeup.png | 1920x1080 WebP | 257.4 |
 | `public/media/portico-d-2880.avif` | NNRG-Shot-05-Desktop-Entrance-Closeup.png | 2880x1620 AVIF | 304.6 |
 | `public/media/portico-d-2880.webp` | NNRG-Shot-05-Desktop-Entrance-Closeup.png | 2880x1620 WebP | 401.7 |
-| `public/media/portico-m-1080.avif` | NNRG-Shot-06-Mobile-Entrance-V2.png | 1080x1920 AVIF | 192.6 |
+| `public/media/portico-m-1080.avif` | NNRG-Shot-06-Mobile-Entrance-V2.png | 1080x1920 AVIF (recompressed) | 103.5 |
 | `public/media/portico-m-1080.webp` | NNRG-Shot-06-Mobile-Entrance-V2.png | 1080x1920 WebP | 249.1 |
 | `public/media/portico-m-1620.avif` | NNRG-Shot-06-Mobile-Entrance-V2.png | 1620x2880 AVIF | 337.0 |
 | `public/media/portico-m-1620.webp` | NNRG-Shot-06-Mobile-Entrance-V2.png | 1620x2880 WebP | 418.6 |
 | `public/media/gate-d-left.webp` | NNRG-Shot-05-Desktop-Entrance-Closeup.png | 508x250 WebP crop | 20.3 |
 | `public/media/gate-d-right.webp` | NNRG-Shot-05-Desktop-Entrance-Closeup.png | 509x250 WebP crop | 18.3 |
+| `public/media/gate-d.json` | NNRG-Shot-05-Desktop-Entrance-Closeup.png | Gate leaf crop & arch metadata | 0.3 |
 | `public/media/gate-m-left.webp` | NNRG-Shot-06-Mobile-Entrance-V2.png | 384x186 WebP crop | 13.2 |
 | `public/media/gate-m-right.webp` | NNRG-Shot-06-Mobile-Entrance-V2.png | 385x186 WebP crop | 12.6 |
+| `public/media/gate-m.json` | NNRG-Shot-06-Mobile-Entrance-V2.png | Gate leaf crop & arch metadata | 0.3 |
 | `public/media/nnrg-logo-96.webp` | logo.png | 124x96 WebP (untinted) | 5.5 |
 | `public/media/nnrg-logo-96.png` | logo.png | 124x96 PNG (untinted) | 14.7 |
 | `public/media/nnrg-logo-192.webp` | logo.png | 247x192 WebP (untinted) | 12.9 |

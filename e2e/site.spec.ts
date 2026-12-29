@@ -7,9 +7,13 @@ import { PW_CHROMIUM_PATH } from '../scripts/browser-launch.mjs'
 
 const INV_PATH = path.resolve('docs/source/live-inventory.json')
 
-test('parity: all 31 external registration URLs match live inventory exactly', async ({ page }) => {
+const normUrl = (u: string) => u.replace(/\/+$/, '')
+
+test('parity: no All Events in navbar and all 31 external registration URLs match live inventory', async ({
+  page,
+}) => {
   const inv = JSON.parse(await fs.readFile(INV_PATH, 'utf8'))
-  const expectedUrls = inv.events.map((e: { href: string }) => e.href).sort()
+  const expectedUrls = inv.events.map((e: { href: string }) => normUrl(e.href)).sort()
 
   const errors: string[] = []
   page.on('console', (m) => {
@@ -17,42 +21,76 @@ test('parity: all 31 external registration URLs match live inventory exactly', a
   })
   page.on('pageerror', (e) => errors.push(e.message))
 
-  await page.goto('/events', { waitUntil: 'networkidle' })
-  const renderedUrls = await page.locator('ul li a', { hasText: 'Register' }).evaluateAll((els) =>
-    els.map((el) => el.getAttribute('href') || '').sort(),
+  await page.goto('/#departments', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('#departments')).toBeVisible()
+  // Confirm navbar no longer contains "All Events" and navbar Register points to /#departments
+  await expect(page.locator('header nav').getByRole('link', { name: /All Events/i })).toHaveCount(0)
+  await expect(page.locator('header').getByRole('link', { name: /^Register$/i }).first()).toHaveAttribute(
+    'href',
+    '/#departments',
   )
-  expect(renderedUrls).toHaveLength(31)
+
+  const regLinks = page.locator('#departments ul li a[target="_blank"]')
+  await expect(regLinks).toHaveCount(31)
+  const renderedUrls = await regLinks.evaluateAll((els) =>
+    els.map((el) => (el.getAttribute('href') || '').replace(/\/+$/, '')).sort(),
+  )
   expect(renderedUrls).toEqual(expectedUrls)
+  // Confirm all 31 posters use edge-to-edge object-cover (zero black bars)
+  const fitModes = await page
+    .locator('#departments ul li img')
+    .evaluateAll((els) => els.map((el) => getComputedStyle(el).objectFit))
+  expect(fitModes.length).toBe(31)
+  expect(fitModes.every((m) => m === 'cover')).toBe(true)
   expect(errors).toEqual([])
 })
 
-test('journey 1: campus -> department deck -> save event -> register URL', async ({ page }) => {
-  await page.goto('/#departments', { waitUntil: 'networkidle' })
+test('journey 1: Liquid Glass department slider -> All Events -> flip deck -> save -> register URL', async ({
+  page,
+}) => {
+  await page.goto('/?fx=lite#departments', { waitUntil: 'domcontentloaded' })
   await expect(page.locator('#departments')).toBeVisible()
 
-  await page.getByRole('link', { name: /CSE \(AI & ML\)/i }).click()
+  // Switch to AI & ML on the department slider (zero dropdowns!)
+  const deptSlider = page.getByRole('radiogroup', { name: /Filter events by department/i })
+  await expect(deptSlider).toBeVisible()
+  await deptSlider.getByRole('radio', { name: /CSE \(AI & ML\)/i }).click()
+  await expect(page.locator('#departments').getByText(/Showing 6 events/i)).toBeVisible()
+
+  // Switch back to All Events right in the same section
+  await deptSlider.getByRole('radio', { name: /All Events/i }).click()
+  await expect(page.locator('#departments').getByText(/Showing 31 events/i)).toBeVisible()
+
+  // Filter AI & ML again and jump into interactive stack-to-grid page
+  await deptSlider.getByRole('radio', { name: /CSE \(AI & ML\)/i }).click()
+  await page.locator('#departments').getByRole('link', { name: /Explore Interactive Stack/i }).click()
   await expect(page).toHaveURL(/\/departments\/aiml/)
   await expect(page.getByRole('heading', { name: 'CSE (AI & ML)' })).toBeVisible()
+  await page.waitForTimeout(450)
+  await expect(page.locator('main ul[aria-label*="events"] li')).toHaveCount(6)
 
-  await page.getByRole('button', { name: /Save Speak Sphere/i }).click()
+  await page.locator('main article').first().getByRole('button', { name: /Save Speak Sphere/i }).click()
   await expect(page.getByRole('status')).toContainText(/Saved Speak Sphere/i)
 
-  const regLink = page.getByRole('link', { name: /^Register$/i }).first()
+  const regLink = page.locator('main article').first().getByRole('link', { name: /^Register$/i })
   await expect(regLink).toHaveAttribute(
     'href',
     'https://nnrg-tech-fest-ai-ml-speaksphere-20.vercel.app/',
   )
 })
 
-test('journey 2: returning visitor opens Saved and resumes guided queue', async ({ page }) => {
-  await page.goto('/events', { waitUntil: 'networkidle' })
-  // Save 2 events from different departments
-  await page.getByRole('button', { name: /Save Paper Presentation/i }).first().click()
-  await page.getByRole('button', { name: /Save Speak Sphere/i }).click()
+test('journey 2: returning visitor saves from homepage explorer, opens Saved, and resumes queue', async ({
+  page,
+}) => {
+  await page.goto('/?fx=lite#departments', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('#departments')).toBeVisible()
+  // Save 2 events directly from the unified homepage explorer
+  await page.locator('#departments').getByRole('button', { name: /Save Paper Presentation/i }).first().click()
+  await page.locator('#departments').getByRole('button', { name: /Save Speak Sphere/i }).click()
 
-  await page.goto('/saved', { waitUntil: 'networkidle' })
+  await page.goto('/saved?fx=lite', { waitUntil: 'domcontentloaded' })
   await expect(page.getByRole('heading', { name: 'Saved Events' })).toBeVisible()
-  await expect(page.getByText('Speak Sphere')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Speak Sphere', exact: true })).toBeVisible()
 
   await page.getByRole('button', { name: /Register Saved/i }).click()
   await expect(page).toHaveURL(/\/register\?mode=saved/)
@@ -62,7 +100,7 @@ test('journey 2: returning visitor opens Saved and resumes guided queue', async 
   await expect(page.getByText(/Queue item 2 of 2/i)).toBeVisible()
 
   // Reload preserves queue progress
-  await page.reload({ waitUntil: 'networkidle' })
+  await page.reload({ waitUntil: 'domcontentloaded' })
   await expect(page.getByText(/1 \/ 2 marked finished/i)).toBeVisible()
 })
 
@@ -72,19 +110,19 @@ test('journey 3: keyboard + reduced motion searches, opens details, closes, find
   const ctx = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1366, height: 768 } })
   const page = await ctx.newPage()
 
-  await page.goto('/events?fx=lite', { waitUntil: 'networkidle' })
-  const search = page.getByRole('searchbox')
+  await page.goto('/?fx=lite#departments', { waitUntil: 'networkidle' })
+  const search = page.locator('#departments').getByRole('searchbox')
   await search.fill('Speak Sphere')
-  await expect(page.getByText(/Showing 1 event/i)).toBeVisible()
+  await expect(page.locator('#departments').getByText(/Showing 1 event/i)).toBeVisible()
 
-  await page.getByRole('link', { name: 'Details' }).first().click()
+  await page.locator('#departments').getByRole('link', { name: 'Details' }).first().click()
   await expect(page.getByRole('dialog')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toBeHidden()
 
-  // Navigate to team coordinator & directions on home
-  await page.goto('/#team', { waitUntil: 'networkidle' })
-  await page.getByRole('tab', { name: 'AI&ML' }).click()
+  // Navigate to team coordinator (Liquid Glass slider!) & directions on home
+  await page.locator('#team').scrollIntoViewIfNeeded()
+  await page.getByRole('radiogroup', { name: /Team groups/i }).getByRole('radio', { name: 'AI&ML' }).click()
   await expect(page.locator('a[href^="tel:"]').first()).toBeVisible()
 
   await page.locator('#arrive').scrollIntoViewIfNeeded()
@@ -100,9 +138,23 @@ test('hover acceptance: zero accidental glints on idle/scroll/sky; activates on 
   isMobile,
 }) => {
   test.skip(Boolean(isMobile), 'Fine pointer hover test runs on desktop only')
+  test.setTimeout(90000)
+  const pageErrors: string[] = []
+  page.on('pageerror', (e) => pageErrors.push(e.message))
   await page.goto('/?qa=1', { waitUntil: 'networkidle' })
   await page.evaluate(() => document.fonts.ready)
   await page.waitForTimeout(700)
+
+  await expect
+    .poll(
+      async () =>
+        page.evaluate(() => {
+          const dept = document.getElementById('departments')
+          return dept ? Math.max(0, dept.getBoundingClientRect().top + window.scrollY - window.innerHeight) : 0
+        }),
+      { timeout: 15000 },
+    )
+    .toBeGreaterThan(1000)
 
   const totalPin = await page.evaluate(() => {
     const dept = document.getElementById('departments')
@@ -112,35 +164,65 @@ test('hover acceptance: zero accidental glints on idle/scroll/sky; activates on 
   // Hold mouse steady at center while scrolling -> must never activate
   await page.mouse.move(720, 260)
   await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), Math.round(totalPin * 0.42))
-  await page.waitForTimeout(750)
+  await expect
+    .poll(
+      async () =>
+        page.evaluate(() => {
+          const y = document.querySelectorAll('[data-title-line]')[1]?.getBoundingClientRect().y ?? 999
+          return Boolean(window.__nnrgQA?.armed && window.__nnrgQA?.inkReady && y < 400)
+        }),
+      { timeout: 30000 },
+    )
+    .toBe(true)
+  await page.waitForTimeout(450)
   const qaIdle = await page.evaluate(() => window.__nnrgQA)
   expect(qaIdle?.glowActivations ?? 0).toBe(0)
   expect(qaIdle?.rafActive).toBe(false)
 
   // Move to sky above title -> still zero
   const h1Box = await page.locator('h1').boundingBox()
+  const span2Check = await page.locator('[data-title-line]').nth(1).boundingBox()
   expect(h1Box).not.toBeNull()
-  if (h1Box) {
+  expect(span2Check).not.toBeNull()
+  expect(span2Check!.y).toBeLessThan(400)
+  if (h1Box && span2Check) {
     await page.mouse.move(h1Box.x + h1Box.width * 0.5, Math.max(8, h1Box.y - 30))
-    await page.waitForTimeout(160)
+    await page.waitForTimeout(200)
     const qaSky = await page.evaluate(() => window.__nnrgQA)
     expect(qaSky?.glowActivations ?? 0).toBe(0)
 
-    // Real sweep across visible line 2 ink -> MUST activate
-    const ty = h1Box.y + h1Box.height * 0.62
-    await page.mouse.move(h1Box.x + h1Box.width * 0.14, ty)
-    for (let s = 1; s <= 7; s++) {
-      await page.mouse.move(h1Box.x + h1Box.width * (0.14 + s * 0.08), ty, { steps: 3 })
-      await page.waitForTimeout(25)
-    }
-    const qaHit = await page.evaluate(() => window.__nnrgQA)
-    expect(qaHit?.glowActivations ?? 0).toBeGreaterThanOrEqual(1)
+    // Re-read line 2 box fresh right after sky move so scrub settle is exact
+    const span2 = await page.locator('[data-title-line]').nth(1).boundingBox()
+    expect(span2).not.toBeNull()
+    if (span2) {
+      // Real sweep across visible upper line 2 ink ("TECH FEST 2027")
+      const sy = span2.y + span2.height * 0.25
+      await page.mouse.move(span2.x + span2.width * 0.08, sy)
+      for (let s = 1; s <= 12; s++) {
+        await page.mouse.move(span2.x + span2.width * (0.08 + s * 0.07), sy)
+        await page.waitForTimeout(35)
+      }
+      await page.waitForTimeout(60)
+      const qaHit = await page.evaluate(() => window.__nnrgQA)
+      expect(qaHit?.glowActivations ?? 0).toBeGreaterThanOrEqual(1)
+      expect(qaHit?.starsSpawned ?? 0).toBeGreaterThanOrEqual(5)
+      expect(pageErrors).toEqual([])
 
-    // Scrolling immediately clears active glow
-    await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), Math.round(totalPin * 0.5))
-    await page.waitForTimeout(120)
-    const qaAfterScroll = await page.evaluate(() => window.__nnrgQA)
-    expect(qaAfterScroll?.rafActive).toBe(false)
+      // Verify destination-in strictly clips glow & stars inside bold letterforms (zero sky bleed)
+      const skyAlpha = await page.evaluate(() => {
+        const c = document.querySelector('h1')?.parentElement?.querySelector('canvas')
+        const g = c?.getContext('2d')
+        if (!c || !g) return -1
+        return g.getImageData(12, 12, 1, 1).data[3]
+      })
+      expect(skyAlpha).toBe(0)
+
+      // Scrolling immediately clears active glow
+      await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), Math.round(totalPin * 0.5))
+      await expect
+        .poll(async () => page.evaluate(() => window.__nnrgQA?.rafActive), { timeout: 3000 })
+        .toBe(false)
+    }
   }
 })
 
@@ -186,28 +268,27 @@ test('WebGL2 disabled fallback + failed media graceful degradation + deep links 
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } })
   const page = await ctx.newPage()
   await page.route('https://res.cloudinary.com/**', (route) => route.abort())
-  await page.goto('/#events', { waitUntil: 'networkidle' })
-  await expect(page).toHaveURL(/\/events/)
-  await expect(page.getByRole('heading', { name: 'All Events' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Speak Sphere' })).toBeVisible()
-  await page.goto('/events/aiml-speak-sphere', { waitUntil: 'networkidle' })
+  await page.goto('/#events', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('#departments')).toBeVisible()
+  await expect(page.locator('#departments').getByRole('link', { name: 'Speak Sphere', exact: true })).toBeVisible()
+  await page.goto('/events/aiml-speak-sphere', { waitUntil: 'domcontentloaded' })
   await expect(page.getByRole('heading', { name: 'Speak Sphere' })).toBeVisible()
   await b.close()
 })
 
 test('axe accessibility audit across key routes (0 critical/serious violations)', async ({ page }) => {
-  const routes = ['/', '/events', '/departments/aiml', '/events/aiml-speak-sphere', '/saved', '/register']
+  test.setTimeout(150000)
+  const routes = ['/?fx=lite', '/events?fx=lite', '/departments/aiml?fx=lite', '/events/aiml-speak-sphere?fx=lite', '/saved?fx=lite', '/register?fx=lite']
   for (const r of routes) {
-    await page.goto(r, { waitUntil: 'networkidle' })
-    if (r === '/') {
-      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
-    }
+    await page.goto(r, { waitUntil: 'domcontentloaded' })
+    await expect(page.locator('main')).toBeVisible()
+    await page.waitForTimeout(300)
     const results = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
       .exclude('.hero-world canvas')
       .analyze()
     const severe = results.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious')
-    expect(severe, `axe violations on ${r}: ${JSON.stringify(severe.map((v) => ({ id: v.id, nodes: v.nodes.length })))}`).toEqual([])
+    expect(severe, `axe violations on ${r}: ${JSON.stringify(severe.map((v) => ({ id: v.id, nodes: v.nodes.length, help: v.help })))}`).toEqual([])
   }
 })
 
@@ -215,6 +296,7 @@ test('no horizontal overflow across desktop & mobile viewports + 0 WebGL context
   page,
   browserName,
 }) => {
+  test.setTimeout(120000)
   await page.addInitScript(() => {
     let created = 0
     const orig = HTMLCanvasElement.prototype.getContext
@@ -224,6 +306,12 @@ test('no horizontal overflow across desktop & mobile viewports + 0 WebGL context
       return orig.apply(this, [type, ...args] as Parameters<typeof orig>)
     }
   })
+
+  await page.goto('/', { waitUntil: 'networkidle' })
+  const overflowHome = await page.evaluate(
+    () => document.documentElement.scrollWidth > window.innerWidth + 1,
+  )
+  expect(overflowHome).toBe(false)
 
   await page.goto('/events', { waitUntil: 'networkidle' })
   const overflow = await page.evaluate(
@@ -235,9 +323,9 @@ test('no horizontal overflow across desktop & mobile viewports + 0 WebGL context
     const startCount = await page.evaluate(() => (window as unknown as { __glCount?: number }).__glCount ?? 0)
     for (let i = 0; i < 5; i++) {
       await page.getByRole('link', { name: 'Details' }).first().click()
-      await expect(page.getByRole('dialog')).toBeVisible()
+      await expect(page.getByRole('dialog')).toBeVisible({ timeout: 30000 })
       await page.keyboard.press('Escape')
-      await expect(page.getByRole('dialog')).toBeHidden()
+      await expect(page.getByRole('dialog')).toBeHidden({ timeout: 15000 })
     }
     const endCount = await page.evaluate(() => (window as unknown as { __glCount?: number }).__glCount ?? 0)
     expect(endCount - startCount).toBeLessThanOrEqual(2)

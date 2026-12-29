@@ -20,10 +20,14 @@ export default defineConfig(({ isSsrBuild }) => ({
           rolldownOptions: {
             output: {
               manualChunks(id: string) {
+                if (
+                  id.includes('node_modules/react/') ||
+                  id.includes('node_modules/react-dom/') ||
+                  id.includes('node_modules/scheduler/')
+                ) {
+                  return 'vendor-react'
+                }
                 if (id.includes('node_modules/gsap') || id.includes('@gsap/react')) return 'vendor-gsap'
-                if (id.includes('node_modules/motion') || id.includes('framer-motion')) return 'vendor-motion'
-                if (id.includes('src/components/liquid-glass')) return 'vendor-glass'
-                if (id.includes('node_modules/@ui-sdk')) return 'vendor-ui-sdk'
                 return undefined
               },
             },

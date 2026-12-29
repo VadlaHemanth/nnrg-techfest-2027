@@ -78,7 +78,6 @@ export const SITE = {
   nav: [
     { id: 'home', label: 'Home', to: '/' },
     { id: 'departments', label: 'Departments', to: '/#departments' },
-    { id: 'events', label: 'All Events', to: '/events' },
     { id: 'about', label: 'About', to: '/#about' },
     { id: 'team', label: 'Team', to: '/#team' },
   ],
@@ -88,7 +87,7 @@ export const SITE = {
       {
         heading: 'Explore',
         links: [
-          { label: 'Events', to: '/events' },
+          { label: 'Departments & Events', to: '/#departments' },
           { label: 'About', to: '/#about' },
           { label: 'Team', to: '/#team' },
           { label: 'Questions', to: '/#faq' },

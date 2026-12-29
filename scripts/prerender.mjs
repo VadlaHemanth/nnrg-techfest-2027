@@ -35,7 +35,26 @@ try {
 
 let renderedCount = 0
 for (const route of routes) {
-  const { html, head } = render(route)
+  const { html: rawHtml, head: rawHead } = render(route)
+  // Hoist any React 19 auto-emitted leading <link rel="preload" .../> or <style data-precedence=...> out of #root into <head>
+  let html = rawHtml
+  const hoisted = []
+  while (true) {
+    const linkMatch = html.match(/^<link\b[^>]*\/?>/)
+    if (linkMatch) {
+      hoisted.push(linkMatch[0])
+      html = html.slice(linkMatch[0].length)
+      continue
+    }
+    const styleMatch = html.match(/^<style\b[^>]*data-precedence=[^>]*>[\s\S]*?<\/style>/)
+    if (styleMatch) {
+      hoisted.push(styleMatch[0])
+      html = html.slice(styleMatch[0].length)
+      continue
+    }
+    break
+  }
+  const head = hoisted.length > 0 ? `${rawHead}\n    ${hoisted.join('\n    ')}` : rawHead
   const doc = template.replace('<!--app-head-->', head).replace('<!--app-html-->', html)
   const outPath =
     route === '/'

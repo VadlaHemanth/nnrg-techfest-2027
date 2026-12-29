@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useLocation, useNavigate } from 'react-router'
+import { useLocation } from 'react-router'
 import { Footer } from '@/components/layout/Footer'
 import { AboutSection } from '@/components/sections/AboutSection'
 import { ArrivalSection } from '@/components/sections/ArrivalSection'
@@ -11,24 +11,26 @@ import { HeroScene } from '@/scene/HeroScene'
 
 export function HomePage() {
   const location = useLocation()
-  const navigate = useNavigate()
 
   useEffect(() => {
     const hash = location.hash
     if (!hash) return
-    if (hash === '#events') {
-      navigate('/events', { replace: true })
-      return
-    }
-    const id = hash.slice(1)
+    const id = hash === '#events' ? 'departments' : hash.slice(1)
     const timer = window.setTimeout(() => {
-      document.getElementById(id)?.scrollIntoView({ behavior: 'auto' })
+      const el = document.getElementById(id)
+      if (!el) return
+      el.scrollIntoView({ behavior: 'auto' })
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          el.scrollIntoView({ behavior: 'auto' })
+        })
+      })
     }, 80)
     return () => window.clearTimeout(timer)
-  }, [location.hash, navigate])
+  }, [location.hash])
 
   return (
-    <main id="main" className="min-h-screen bg-[#FAF8F5]">
+    <main id="main" className="min-h-screen bg-[#FAF8F5] dark:bg-[#0B070A]">
       <HeroScene />
       <DepartmentsSection />
       <HowToRegisterSection />

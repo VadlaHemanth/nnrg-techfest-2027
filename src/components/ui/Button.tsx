@@ -1,13 +1,20 @@
 import {
   cloneElement,
   isValidElement,
+  lazy,
+  Suspense,
   type MouseEvent,
   type ReactElement,
   type ReactNode,
 } from 'react'
-import { GlassButton, type GlassButtonSize, type GlassSurface } from '@/components/liquid-glass'
-import { useFxMode } from '@/lib/fx'
+import type { GlassButtonSize } from '@/components/liquid-glass/glass-button'
+import type { GlassSurface } from '@/components/liquid-glass/glass-surface'
+import { useGlassActive } from '@/lib/glassReady'
 import { cn } from '@/lib/utils'
+
+const LazyGlassButton = lazy(() =>
+  import('@/components/liquid-glass/glass-button').then((m) => ({ default: m.GlassButton })),
+)
 
 export interface ButtonProps {
   children?: ReactNode
@@ -46,28 +53,9 @@ export function Button({
   type = 'button',
   ...rest
 }: ButtonProps) {
-  const fx = useFxMode()
+  const glassActive = useGlassActive()
   const resolvedMaterial = tone === 'cherry' ? 'tinted' : material
   const toneClass = tone === 'cherry' ? 'btn-cherry' : tone === 'dark' ? 'text-white' : undefined
-
-  if (fx === 'full') {
-    return (
-      <GlassButton
-        size={size}
-        material={resolvedMaterial}
-        surface={surface}
-        tint={tint}
-        icon={icon}
-        iconPosition={iconPosition}
-        asChild={asChild}
-        type={asChild ? undefined : type}
-        className={cn(toneClass, className)}
-        {...rest}
-      >
-        {children}
-      </GlassButton>
-    )
-  }
 
   const liteClasses = cn(
     'lite-btn',
@@ -99,31 +87,55 @@ export function Button({
     </>
   )
 
-  if (asChild && isValidElement(children)) {
-    const child = children as ReactElement<{ className?: string; children?: ReactNode }>
-    return cloneElement(child, {
-      className: cn(liteClasses, child.props.className),
-      children: (
-        <>
-          {icon && iconPosition === 'start' && (
-            <span aria-hidden="true" className="inline-flex shrink-0">
-              {icon}
-            </span>
-          )}
-          {child.props.children}
-          {icon && iconPosition === 'end' && (
-            <span aria-hidden="true" className="inline-flex shrink-0">
-              {icon}
-            </span>
-          )}
-        </>
-      ),
-    })
+  const fallback =
+    asChild && isValidElement(children)
+      ? cloneElement(children as ReactElement<{ className?: string; children?: ReactNode }>, {
+          className: cn(
+            liteClasses,
+            (children as ReactElement<{ className?: string }>).props.className,
+          ),
+          children: (
+            <>
+              {icon && iconPosition === 'start' && (
+                <span aria-hidden="true" className="inline-flex shrink-0">
+                  {icon}
+                </span>
+              )}
+              {(children as ReactElement<{ children?: ReactNode }>).props.children}
+              {icon && iconPosition === 'end' && (
+                <span aria-hidden="true" className="inline-flex shrink-0">
+                  {icon}
+                </span>
+              )}
+            </>
+          ),
+        })
+      : (
+          <button type={type} className={liteClasses} {...rest}>
+            {content}
+          </button>
+        )
+
+  if (!glassActive) {
+    return fallback
   }
 
   return (
-    <button type={type} className={liteClasses} {...rest}>
-      {content}
-    </button>
+    <Suspense fallback={fallback}>
+      <LazyGlassButton
+        size={size}
+        material={resolvedMaterial}
+        surface={surface}
+        tint={tint}
+        icon={icon}
+        iconPosition={iconPosition}
+        asChild={asChild}
+        type={asChild ? undefined : type}
+        className={cn(toneClass, className)}
+        {...rest}
+      >
+        {children}
+      </LazyGlassButton>
+    </Suspense>
   )
 }

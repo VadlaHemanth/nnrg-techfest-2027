@@ -4,10 +4,17 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useGSAP } from '@gsap/react'
 import anchorsData from './anchors.json'
 import { HeroOverlay } from './HeroOverlay'
-import { SCENE_BANDS, setHeroPinned, setSceneProgress } from './sceneStore'
+import {
+  getSceneProgress,
+  SCENE_BANDS,
+  setHeroPinned,
+  setSceneProgress,
+  subscribeSceneProgress,
+} from './sceneStore'
 import { createTitleGlow, type TitleGlowController } from './titleGlow'
 import { useMotionEnabled } from '@/state/motion'
 import { useFxMode } from '@/lib/fx'
+import { cn } from '@/lib/utils'
 
 gsap.registerPlugin(ScrollTrigger, useGSAP)
 
@@ -97,6 +104,7 @@ export function HeroScene() {
   const titleElRef = useRef<HTMLHeadingElement>(null)
   const glowCanvasRef = useRef<HTMLCanvasElement>(null)
   const overlayRef = useRef<HTMLDivElement>(null)
+  const topPillRef = useRef<HTMLDivElement>(null)
   const gateLeftRef = useRef<HTMLImageElement>(null)
   const gateRightRef = useRef<HTMLImageElement>(null)
   const gateVoidRef = useRef<HTMLDivElement>(null)
@@ -111,6 +119,27 @@ export function HeroScene() {
   const [sceneError, setSceneError] = useState<string | null>(null)
   const [sceneKey, setSceneKey] = useState(0)
   const [tlReadyTick, setTlReadyTick] = useState(0)
+  const [world2Ready, setWorld2Ready] = useState(false)
+
+  // Defer portico & gate media until first scroll or 650ms idle so mobile LCP gets 100% bandwidth
+  useEffect(() => {
+    if (world2Ready) return
+    let done = false
+    const activate = () => {
+      if (done) return
+      done = true
+      setWorld2Ready(true)
+      window.removeEventListener('scroll', activate)
+      window.clearTimeout(timer)
+    }
+    const timer = window.setTimeout(activate, 5000)
+    window.addEventListener('scroll', activate, { passive: true, once: true })
+    return () => {
+      done = true
+      window.clearTimeout(timer)
+      window.removeEventListener('scroll', activate)
+    }
+  }, [world2Ready])
 
   // Measure viewport orientation and font metrics safely on client
   useLayoutEffect(() => {
@@ -164,11 +193,11 @@ export function HeroScene() {
       const fontSize = Math.max(36, Math.min(182, targetW / emRatio))
       const capPx = fontSize * capRatio
 
-      // On mobile (3 lines), tuck line-3 bottom slightly behind the raised red NNRG sign crest
+      // On mobile (3 lines), keep line-3 bottom cleanly right above/touching the red NNRG sign crest
       // so all four digits of "2027" remain crisp and legible.
       // On desktop (2 lines), align line-2 baseline to mainRoofY + 10% capHeight so H/F frame NNRG.
       const roofYNorm = mob
-        ? (anchorsData.mobile.signTopY + 20) / anchorsData.mobile.master.h
+        ? (anchorsData.mobile.signTopY + 6) / anchorsData.mobile.master.h
         : anchorsData.desktop.mainRoofY / anchorsData.desktop.master.h
       const roofYWorld = roofYNorm * worldH
 
@@ -177,10 +206,10 @@ export function HeroScene() {
       const lineH = fontSize * 0.84
       const stackH = lineH * lineCount
       const baselineOffsetFromTop = stackH - (lineH - capPx) / 2
-      const restTop = roofYWorld + (mob ? 0 : capPx * 0.1) - baselineOffsetFromTop
+      const restTop = roofYWorld + (mob ? capPx * 0.15 : capPx * 0.25) - baselineOffsetFromTop
 
       titleEl.style.fontSize = `${fontSize}px`
-      titleWrap.style.top = `${restTop}px`
+      titleWrap.style.transform = `translate3d(0, ${restTop}px, 0)`
 
       // Hidden start: top of title sits cleanly below lowest sky pixel across its x-span
       const lowestSkyNorm = mob
@@ -190,7 +219,8 @@ export function HeroScene() {
       const delta = Math.max(capPx * 1.8, hiddenTop - restTop + 20)
       const prevDelta = titleHiddenDeltaRef.current
       titleHiddenDeltaRef.current = delta
-      if (Math.abs(delta - prevDelta) > 2 || !titleMetricsReadyRef.current) {
+      const firstReady = !titleMetricsReadyRef.current
+      if (firstReady || Math.abs(delta - prevDelta) > 64) {
         titleMetricsReadyRef.current = true
         setTlReadyTick((t) => t + 1)
       }
@@ -233,25 +263,51 @@ export function HeroScene() {
     }
   }, [motionOn])
 
-  // Pointer-only ink glint controller (strictly separate from ScrollTrigger!)
+  // Pointer-only ink glint controller (desktop fine pointer only, deferred past LCP)
   useEffect(() => {
+    if (typeof window === 'undefined') return
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return
     const container = titleMoveRef.current
     const canvas = glowCanvasRef.current
     const titleEl = titleElRef.current
     const worldEl = world1Ref.current
     if (!container || !canvas || !titleEl || !worldEl || tlReadyTick === 0) return
 
-    const ctrl = createTitleGlow({
-      container,
-      visualCanvas: canvas,
-      titleEl,
-      maskUrl: isMobile ? '/media/campus-m-mask.png' : '/media/campus-d-mask.png',
-      getWorldRect: () => worldEl.getBoundingClientRect(),
-    })
-    glowCtrlRef.current = ctrl
+    let destroyed = false
+    let started = false
+    let timer = 0
+    let unsubProgress: (() => void) | null = null
+
+    const start = () => {
+      if (destroyed || started) return
+      started = true
+      if (timer) window.clearTimeout(timer)
+      unsubProgress?.()
+      unsubProgress = null
+      const ctrl = createTitleGlow({
+        container,
+        visualCanvas: canvas,
+        titleEl,
+        maskUrl: isMobile ? '/media/campus-m-mask.png' : '/media/campus-d-mask.png',
+        getWorldRect: () => worldEl.getBoundingClientRect(),
+      })
+      glowCtrlRef.current = ctrl
+    }
+
+    if (getSceneProgress() >= 0.15) {
+      start()
+    } else {
+      unsubProgress = subscribeSceneProgress((p) => {
+        if (p >= 0.15) start()
+      })
+      timer = window.setTimeout(start, 600)
+    }
 
     return () => {
-      ctrl.destroy()
+      destroyed = true
+      if (timer) window.clearTimeout(timer)
+      unsubProgress?.()
+      glowCtrlRef.current?.destroy()
       glowCtrlRef.current = null
     }
   }, [isMobile, narrowMobile, tlReadyTick, sceneKey])
@@ -268,6 +324,7 @@ export function HeroScene() {
       const trees = treesRef.current
       const titleMove = titleMoveRef.current
       const overlay = overlayRef.current
+      const topPill = topPillRef.current
       const gateLeft = gateLeftRef.current
       const gateRight = gateRightRef.current
       const gateVoid = gateVoidRef.current
@@ -281,7 +338,7 @@ export function HeroScene() {
         setHeroPinned(false)
         setSceneProgress(0.42)
         gsap.set([world1, sky, fg, trees, titleMove, overlay].filter(Boolean), {
-          clearProps: 'transform,opacity,filter,willChange',
+          clearProps: 'transform,opacity,visibility,display,filter,willChange',
         })
         gsap.set(world2, { opacity: 0, pointerEvents: 'none', clearProps: 'transform' })
         if (thresholdVeil) gsap.set(thresholdVeil, { opacity: 0, pointerEvents: 'none' })
@@ -304,6 +361,7 @@ export function HeroScene() {
           }
 
           setHeroPinned(true)
+          setSceneProgress(0)
           const vw = window.innerWidth
           const vh = window.innerHeight
           const ar1 = isMob ? MOBILE_AR : DESKTOP_AR
@@ -341,6 +399,21 @@ export function HeroScene() {
             isMob ? 0.96 : 1,
           )
 
+          const clampFrame = (
+            f: { scale: number; x: number; y: number },
+            wW: number,
+            wH: number,
+          ) => {
+            const scale = Math.max(1, f.scale)
+            const maxX = Math.max(0, (scale * wW - vw) / 2)
+            const maxY = Math.max(0, (scale * wH - vh) / 2)
+            return {
+              scale,
+              x: Math.max(-maxX, Math.min(maxX, f.x)),
+              y: Math.max(-maxY, Math.min(maxY, f.y)),
+            }
+          }
+
           // Matched World 2 initial framing (using same pillar/canopy/steps box in portico master!)
           const p2Box = {
             x:
@@ -352,15 +425,19 @@ export function HeroScene() {
             w: (a.porticoCloseup.colRightOuter - a.porticoCloseup.colLeftOuter) * 1.96,
             h: (a.porticoCloseup.stepsBottom - a.porticoCloseup.canopyTop) * 1.38,
           }
-          const portico2Match = frameImageRectToViewport(
-            vw,
-            vh,
+          const portico2Match = clampFrame(
+            frameImageRectToViewport(
+              vw,
+              vh,
+              w2.w,
+              w2.h,
+              p2Box,
+              a.porticoMaster,
+              isMob ? 'contain-pad' : 'cover',
+              isMob ? 0.96 : 1,
+            ),
             w2.w,
             w2.h,
-            p2Box,
-            a.porticoMaster,
-            isMob ? 'contain-pad' : 'cover',
-            isMob ? 0.96 : 1,
           )
 
           // Settled World 2 hold: ensure ALL 4 pillars & steps fit edge-to-edge with ZERO seams!
@@ -388,11 +465,11 @@ export function HeroScene() {
                   a.porticoMaster,
                   'cover',
                 )
-                return { scale: Math.max(1, f.scale), x: f.x, y: f.y }
+                return clampFrame(f, w2.w, w2.h)
               })()
 
           // Final approach into the black metal gate
-          const gateZoom = frameImageRectToViewport(
+          const gateZoomRaw = frameImageRectToViewport(
             vw,
             vh,
             w2.w,
@@ -401,11 +478,12 @@ export function HeroScene() {
             a.porticoMaster,
             'cover',
           )
-          gateZoom.scale = Math.min(gateZoom.scale * 1.15, 5.2)
+          gateZoomRaw.scale = Math.min(gateZoomRaw.scale * 1.15, 3.6)
           const gx = ((a.porticoCloseup.gate.x + a.porticoCloseup.gate.w / 2) / a.porticoMaster.w) * w2.w
           const gy = ((a.porticoCloseup.gate.y + a.porticoCloseup.gate.h / 2) / a.porticoMaster.h) * w2.h
-          gateZoom.x = -(gx - w2.w / 2) * gateZoom.scale
-          gateZoom.y = -(gy - w2.h / 2) * gateZoom.scale
+          gateZoomRaw.x = -(gx - w2.w / 2) * gateZoomRaw.scale
+          gateZoomRaw.y = -(gy - w2.h / 2) * gateZoomRaw.scale
+          const gateZoom = clampFrame(gateZoomRaw, w2.w, w2.h)
 
           const scrollDistance = Math.round(vh * (isMob ? 4.2 : 5.0))
           const hiddenDelta = titleHiddenDeltaRef.current
@@ -441,8 +519,9 @@ export function HeroScene() {
           } else if (trees) {
             gsap.set(trees, { opacity: 0, clearProps: 'filter' })
           }
-          gsap.set(titleMove, { y: hiddenDelta, force3D: true })
-          if (overlay) gsap.set(overlay, { opacity: 1 })
+          gsap.set(titleMove, { y: hiddenDelta, autoAlpha: 0, force3D: true })
+          if (overlay) gsap.set(overlay, { autoAlpha: 1, display: 'flex' })
+          if (topPill) gsap.set(topPill, { opacity: 1, y: 0 })
           if (gateLeft) gsap.set(gateLeft, { rotateY: 0, opacity: 1, transformOrigin: 'left center' })
           if (gateRight) gsap.set(gateRight, { rotateY: 0, opacity: 1, transformOrigin: 'right center' })
           if (gateVoid) gsap.set(gateVoid, { opacity: 0 })
@@ -450,15 +529,15 @@ export function HeroScene() {
 
           const tl = gsap.timeline({
             defaults: { ease: 'none' },
+            onUpdate: () => {
+              setSceneProgress(tl.progress())
+            },
             scrollTrigger: {
               trigger: section,
               start: 'top top',
               end: 'bottom bottom',
               scrub: 0.5,
               invalidateOnRefresh: true,
-              onUpdate: (self) => {
-                setSceneProgress(self.progress)
-              },
             },
           })
 
@@ -478,7 +557,13 @@ export function HeroScene() {
             )
           }
 
+          // Fade out top-sky edition pill cleanly before headline starts rising at assembleEnd (0.18)
+          if (topPill) {
+            tl.to(topPill, { opacity: 0, y: -12, duration: 0.1, ease: 'power1.out' }, 0.04)
+          }
+
           // Segment 2: assembleEnd -> riseEnd Title slow rise behind real roof
+          tl.to(titleMove, { autoAlpha: 1, duration: 0.01 }, SCENE_BANDS.assembleEnd - 0.01)
           tl.to(titleMove, { y: 0, duration: riseDur, ease: 'power2.out' }, SCENE_BANDS.assembleEnd)
 
           // Segment 3: riseEnd -> holdEnd Hold window (completely still; hover-only ink glint arms here)
@@ -486,7 +571,8 @@ export function HeroScene() {
 
           // Segment 4: holdEnd -> mediumEnd Move to medium framing centring gate
           if (overlay) {
-            tl.to(overlay, { opacity: 0, duration: 0.07, ease: 'power1.out' }, SCENE_BANDS.holdEnd)
+            tl.to(overlay, { autoAlpha: 0, duration: 0.07, ease: 'power1.out' }, SCENE_BANDS.holdEnd)
+            tl.set(overlay, { display: 'none' }, SCENE_BANDS.holdEnd + 0.071)
           }
           tl.to(
             world1,
@@ -638,7 +724,6 @@ export function HeroScene() {
 
   const gate = isMobile ? MOBILE_GATE : DESKTOP_GATE
   const lines = isMobile && narrowMobile ? ['NNRG', 'TECH FEST', '2027'] : ['NNRG', 'TECH FEST 2027']
-  const variant = isMobile ? 'm' : 'd'
 
   return (
     <>
@@ -647,7 +732,10 @@ export function HeroScene() {
         ref={sectionRef}
         aria-label="NNRG Tech Fest 2027 campus introduction"
         style={motionOn && !sceneError && sectionHeightPx ? { height: `${sectionHeightPx}px` } : undefined}
-        className="relative w-full overflow-x-clip bg-[#6eaee8]"
+        className={cn(
+          'relative w-full overflow-x-clip bg-[#6eaee8]',
+          motionOn && !sceneError && 'nnrg-hero-track',
+        )}
       >
         <div
           ref={stageRef}
@@ -675,7 +763,7 @@ export function HeroScene() {
                   width={1672}
                   height={941}
                   decoding="async"
-                  fetchPriority="high"
+                  fetchPriority="low"
                   className="h-full w-full object-cover"
                 />
               </picture>
@@ -685,11 +773,11 @@ export function HeroScene() {
             <div
               ref={titleWrapRef}
               style={{
-                top: isMobile ? '36%' : '23.5%',
+                transform: `translate3d(0, ${isMobile ? '27.5vh' : '18vh'}, 0)`,
               }}
-              className="pointer-events-none absolute inset-x-0 z-20 flex justify-center"
+              className="pointer-events-none absolute inset-x-0 top-0 z-20 flex h-0 items-start justify-center overflow-visible"
             >
-              <div ref={titleMoveRef} className="relative inline-flex flex-col items-center">
+              <div ref={titleMoveRef} className="nnrg-title-move relative inline-flex flex-col items-center">
                 <h1
                   ref={titleElRef}
                   style={{ fontSize: 'var(--hero-title-size)' }}
@@ -703,7 +791,7 @@ export function HeroScene() {
                   ))}
                 </h1>
 
-                {/* Pointer-only ink glint canvas (strictly clipped to glyph shapes, occluded by roof!) */}
+                {/* Pointer-only luminous glow, twinkling stars & shooting star canvas (strictly clipped inside letters, occluded by roof!) */}
                 <canvas
                   ref={glowCanvasRef}
                   aria-hidden="true"
@@ -739,7 +827,7 @@ export function HeroScene() {
                   alt="Nalla Narasimha Reddy Group of Institutions integrated campus building"
                   width={1672}
                   height={941}
-                  decoding="async"
+                  decoding="sync"
                   fetchPriority="high"
                   onError={() =>
                     setSceneError('Campus scene layer failed to load. Showing calm fallback.')
@@ -770,6 +858,7 @@ export function HeroScene() {
                     width={1672}
                     height={941}
                     decoding="async"
+                    fetchPriority="low"
                     className="h-full w-full object-cover"
                   />
                 </picture>
@@ -784,25 +873,29 @@ export function HeroScene() {
             className="hero-world pointer-events-none z-20 opacity-0"
           >
             <picture className="block h-full w-full">
-              <source
-                media="(max-aspect-ratio: 4/5)"
-                srcSet="/media/portico-m-1080.avif 1080w, /media/portico-m-1620.avif 1620w"
-                sizes="100vw"
-                type="image/avif"
-              />
-              <source
-                media="(max-aspect-ratio: 4/5)"
-                srcSet="/media/portico-m-1080.webp 1080w, /media/portico-m-1620.webp 1620w"
-                sizes="100vw"
-                type="image/webp"
-              />
-              <source
-                srcSet="/media/portico-d-1920.avif 1920w, /media/portico-d-2880.avif 2880w"
-                sizes="100vw"
-                type="image/avif"
-              />
+              {world2Ready && (
+                <>
+                  <source
+                    media="(max-aspect-ratio: 4/5)"
+                    srcSet="/media/portico-m-1080.avif 1080w, /media/portico-m-1620.avif 1620w"
+                    sizes="100vw"
+                    type="image/avif"
+                  />
+                  <source
+                    media="(max-aspect-ratio: 4/5)"
+                    srcSet="/media/portico-m-1080.webp 1080w, /media/portico-m-1620.webp 1620w"
+                    sizes="100vw"
+                    type="image/webp"
+                  />
+                  <source
+                    srcSet="/media/portico-d-1920.avif 1920w, /media/portico-d-2880.avif 2880w"
+                    sizes="100vw"
+                    type="image/avif"
+                  />
+                </>
+              )}
               <img
-                src="/media/portico-d-1920.webp"
+                src={world2Ready ? '/media/portico-d-1920.webp' : undefined}
                 alt=""
                 className="h-full w-full object-cover"
                 fetchPriority="low"
@@ -818,9 +911,8 @@ export function HeroScene() {
                 left: `${gate.norm.x * 100}%`,
                 top: `${gate.norm.y * 100}%`,
                 width: `${gate.norm.w * 100}%`,
-                height: `${(gate.norm.h + 0.012) * 100}%`,
-                background:
-                  'linear-gradient(180deg, #1E1418 0%, #3E212B 22%, #EFE5E8 68%, #FAF8F5 100%)',
+                height: `${gate.norm.h * 100}%`,
+                background: 'var(--gate-void-bg)',
               }}
             />
 
@@ -836,32 +928,42 @@ export function HeroScene() {
                 transformStyle: 'preserve-3d',
               }}
             >
-              <img
-                ref={gateLeftRef}
-                src={`/media/gate-${variant}-left.webp`}
-                alt=""
-                fetchPriority="low"
-                decoding="async"
-                className="absolute top-0 left-0 h-full object-cover shadow-md"
-                style={{
-                  width: '50%',
-                  transformOrigin: 'left center',
-                  backfaceVisibility: 'hidden',
-                }}
-              />
-              <img
-                ref={gateRightRef}
-                src={`/media/gate-${variant}-right.webp`}
-                alt=""
-                fetchPriority="low"
-                decoding="async"
-                className="absolute top-0 right-0 h-full object-cover shadow-md"
-                style={{
-                  width: '50%',
-                  transformOrigin: 'right center',
-                  backfaceVisibility: 'hidden',
-                }}
-              />
+              <picture className="block">
+                {world2Ready && (
+                  <source media="(max-aspect-ratio: 4/5)" srcSet="/media/gate-m-left.webp" type="image/webp" />
+                )}
+                <img
+                  ref={gateLeftRef}
+                  src={world2Ready ? '/media/gate-d-left.webp' : undefined}
+                  alt=""
+                  fetchPriority="low"
+                  decoding="async"
+                  className="absolute top-0 left-0 h-full object-cover shadow-md"
+                  style={{
+                    width: '50%',
+                    transformOrigin: 'left center',
+                    backfaceVisibility: 'hidden',
+                  }}
+                />
+              </picture>
+              <picture className="block">
+                {world2Ready && (
+                  <source media="(max-aspect-ratio: 4/5)" srcSet="/media/gate-m-right.webp" type="image/webp" />
+                )}
+                <img
+                  ref={gateRightRef}
+                  src={world2Ready ? '/media/gate-d-right.webp' : undefined}
+                  alt=""
+                  fetchPriority="low"
+                  decoding="async"
+                  className="absolute top-0 right-0 h-full object-cover shadow-md"
+                  style={{
+                    width: '50%',
+                    transformOrigin: 'right center',
+                    backfaceVisibility: 'hidden',
+                  }}
+                />
+              </picture>
             </div>
           </div>
 
@@ -871,13 +973,12 @@ export function HeroScene() {
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 z-30 opacity-0"
             style={{
-              background:
-                'radial-gradient(circle at 50% 50%, #FAF8F5 0%, #FAF8F5 68%, #F2E7EA 100%)',
+              background: 'var(--threshold-veil-bg)',
             }}
           />
 
-          {/* Hero overlay controls (Explore Events, Hyderabad pin, down cue, desktop Speak Sphere card) */}
-          <HeroOverlay overlayRef={overlayRef} />
+          {/* Hero overlay controls (top edition pill, Explore Events, Hyderabad pin, down cue, stat chip) */}
+          <HeroOverlay overlayRef={overlayRef} topPillRef={topPillRef} />
 
           {/* Skip intro link (visible on focus for keyboard/hurried visitors) */}
           <a
@@ -897,9 +998,9 @@ export function HeroScene() {
       {(!motionOn || sceneError) && (
         <section
           aria-label="Campus entrance"
-          className="bg-[#FAF8F5] px-4 pt-12 pb-2 sm:px-6 lg:px-8"
+          className="bg-[#FAF8F5] px-4 pt-12 pb-2 sm:px-6 lg:px-8 dark:bg-[#0B070A]"
         >
-          <div className="mx-auto max-w-[1280px] overflow-hidden rounded-[28px] border border-[#E5DDDF] bg-white shadow-sm">
+          <div className="nnrg-glass-panel mx-auto max-w-[1280px] overflow-hidden rounded-[28px]">
             <picture className="block w-full">
               <source
                 media="(max-aspect-ratio: 4/5)"

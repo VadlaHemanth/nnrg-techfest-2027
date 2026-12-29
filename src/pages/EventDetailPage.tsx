@@ -23,13 +23,13 @@ function EventDetailBody({ eventId, onClose, inModal = false }: EventDetailConte
   if (!ev) {
     return (
       <div className="py-6 text-center">
-        <h2 className="text-xl font-bold text-[#171417]">Event not found</h2>
-        <p className="mt-2 text-sm text-[#625960]">
+        <h2 className="text-xl font-bold text-[#171417] dark:text-[#F8F3F5]">Event not found</h2>
+        <p className="mt-2 text-sm text-[#625960] dark:text-[#C7B7BE]">
           That event link does not match any of the 31 NNRG Tech Fest 2027 events.
         </p>
         <div className="mt-5 flex justify-center">
           <Button asChild size="lg" tone="cherry">
-            <Link to="/events">Browse All Events</Link>
+            <Link to="/#departments">Browse All Events</Link>
           </Button>
         </div>
       </div>
@@ -40,15 +40,18 @@ function EventDetailBody({ eventId, onClose, inModal = false }: EventDetailConte
   const isSaved = savedIds.includes(ev.id)
 
   return (
-    <div className={cn('flex flex-col gap-5', !inModal && 'lg:grid lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-10')}>
-      <div className="overflow-hidden rounded-2xl bg-[#110E12]">
+    <div
+      className={cn(
+        'flex flex-col gap-5',
+        !inModal && 'lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-10',
+      )}
+    >
+      {/* Full-bleed exact 16:9 event poster — zero black bars */}
+      <div className="aspect-video w-full overflow-hidden rounded-2xl bg-[#1a0d14] ring-1 ring-[#E5DDDF] dark:ring-white/15">
         <img
-          src={posterUrl(ev.poster, 720)}
+          src={posterUrl(ev.poster, 800)}
           alt={`${ev.name}, ${dept.fullName} poster`}
-          className={cn(
-            'mx-auto w-full object-contain',
-            inModal ? 'max-h-[280px]' : 'max-h-[540px]',
-          )}
+          className="h-full w-full object-cover object-center"
         />
       </div>
 
@@ -57,71 +60,84 @@ function EventDetailBody({ eventId, onClose, inModal = false }: EventDetailConte
           <Link
             to={`/departments/${dept.id}`}
             onClick={onClose}
-            className="inline-flex items-center rounded-full bg-[#F7E9EC] px-3 py-1 text-xs font-semibold text-[#450D20] hover:bg-[#efd8de]"
+            className="inline-flex items-center rounded-full bg-[#F7E9EC] px-3 py-1 text-xs font-semibold text-[#450D20] hover:bg-[#efd8de] dark:bg-[#A6192E]/30 dark:text-[#FFD6DC] dark:hover:bg-[#A6192E]/45"
           >
             {dept.fullName}
           </Link>
 
           {!inModal && (
-            <h1 className="mt-3 text-[clamp(30px,4vw,46px)] leading-[1.08] font-bold tracking-tight text-[#171417]">
+            <h1 className="mt-3 text-[clamp(30px,4vw,46px)] leading-[1.08] font-bold tracking-tight text-[#171417] dark:text-[#F8F3F5]">
               {ev.name}
             </h1>
           )}
 
           {/* Verified event facts */}
-          <dl className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            {ev.fee && (
-              <div className="flex items-center gap-2.5 rounded-2xl border border-[#E5DDDF] bg-white px-3.5 py-2.5">
-                <IndianRupee aria-hidden="true" className="size-4 shrink-0 text-[#A6192E]" />
-                <div>
-                  <dt className="text-[11px] font-medium text-[#625960]">Fee</dt>
-                  <dd className="text-sm font-semibold text-[#171417]">{ev.fee}</dd>
+          {(ev.fee || ev.team || ev.date || ev.venue) && (
+            <dl className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              {ev.fee && (
+                <div className="rounded-2xl border border-[#E5DDDF] bg-white px-3.5 py-2.5 dark:border-white/14 dark:bg-white/[0.06]">
+                  <dt className="flex items-center gap-1.5 text-[11px] font-medium text-[#625960] dark:text-[#C7B7BE]">
+                    <IndianRupee aria-hidden="true" className="size-3.5 shrink-0 text-[#A6192E] dark:text-[#FF8C9A]" />
+                    <span>Fee</span>
+                  </dt>
+                  <dd className="mt-0.5 pl-5 text-sm font-semibold text-[#171417] dark:text-[#F8F3F5]">
+                    {ev.fee}
+                  </dd>
                 </div>
-              </div>
-            )}
-            {ev.team && (
-              <div className="flex items-center gap-2.5 rounded-2xl border border-[#E5DDDF] bg-white px-3.5 py-2.5">
-                <Users aria-hidden="true" className="size-4 shrink-0 text-[#A6192E]" />
-                <div>
-                  <dt className="text-[11px] font-medium text-[#625960]">Team Size</dt>
-                  <dd className="text-sm font-semibold text-[#171417]">{ev.team}</dd>
+              )}
+              {ev.team && (
+                <div className="rounded-2xl border border-[#E5DDDF] bg-white px-3.5 py-2.5 dark:border-white/14 dark:bg-white/[0.06]">
+                  <dt className="flex items-center gap-1.5 text-[11px] font-medium text-[#625960] dark:text-[#C7B7BE]">
+                    <Users aria-hidden="true" className="size-3.5 shrink-0 text-[#A6192E] dark:text-[#FF8C9A]" />
+                    <span>Team Size</span>
+                  </dt>
+                  <dd className="mt-0.5 pl-5 text-sm font-semibold text-[#171417] dark:text-[#F8F3F5]">
+                    {ev.team}
+                  </dd>
                 </div>
-              </div>
-            )}
-            {ev.date && (
-              <div className="flex items-center gap-2.5 rounded-2xl border border-[#E5DDDF] bg-white px-3.5 py-2.5">
-                <Calendar aria-hidden="true" className="size-4 shrink-0 text-[#A6192E]" />
-                <div>
-                  <dt className="text-[11px] font-medium text-[#625960]">Date</dt>
-                  <dd className="text-sm font-semibold text-[#171417]">{ev.date}</dd>
+              )}
+              {ev.date && (
+                <div className="rounded-2xl border border-[#E5DDDF] bg-white px-3.5 py-2.5 dark:border-white/14 dark:bg-white/[0.06]">
+                  <dt className="flex items-center gap-1.5 text-[11px] font-medium text-[#625960] dark:text-[#C7B7BE]">
+                    <Calendar aria-hidden="true" className="size-3.5 shrink-0 text-[#A6192E] dark:text-[#FF8C9A]" />
+                    <span>Date</span>
+                  </dt>
+                  <dd className="mt-0.5 pl-5 text-sm font-semibold text-[#171417] dark:text-[#F8F3F5]">
+                    {ev.date}
+                  </dd>
                 </div>
-              </div>
-            )}
-            {ev.venue && (
-              <div className="flex items-center gap-2.5 rounded-2xl border border-[#E5DDDF] bg-white px-3.5 py-2.5">
-                <MapPin aria-hidden="true" className="size-4 shrink-0 text-[#A6192E]" />
-                <div>
-                  <dt className="text-[11px] font-medium text-[#625960]">Venue</dt>
-                  <dd className="text-sm font-semibold text-[#171417]">{ev.venue}</dd>
+              )}
+              {ev.venue && (
+                <div className="rounded-2xl border border-[#E5DDDF] bg-white px-3.5 py-2.5 dark:border-white/14 dark:bg-white/[0.06]">
+                  <dt className="flex items-center gap-1.5 text-[11px] font-medium text-[#625960] dark:text-[#C7B7BE]">
+                    <MapPin aria-hidden="true" className="size-3.5 shrink-0 text-[#A6192E] dark:text-[#FF8C9A]" />
+                    <span>Venue</span>
+                  </dt>
+                  <dd className="mt-0.5 pl-5 text-sm font-semibold text-[#171417] dark:text-[#F8F3F5]">
+                    {ev.venue}
+                  </dd>
                 </div>
-              </div>
-            )}
-          </dl>
+              )}
+            </dl>
+          )}
 
-          <p className="mt-4 text-sm leading-relaxed text-[#625960]">
+          <p className="mt-4 text-sm leading-relaxed text-[#625960] dark:text-[#C7B7BE]">
             {ev.fee || ev.team || ev.date || ev.venue
               ? `Details sourced from the official ${dept.name} registration page. Verify latest rules and payment instructions before submitting.`
               : EVENT_DETAILS_FALLBACK_NOTE}
           </p>
 
-          <div className="mt-4 rounded-2xl border border-[#E5DDDF] bg-white/80 p-4">
-            <h3 className="text-xs font-semibold tracking-wider text-[#450D20] uppercase">
+          <div className="mt-4 rounded-2xl border border-[#E5DDDF] bg-white/80 p-4 dark:border-white/12 dark:bg-white/[0.05]">
+            <h3 className="text-xs font-semibold tracking-wider text-[#450D20] uppercase dark:text-[#FF8C9A]">
               How registration works
             </h3>
-            <ol className="mt-2 space-y-1.5 text-sm text-[#625960]">
+            <ol className="mt-2 space-y-1.5 text-sm text-[#625960] dark:text-[#C7B7BE]">
               {SITE.howToRegister.steps.map((s) => (
                 <li key={s.num}>
-                  <strong className="font-semibold text-[#171417]">{s.title}:</strong> {s.body}
+                  <strong className="font-semibold text-[#171417] dark:text-[#F8F3F5]">
+                    {s.title}:
+                  </strong>{' '}
+                  {s.body}
                 </li>
               ))}
             </ol>
@@ -175,11 +191,7 @@ export function EventDetailModal() {
       }}
       title={ev ? ev.name : 'Event Details'}
       description={ev ? DEPARTMENT_BY_ID[ev.dept].fullName : undefined}
-      footer={
-        <>
-          <DialogCloseButton onClick={handleClose}>Back to events</DialogCloseButton>
-        </>
-      }
+      footer={<DialogCloseButton onClick={handleClose}>Back to events</DialogCloseButton>}
       className="max-w-2xl"
     >
       <EventDetailBody eventId={eventId} inModal onClose={handleClose} />
@@ -191,17 +203,13 @@ export function EventDetailPage() {
   const { eventId } = useParams()
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#FAF8F5] pt-[76px]">
+    <div className="nnrg-gallery-bg flex min-h-screen flex-col pt-[76px]">
       <main id="main" className="mx-auto w-full max-w-[1100px] flex-1 px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
-        <Link
-          to="/events"
-          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#E5DDDF] bg-white px-4 text-sm font-medium text-[#171417] hover:border-[#A6192E]/40"
-        >
-          <ArrowLeft aria-hidden="true" className="size-4" />
-          Back to All Events
-        </Link>
+        <Button asChild size="md" icon={<ArrowLeft className="size-4" />}>
+          <Link to="/#departments">Back to Events</Link>
+        </Button>
 
-        <div className="mt-8 rounded-[28px] border border-[#E5DDDF] bg-white/92 p-5 shadow-xs sm:p-8">
+        <div className="nnrg-glass-panel mt-8 rounded-[28px] p-5 sm:p-8">
           <EventDetailBody eventId={eventId} />
         </div>
       </main>

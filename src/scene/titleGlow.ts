@@ -1,13 +1,30 @@
 import { isInHoldWindow, subscribeSceneProgress } from './sceneStore'
 import { getMotionEnabled, subscribeMotion } from '@/state/motion'
 
-interface Pinprick {
+interface StarParticle {
   x: number
   y: number
+  vx: number
+  vy: number
   born: number
   life: number
   size: number
   rot: number
+  vRot: number
+  twinklePhase: number
+  color: string
+  doubleCross: boolean
+}
+
+interface DustParticle {
+  x: number
+  y: number
+  vx: number
+  vy: number
+  born: number
+  life: number
+  radius: number
+  color: string
 }
 
 interface ShootingStar {
@@ -17,6 +34,7 @@ interface ShootingStar {
   vy: number
   born: number
   life: number
+  tail: number
 }
 
 interface QACounters {
@@ -24,6 +42,7 @@ interface QACounters {
   starsSpawned: number
   rafActive: boolean
   armed: boolean
+  inkReady: boolean
   inkPixelsHit: number
   maskBlocked: number
 }
@@ -38,6 +57,12 @@ export interface TitleGlowController {
   rebuildGeometry: () => void
   destroy: () => void
 }
+
+const STAR_COLORS = ['#FFFFFF', '#FFE6A3', '#FFD6E0', '#FF7A8C']
+const DUST_COLORS = ['#FFFFFF', '#FF99AC', '#FF5367', '#FFE3E8']
+const MAX_STARS = 56
+const MAX_DUST = 75
+const MAX_SHOOTING = 3
 
 export function createTitleGlow(opts: {
   container: HTMLElement
@@ -56,6 +81,7 @@ export function createTitleGlow(opts: {
     starsSpawned: 0,
     rafActive: false,
     armed: false,
+    inkReady: false,
     inkPixelsHit: 0,
     maskBlocked: 0,
   }
@@ -63,16 +89,17 @@ export function createTitleGlow(opts: {
 
   const finePointerMq = window.matchMedia('(hover: hover) and (pointer: fine)')
 
-  // Offscreen ink hit-test + destination-in mask canvas
+  // Offscreen glyph ink mask — ALL glow, stars, stardust, and shooting stars clip STRICTLY inside this mask
   const inkCanvas = document.createElement('canvas')
   const inkCtx = inkCanvas.getContext('2d', { willReadFrequently: true })
+
   let inkData: Uint8ClampedArray | null = null
   let inkW = 0
   let inkH = 0
   let dpr = 1
   let capHeight = 64
 
-  // Quarter-scale campus alpha mask (loaded lazily once)
+  // Quarter-scale campus alpha mask (occludes hover particles behind real roof)
   let maskData: Uint8ClampedArray | null = null
   let maskW = 0
   let maskH = 0
@@ -113,10 +140,11 @@ export function createTitleGlow(opts: {
   let lastSampleX = 0
   let lastSampleY = 0
   let lastSampleAt = 0
-  let lastPrickAt = 0
+  let lastSparkAt = 0
   let lastStarAt = -Infinity
-  let pinpricks: Pinprick[] = []
-  let star: ShootingStar | null = null
+  let stars: StarParticle[] = []
+  let dust: DustParticle[] = []
+  let shootings: ShootingStar[] = []
 
   function clearImmediate() {
     if (rafId) {
@@ -126,13 +154,12 @@ export function createTitleGlow(opts: {
     qa.rafActive = false
     insideInk = false
     glowAlpha = 0
-    pinpricks = []
-    star = null
+    stars = []
+    dust = []
+    shootings = []
     velX = 0
     velY = 0
-    if (ctx) {
-      ctx.clearRect(0, 0, visualCanvas.width, visualCanvas.height)
-    }
+    if (ctx) ctx.clearRect(0, 0, visualCanvas.width, visualCanvas.height)
   }
 
   function rebuildGeometry() {
@@ -151,6 +178,7 @@ export function createTitleGlow(opts: {
 
     inkCanvas.width = inkW
     inkCanvas.height = inkH
+
     inkCtx.setTransform(1, 0, 0, 1, 0, 0)
     inkCtx.clearRect(0, 0, inkW, inkH)
 
@@ -166,8 +194,7 @@ export function createTitleGlow(opts: {
     const refStyle = window.getComputedStyle(spans[0])
     const fontSize = parseFloat(refStyle.fontSize) || 96
     const fontFamily = refStyle.fontFamily || '"Archivo Black", sans-serif'
-    const font = `400 ${fontSize}px ${fontFamily}`
-    inkCtx.font = font
+    inkCtx.font = `400 ${fontSize}px ${fontFamily}`
 
     const hMetric = inkCtx.measureText('H')
     capHeight = hMetric.actualBoundingBoxAscent || fontSize * 0.72
@@ -183,12 +210,10 @@ export function createTitleGlow(opts: {
       const measuredAscent = m.actualBoundingBoxAscent || capHeight
       const measuredDescent = m.actualBoundingBoxDescent || 0
       const textH = measuredAscent + measuredDescent
-      // Center glyph ink vertically within the line box (matches CSS line-height: 0.84)
       const baselineY = sy + (sr.height - textH) / 2 + measuredAscent
       const naturalW = m.width || sr.width
       const scaleX = naturalW > 0 ? sr.width / naturalW : 1
 
-      // Draw glyph shapes respecting tracked width
       inkCtx.save()
       inkCtx.translate(sx, baselineY)
       inkCtx.scale(scaleX, 1)
@@ -202,6 +227,7 @@ export function createTitleGlow(opts: {
     } catch {
       inkData = null
     }
+    qa.inkReady = Boolean(inkData)
   }
 
   function isPointOccludedByRoof(clientX: number, clientY: number): boolean {
@@ -213,9 +239,7 @@ export function createTitleGlow(opts: {
     if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return false
     const mx = Math.min(maskW - 1, Math.max(0, Math.floor(nx * maskW)))
     const my = Math.min(maskH - 1, Math.max(0, Math.floor(ny * maskH)))
-    const idx = (my * maskW + mx) * 4
-    // Grayscale alpha mask: R channel >= 128 means solid building/tree in front
-    return maskData[idx] >= 128
+    return maskData[(my * maskW + mx) * 4] >= 128
   }
 
   function isPointOnInk(localX: number, localY: number): boolean {
@@ -223,20 +247,62 @@ export function createTitleGlow(opts: {
     const px = Math.floor(localX * dpr)
     const py = Math.floor(localY * dpr)
     if (px < 0 || py < 0 || px >= inkW || py >= inkH) return false
-    const alpha = inkData[(py * inkW + px) * 4 + 3]
-    return alpha >= 96
+    return inkData[(py * inkW + px) * 4 + 3] >= 96
   }
 
-  function spawnPinprick(x: number, y: number, now: number, jitter = 18) {
-    pinpricks.push({
-      x: x + (Math.random() - 0.5) * jitter * 2,
-      y: y + (Math.random() - 0.5) * jitter * 1.4,
+  function pickInkPoint(x: number, y: number, jitterX: number, jitterY: number): [number, number] {
+    for (let attempt = 0; attempt < 12; attempt++) {
+      const cx = x + (Math.random() - 0.5) * jitterX * 2
+      const cy = y + (Math.random() - 0.5) * jitterY * 2
+      if (isPointOnInk(cx, cy)) return [cx, cy]
+    }
+    return [x, y]
+  }
+
+  function spawnStar(x: number, y: number, now: number, jitterX = 48, jitterY = 30) {
+    const [sx, sy] = pickInkPoint(x, y, jitterX, jitterY)
+    const angle = Math.random() * Math.PI * 2
+    const drift = 0.015 + Math.random() * 0.04
+    const size = 5.5 + Math.random() * 9.5
+    stars.push({
+      x: sx,
+      y: sy,
+      vx: Math.cos(angle) * drift + velX * 0.05,
+      vy: -0.02 - Math.random() * 0.045 + velY * 0.03,
       born: now,
-      life: 440 + Math.random() * 110,
-      size: 4 + Math.random() * 5,
-      rot: Math.random() * Math.PI * 0.25,
+      life: 520 + Math.random() * 400,
+      size,
+      rot: (Math.random() - 0.5) * 0.6,
+      vRot: (Math.random() - 0.5) * 0.0022,
+      twinklePhase: Math.random() * Math.PI * 2,
+      color: STAR_COLORS[Math.floor(Math.random() * STAR_COLORS.length)],
+      doubleCross: size >= 11,
     })
+    if (stars.length > MAX_STARS) stars.splice(0, stars.length - MAX_STARS)
     qa.starsSpawned++
+  }
+
+  function spawnDust(x: number, y: number, now: number, jitterX = 44, jitterY = 26) {
+    const [dx, dy] = pickInkPoint(x, y, jitterX, jitterY)
+    dust.push({
+      x: dx,
+      y: dy,
+      vx: (Math.random() - 0.5) * 0.035 + velX * 0.07,
+      vy: -0.015 - Math.random() * 0.04,
+      born: now,
+      life: 380 + Math.random() * 300,
+      radius: 1.5 + Math.random() * 1.9,
+      color: DUST_COLORS[Math.floor(Math.random() * DUST_COLORS.length)],
+    })
+    if (dust.length > MAX_DUST) dust.splice(0, dust.length - MAX_DUST)
+  }
+
+  function hexToRgba(hex: string, alpha: number): string {
+    const clean = hex.replace('#', '')
+    const r = parseInt(clean.slice(0, 2), 16)
+    const g = parseInt(clean.slice(2, 4), 16)
+    const b = parseInt(clean.slice(4, 6), 16)
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`
   }
 
   function drawFourPointStar(
@@ -246,124 +312,228 @@ export function createTitleGlow(opts: {
     size: number,
     alpha: number,
     rot: number,
+    color: string,
+    doubleCross: boolean,
   ) {
+    if (size <= 0.3 || alpha <= 0.005) return
+    const a = Math.min(1, Math.max(0, alpha))
+
     c.save()
     c.translate(x, y)
-    c.rotate(rot)
-    c.globalAlpha = alpha
-    c.fillStyle = '#fff5f7'
+
+    // Soft glowing ruby/rose aura halo (clipped inside letters)
+    const haloR = Math.max(1, size * 2.0)
+    const halo = c.createRadialGradient(0, 0, 0, 0, 0, haloR)
+    halo.addColorStop(0, hexToRgba(color, Math.min(1, 0.85 * a)))
+    halo.addColorStop(0.4, `rgba(255, 83, 103, ${0.46 * a})`)
+    halo.addColorStop(1, 'rgba(166, 25, 46, 0)')
+    c.fillStyle = halo
     c.beginPath()
-    const inner = size * 0.16
+    c.arc(0, 0, haloR, 0, Math.PI * 2)
+    c.fill()
+
+    // Crisp 4-point diamond starburst
+    c.rotate(rot)
+    c.globalAlpha = a
+    c.fillStyle = color
+    c.beginPath()
+    const inner = size * 0.14
     for (let i = 0; i < 8; i++) {
       const r = i % 2 === 0 ? size : inner
-      const a = (i * Math.PI) / 4
-      if (i === 0) c.moveTo(Math.cos(a) * r, Math.sin(a) * r)
-      else c.lineTo(Math.cos(a) * r, Math.sin(a) * r)
+      const ang = (i * Math.PI) / 4
+      if (i === 0) c.moveTo(Math.cos(ang) * r, Math.sin(ang) * r)
+      else c.lineTo(Math.cos(ang) * r, Math.sin(ang) * r)
     }
     c.closePath()
+    c.fill()
+
+    if (doubleCross) {
+      c.rotate(Math.PI / 4)
+      c.globalAlpha = a * 0.72
+      c.fillStyle = '#FFFFFF'
+      c.beginPath()
+      const s2 = size * 0.56
+      const i2 = s2 * 0.12
+      for (let i = 0; i < 8; i++) {
+        const r = i % 2 === 0 ? s2 : i2
+        const ang = (i * Math.PI) / 4
+        if (i === 0) c.moveTo(Math.cos(ang) * r, Math.sin(ang) * r)
+        else c.lineTo(Math.cos(ang) * r, Math.sin(ang) * r)
+      }
+      c.closePath()
+      c.fill()
+    }
+
+    // Bright white center core
+    c.globalAlpha = a
+    c.fillStyle = '#FFFFFF'
+    c.beginPath()
+    c.arc(0, 0, Math.max(1.3, size * 0.15), 0, Math.PI * 2)
     c.fill()
     c.restore()
   }
 
-  function frame(now: number) {
+  function frame() {
     if (destroyed || !ctx) {
       rafId = 0
       qa.rafActive = false
       return
     }
-    const dt = lastFrameAt ? Math.min(48, now - lastFrameAt) : 16
+    const now = performance.now()
+    const dt = lastFrameAt ? Math.max(0, Math.min(48, now - lastFrameAt)) : 16
     lastFrameAt = now
 
-    // Exponential lag ~110ms (between 80 and 140ms)
-    const follow = 1 - Math.exp(-dt / 110)
+    const follow = 1 - Math.exp(-dt / 95)
     lagX += (targetX - lagX) * follow
     lagY += (targetY - lagY) * follow
 
     const idleMs = now - lastMoveAt
-    const targetAlpha = insideInk ? (idleMs > 120 ? 0.52 : 0.96) : 0
-    const fadeTau = insideInk ? 90 : 180
+    const targetAlpha = insideInk ? (idleMs > 180 ? 0.68 : 1.0) : 0
+    const fadeTau = insideInk ? 85 : 220
     glowAlpha += (targetAlpha - glowAlpha) * (1 - Math.exp(-dt / fadeTau))
 
-    // Prune dead pinpricks & star
-    pinpricks = pinpricks.filter((p) => now - p.born < p.life)
-    if (star && now - star.born >= star.life) star = null
+    const damp = Math.pow(0.96, dt / 16)
+    stars = stars.filter((p) => {
+      p.x += p.vx * dt
+      p.y += p.vy * dt
+      p.vx *= damp
+      p.vy *= damp
+      p.rot += p.vRot * dt
+      return now - p.born < p.life
+    })
+    dust = dust.filter((d) => {
+      d.x += d.vx * dt
+      d.y += d.vy * dt
+      d.vx *= damp
+      d.vy *= damp
+      return now - d.born < d.life
+    })
+    shootings = shootings.filter((s) => now - s.born < s.life)
 
     ctx.setTransform(1, 0, 0, 1, 0, 0)
     ctx.clearRect(0, 0, inkW, inkH)
 
-    if (glowAlpha < 0.015 && pinpricks.length === 0 && !star && !insideInk) {
+    if (
+      glowAlpha < 0.015 &&
+      stars.length === 0 &&
+      dust.length === 0 &&
+      shootings.length === 0 &&
+      !insideInk
+    ) {
       rafId = 0
       qa.rafActive = false
       return
     }
 
     ctx.save()
-    ctx.scale(dpr, dpr)
+    try {
+      ctx.scale(dpr, dpr)
 
-    // 1. Silky ruby highlight stretched along sweep velocity (far side stays dark)
-    if (glowAlpha > 0.01) {
-      const speed = Math.hypot(velX, velY)
-      const stretch = 1 + Math.min(0.65, speed * 0.25)
-      const angle = speed > 0.08 ? Math.atan2(velY, velX) : 0
-      const radius = Math.max(46, capHeight * 0.92)
+      // 1. Wide warm rose reflection aura across neighboring glyphs + vivid ruby-rose core
+      if (glowAlpha > 0.01) {
+        const speed = Math.hypot(velX, velY)
+        const stretch = 1 + Math.min(0.6, speed * 0.28)
+        const angle = speed > 0.08 ? Math.atan2(velY, velX) : 0
+        const radius = Math.max(92, capHeight * 1.5)
 
-      ctx.save()
-      ctx.translate(lagX, lagY)
-      ctx.rotate(angle)
-      ctx.scale(stretch, 0.88)
-      const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, radius)
-      grad.addColorStop(0, `rgba(255, 83, 103, ${0.88 * glowAlpha})`)
-      grad.addColorStop(0.38, `rgba(196, 36, 62, ${0.58 * glowAlpha})`)
-      grad.addColorStop(0.72, `rgba(166, 25, 46, ${0.2 * glowAlpha})`)
-      grad.addColorStop(1, 'rgba(166, 25, 46, 0)')
-      ctx.fillStyle = grad
-      ctx.beginPath()
-      ctx.arc(0, 0, radius, 0, Math.PI * 2)
-      ctx.fill()
+        const wideR = radius * 1.85
+        const aura = ctx.createRadialGradient(lagX, lagY, 0, lagX, lagY, wideR)
+        aura.addColorStop(0, `rgba(255, 140, 165, ${0.42 * glowAlpha})`)
+        aura.addColorStop(0.5, `rgba(166, 25, 46, ${0.28 * glowAlpha})`)
+        aura.addColorStop(1, 'rgba(166, 25, 46, 0)')
+        ctx.fillStyle = aura
+        ctx.beginPath()
+        ctx.arc(lagX, lagY, wideR, 0, Math.PI * 2)
+        ctx.fill()
+
+        ctx.save()
+        ctx.translate(lagX, lagY)
+        ctx.rotate(angle)
+        ctx.scale(stretch, 0.92)
+        const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, radius)
+        grad.addColorStop(0, `rgba(255, 224, 232, ${0.72 * glowAlpha})`)
+        grad.addColorStop(0.28, `rgba(255, 118, 140, ${0.76 * glowAlpha})`)
+        grad.addColorStop(0.58, `rgba(255, 83, 103, ${0.62 * glowAlpha})`)
+        grad.addColorStop(0.82, `rgba(166, 25, 46, ${0.34 * glowAlpha})`)
+        grad.addColorStop(1, 'rgba(166, 25, 46, 0)')
+        ctx.fillStyle = grad
+        ctx.beginPath()
+        ctx.arc(0, 0, radius, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.restore()
+      }
+
+      // 2. Additive twinkling stars, stardust sparks & shooting star comet trails
+      ctx.globalCompositeOperation = 'lighter'
+
+      for (const d of dust) {
+        const t = Math.max(0, Math.min(1, (now - d.born) / d.life))
+        const env = Math.max(0, Math.sin(t * Math.PI))
+        if (env <= 0.002) continue
+        ctx.save()
+        ctx.globalAlpha = env * 0.95
+        ctx.fillStyle = d.color
+        ctx.beginPath()
+        ctx.arc(d.x, d.y, Math.max(0.5, d.radius * (0.72 + 0.35 * env)), 0, Math.PI * 2)
+        ctx.fill()
+        ctx.restore()
+      }
+
+      for (const p of stars) {
+        const t = Math.max(0, Math.min(1, (now - p.born) / p.life))
+        const env = Math.max(0, Math.sin(t * Math.PI))
+        if (env <= 0.002) continue
+        const twinkle = 0.58 + 0.42 * Math.sin(now * 0.024 + p.twinklePhase)
+        drawFourPointStar(
+          ctx,
+          p.x,
+          p.y,
+          Math.max(0.5, p.size * (0.68 + 0.48 * env)),
+          Math.min(1, env * twinkle * 1.15),
+          p.rot,
+          p.color,
+          p.doubleCross,
+        )
+      }
+
+      for (const s of shootings) {
+        const age = Math.max(0, now - s.born)
+        const t = Math.max(0, Math.min(1, age / s.life))
+        const env = Math.max(0, Math.sin(t * Math.PI))
+        if (env <= 0.002) continue
+        const sx = s.x + s.vx * age
+        const sy = s.y + s.vy * age
+        const tailLen = s.tail * (1 - t * 0.3)
+        const mag = Math.hypot(s.vx, s.vy) || 1
+        const tx = sx - (s.vx / mag) * tailLen
+        const ty = sy - (s.vy / mag) * tailLen
+
+        const g = ctx.createLinearGradient(sx, sy, tx, ty)
+        g.addColorStop(0, `rgba(255, 255, 255, ${1.0 * env})`)
+        g.addColorStop(0.28, `rgba(255, 153, 172, ${0.9 * env})`)
+        g.addColorStop(0.65, `rgba(255, 83, 103, ${0.6 * env})`)
+        g.addColorStop(1, 'rgba(166, 25, 46, 0)')
+
+        ctx.save()
+        ctx.strokeStyle = g
+        ctx.lineWidth = 3.6
+        ctx.lineCap = 'round'
+        ctx.beginPath()
+        ctx.moveTo(sx, sy)
+        ctx.lineTo(tx, ty)
+        ctx.stroke()
+        drawFourPointStar(ctx, sx, sy, Math.max(0.5, 9.5 * env), 1.0 * env, 0, '#FFFFFF', true)
+        ctx.restore()
+      }
+    } finally {
+      // CRITICAL: Clip ALL glow, stars, stardust & shooting stars STRICTLY INSIDE the bold letters!
       ctx.restore()
+      ctx.setTransform(1, 0, 0, 1, 0, 0)
+      ctx.globalCompositeOperation = 'destination-in'
+      ctx.drawImage(inkCanvas, 0, 0)
+      ctx.globalCompositeOperation = 'source-over'
     }
 
-    // 2. Tiny 4-point pinpricks
-    for (const p of pinpricks) {
-      const t = (now - p.born) / p.life
-      const env = Math.sin(t * Math.PI)
-      drawFourPointStar(ctx, p.x, p.y, p.size * (0.65 + 0.45 * env), env * 0.95, p.rot)
-    }
-
-    // 3. Deliberate fast-sweep shooting star with tapering tail
-    if (star) {
-      const t = (now - star.born) / star.life
-      const sx = star.x + star.vx * (now - star.born)
-      const sy = star.y + star.vy * (now - star.born)
-      const tailLen = 62 * (1 - t * 0.35)
-      const mag = Math.hypot(star.vx, star.vy) || 1
-      const tx = sx - (star.vx / mag) * tailLen
-      const ty = sy - (star.vy / mag) * tailLen
-      const env = Math.sin(t * Math.PI)
-      const g = ctx.createLinearGradient(sx, sy, tx, ty)
-      g.addColorStop(0, `rgba(255, 255, 255, ${0.95 * env})`)
-      g.addColorStop(0.35, `rgba(255, 83, 103, ${0.75 * env})`)
-      g.addColorStop(1, 'rgba(166, 25, 46, 0)')
-      ctx.save()
-      ctx.strokeStyle = g
-      ctx.lineWidth = 2.4
-      ctx.lineCap = 'round'
-      ctx.beginPath()
-      ctx.moveTo(sx, sy)
-      ctx.lineTo(tx, ty)
-      ctx.stroke()
-      drawFourPointStar(ctx, sx, sy, 5.5 * env, 0.95 * env, 0)
-      ctx.restore()
-    }
-
-    ctx.restore()
-
-    // Clip STRICTLY to glyph ink shapes! (And the real campus cutout occludes the whole canvas!)
-    ctx.globalCompositeOperation = 'destination-in'
-    ctx.drawImage(inkCanvas, 0, 0)
-    ctx.globalCompositeOperation = 'source-over'
-
-    // Decay velocity slowly
     velX *= 0.88
     velY *= 0.88
 
@@ -389,7 +559,7 @@ export function createTitleGlow(opts: {
       lastClientY = e.clientY
       return
     }
-    // Critical: reject synthetic mousemove over a stationary pointer after scroll!
+    // Reject synthetic mousemove over a stationary pointer after scroll
     if (lastClientX === e.clientX && lastClientY === e.clientY) {
       return
     }
@@ -409,7 +579,11 @@ export function createTitleGlow(opts: {
       return
     }
 
-    const onInk = isPointOnInk(lx, ly)
+    // Strict ink hit on entry; smooth 14px horizontal gap bridging once active
+    const onInk = insideInk
+      ? isPointOnInk(lx, ly) || isPointOnInk(lx - 14, ly) || isPointOnInk(lx + 14, ly)
+      : isPointOnInk(lx, ly)
+
     const now = performance.now()
 
     if (!onInk) {
@@ -430,9 +604,9 @@ export function createTitleGlow(opts: {
       lastSampleX = lx
       lastSampleY = ly
       lastSampleAt = now
-      const count = 1 + Math.floor(Math.random() * 2)
-      for (let i = 0; i < count; i++) spawnPinprick(lx, ly, now, 16)
-      lastPrickAt = now
+      for (let i = 0; i < 12; i++) spawnStar(lx, ly, now, 88, 42)
+      for (let i = 0; i < 16; i++) spawnDust(lx, ly, now, 82, 38)
+      lastSparkAt = now
     } else {
       const dt = Math.max(8, now - lastSampleAt)
       const instVx = (lx - lastSampleX) / dt
@@ -444,21 +618,23 @@ export function createTitleGlow(opts: {
       lastSampleY = ly
       lastSampleAt = now
 
-      if (now - lastPrickAt > 400) {
-        spawnPinprick(lx, ly, now, 22)
-        lastPrickAt = now
+      if (now - lastSparkAt >= 45) {
+        for (let i = 0; i < 3; i++) spawnStar(lx, ly, now, 92, 42)
+        for (let i = 0; i < 4; i++) spawnDust(lx, ly, now, 84, 38)
+        lastSparkAt = now
       }
 
-      if (speed > 1.8 && dt <= 80 && now - lastStarAt > 2500 && !star) {
+      if (speed > 0.35 && dt <= 90 && now - lastStarAt > 360 && shootings.length < MAX_SHOOTING) {
         const norm = Math.hypot(velX, velY) || 1
-        star = {
-          x: lx - (velX / norm) * 20,
-          y: ly - (velY / norm) * 20,
-          vx: (velX / norm) * 0.28,
-          vy: (velY / norm) * 0.14,
+        shootings.push({
+          x: lx - (velX / norm) * 26,
+          y: ly - (velY / norm) * 26,
+          vx: (velX / norm) * 0.36,
+          vy: (velY / norm) * 0.16 - 0.04,
           born: now,
-          life: 500,
-        }
+          life: 520,
+          tail: 92,
+        })
         lastStarAt = now
         qa.starsSpawned++
       }
@@ -520,6 +696,11 @@ export function createTitleGlow(opts: {
 
   rebuildGeometry()
   syncArmed()
+  document.fonts?.ready
+    .then(() => {
+      if (!destroyed) rebuildGeometry()
+    })
+    .catch(() => {})
 
   return {
     rebuildGeometry,
