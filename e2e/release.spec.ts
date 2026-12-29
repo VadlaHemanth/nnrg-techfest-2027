@@ -25,6 +25,30 @@ test('campus has one title and no edition or statistics badges in HTML and both 
   }
 })
 
+test('short department lists finish dealing before the end of a tall viewport', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Desktop grid with one or two rows')
+  for (const [department, width, height] of [
+    ['civil', 1920, 1080],
+    ['aiml', 1366, 1160],
+    ['hs', 1080, 1400],
+  ] as const) {
+    await page.setViewportSize({ width, height })
+    await page.goto(`/departments/${department}?fx=lite`)
+    await page.evaluate(() => document.fonts.ready)
+    const cards = page.locator('[data-deck-card]')
+    const last = cards.last()
+    await expect(last).toHaveAttribute('data-dealt', /true|false/)
+    await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }))
+    await expect(last).toHaveAttribute('data-dealt', 'true')
+    await expect(page.locator('[data-deck-card][data-dealt=false]')).toHaveCount(0)
+    await last.getByRole('link', { name: 'Details', exact: true }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+  }
+})
+
 test('31 cards deal in successive rows and reset on reversal, resize and OS reduction', async ({
   page,
 }) => {
@@ -136,7 +160,8 @@ test('enhanced controls, context loss and search keep the same department and ac
   test.skip(browserName !== 'chromium', 'SwiftShader WebGL2 context check')
   await page.goto('/events?qa=1&fx=full')
   const tabs = page.getByRole('radiogroup', { name: 'Filter events by department' })
-  await expect(tabs).toHaveAttribute('data-glass-host', '')
+  // Cold SwiftShader startup can block the first accessible tree query on high-DPR phones.
+  await expect(tabs).toHaveAttribute('data-glass-host', '', { timeout: 45000 })
   await expect(page.locator('header [data-glass-ready]').first()).toBeVisible()
   await tabs.getByRole('radio', { name: /CSE \(AI/ }).click()
   await expect(page.locator('[data-deck-card]')).toHaveCount(6)

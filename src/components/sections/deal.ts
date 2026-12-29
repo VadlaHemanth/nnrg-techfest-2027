@@ -60,8 +60,17 @@ export function mountDeal(root: HTMLElement) {
       return { el, i, col, row, rowTop, begin, span, delay, dx: left - el.offsetLeft, last: -1 }
     })
 
+    // Short department pages can reach the footer while cards still ignore clicks.
+    // Fit the timeline into the remaining scroll, allowing for fractional CSS pixels.
+    const last = layout[layout.length - 1]
+    const end = last.begin + last.span
+    const sectionY = section.getBoundingClientRect().top + window.scrollY
+    const available = document.documentElement.scrollHeight - vh - sectionY + headerH - approach - 1
+    const duration = Math.min(end, available)
+
     render = () => {
-      const distance = Math.max(0, headerH - section.getBoundingClientRect().top - approach)
+      const scrolled = headerH - section.getBoundingClientRect().top - approach
+      const distance = duration > 0 ? clamp(scrolled / duration) * end : end
       if (distance === lastDistance) return
       lastDistance = distance
       const intro = Math.min(lead, distance)

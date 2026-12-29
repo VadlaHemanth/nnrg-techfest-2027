@@ -104,9 +104,8 @@ export function Tabs<T extends string>({
               e.preventDefault()
               const next = (position[e.key] + options.length) % options.length
               onValueChange(options[next].value)
-              wrapRef.current
-                ?.querySelectorAll<HTMLElement>('[role=radio]')
-                [next]?.focus({ preventScroll: true })
+              const radios = wrapRef.current?.querySelectorAll<HTMLElement>('[role=radio]')
+              radios?.[next]?.focus({ preventScroll: true })
             }}
             aria-label={opt['aria-label']}
             onClick={() => onValueChange(opt.value)}
