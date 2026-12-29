@@ -27,10 +27,10 @@ export function HowToRegisterSection() {
           {SITE.howToRegister.steps.map((step) => (
             <li
               key={step.num}
-              className="nnrg-glass-panel flex flex-col justify-between rounded-[24px] p-6 transition-transform duration-200 hover:-translate-y-0.5"
+              className="border-t border-[var(--hairline)] pt-5"
             >
               <div>
-                <span className="inline-flex rounded-full bg-[#F7E9EC] px-2.5 py-0.5 font-mono text-xs font-semibold tracking-wider text-[#A6192E] tabular-nums dark:bg-[#A6192E]/30 dark:text-[#FF8C9A]">
+                <span className="text-lg font-semibold tabular-nums text-[#A6192E] dark:text-[#FF8C9A]">
                   {step.num}
                 </span>
                 <h3 className="mt-3 text-xl font-bold tracking-tight text-[#171417] dark:text-[#F8F3F5]">
@@ -44,7 +44,7 @@ export function HowToRegisterSection() {
           ))}
         </ol>
 
-        <div className="nnrg-glass-band mt-8 rounded-2xl px-5 py-4 text-sm leading-relaxed text-[#450D20] dark:text-[#F3E6EB]">
+        <div className="mt-8 max-w-3xl border-l-2 border-[#A6192E] pl-5 text-sm leading-relaxed text-[#450D20] dark:text-[#F3E6EB]">
           <strong className="font-semibold text-[#171417] dark:text-white">
             Payment verification &amp; retry:
           </strong>{' '}

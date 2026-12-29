@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, type ReactNode } from 'react'
+import { lazy, Suspense, useLayoutEffect, useRef, type ReactNode } from 'react'
 import type { GlassSurface } from '@/components/liquid-glass/glass-surface'
 import type { GlassTabOption } from '@/components/liquid-glass/glass-tabs'
 import { useGlassActive } from '@/lib/glassReady'
@@ -33,20 +33,50 @@ export function Tabs<T extends string>({
   onValueChange,
   'aria-label': ariaLabel,
   size = 'lg',
-  surface = 'frosted',
-  highlightClassName,
+  surface = 'liquid',
+  highlightClassName = 'bg-white shadow-sm dark:bg-[#683040]',
   deferUntilVisible = false,
   className = '',
 }: TabsProps<T>) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const glassActive = useGlassActive({ deferUntilVisible, targetRef: wrapRef })
 
+  // Center the selected option within its own scrollport without moving the document.
+  useLayoutEffect(() => {
+    const root = wrapRef.current
+    if (!root) return
+    const fade = () => {
+      root.toggleAttribute('data-more-left', root.scrollLeft > 2)
+      root.toggleAttribute('data-more-right', root.scrollLeft + root.clientWidth < root.scrollWidth - 2)
+    }
+    root.addEventListener('scroll', fade, { passive: true })
+    const align = () => {
+      fade()
+      const active = root.querySelector<HTMLElement>('[role=radio][aria-checked=true]')
+      if (!active) return
+      const box = active.getBoundingClientRect()
+      const clip = root.getBoundingClientRect()
+      if (box.left < clip.left + 30 || box.right > clip.right - 30)
+        root.scrollLeft += box.left - clip.left + (box.width - clip.width) / 2
+    }
+    align()
+    const observer = new ResizeObserver(align)
+    observer.observe(root)
+    const swaps = new MutationObserver(align)
+    swaps.observe(root, { childList: true, subtree: true })
+    return () => {
+      observer.disconnect()
+      swaps.disconnect()
+      root.removeEventListener('scroll', fade)
+    }
+  }, [value, glassActive])
+
   const fallback = (
     <div
       role="radiogroup"
       aria-label={ariaLabel}
       className={cn(
-        'inline-flex items-center gap-1 rounded-full border border-white/60 bg-white/82 p-1 shadow-xs backdrop-blur-md dark:border-white/15 dark:bg-white/10',
+        'inline-flex items-center gap-1 rounded-full bg-black/[.055] p-1 dark:bg-white/[.09]',
         size === 'lg' ? 'h-12' : size === 'md' ? 'h-10' : 'h-9',
         className,
       )}
@@ -59,13 +89,24 @@ export function Tabs<T extends string>({
             type="button"
             role="radio"
             aria-checked={active}
+            tabIndex={active ? 0 : -1}
+            onKeyDown={e => {
+              const at = options.indexOf(opt)
+              const position: Record<string, number> = {
+                ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: options.length - 1,
+              }
+              if (!Object.hasOwn(position, e.key)) return
+              e.preventDefault()
+              const next = (position[e.key] + options.length) % options.length
+              onValueChange(options[next].value)
+              wrapRef.current?.querySelectorAll<HTMLElement>('[role=radio]')[next]?.focus({ preventScroll: true })
+            }}
             aria-label={opt['aria-label']}
             onClick={() => onValueChange(opt.value)}
             className={cn(
               'inline-flex h-full cursor-pointer items-center justify-center gap-1.5 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition-colors',
               active
-                ? highlightClassName ??
-                    'bg-[#171417]/10 text-[#171417] ring-1 ring-[#A6192E]/25 dark:bg-black/40 dark:text-white dark:ring-white/25'
+                ? highlightClassName
                 : 'text-[#423A40] hover:text-[#171417] dark:text-[#E5D7DD] dark:hover:text-white',
             )}
           >
@@ -85,7 +126,7 @@ export function Tabs<T extends string>({
   }))
 
   return (
-    <div ref={wrapRef} className="inline-flex max-w-full">
+    <div ref={wrapRef} className="tab-rail no-scrollbar">
       {!glassActive ? (
         fallback
       ) : (

@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/Button'
 import { Dialog, DialogCloseButton } from '@/components/ui/Dialog'
 import { DEPARTMENT_BY_ID } from '@/data/departments'
 import { getEventById, posterUrl } from '@/data/events'
-import { startQueue } from '@/state/queue'
+import { getQueueState, startQueue } from '@/state/queue'
 import { clearAllSaved, removeSavedEvent, restoreSavedIds, useSaved } from '@/state/saved'
 import { showToast } from '@/state/toast'
 
@@ -41,7 +41,8 @@ export function SavedPage() {
   }
 
   const handleStartSavedQueue = () => {
-    startQueue(ids)
+    const current = getQueueState()
+    if (ids.length !== current.ids.length || ids.some(id => !current.ids.includes(id))) startQueue(ids)
     navigate('/register?mode=saved')
   }
 
@@ -128,10 +129,10 @@ export function SavedPage() {
                     <Link
                       to={`/events/${ev.id}`}
                       state={{ background: location }}
-                      className="block aspect-video w-32 shrink-0 overflow-hidden rounded-xl bg-[#1a0d14] sm:w-36"
+                      className="block aspect-video w-24 shrink-0 overflow-hidden rounded-xl bg-[#1a0d14] sm:w-36"
                     >
                       <img
-                        src={posterUrl(ev.poster, 320)}
+                        src={`/media/posters/${ev.id}.webp`} onError={e => { if (e.currentTarget.src.includes("/media/posters/")) e.currentTarget.src = posterUrl(ev.poster, 800) }}
                         alt={`${ev.name} poster`}
                         className="h-full w-full object-cover object-center"
                         loading="lazy"
@@ -141,7 +142,7 @@ export function SavedPage() {
                       <span className="inline-flex rounded-full bg-[#F7E9EC] px-2.5 py-0.5 text-xs font-semibold text-[#450D20] dark:bg-[#A6192E]/28 dark:text-[#FFD6DC]">
                         {dept.fullName}
                       </span>
-                      <h2 className="mt-1 text-lg font-bold text-[#171417] dark:text-[#F8F3F5]">
+                      <h2 className="mt-1 text-base font-bold sm:text-lg text-[#171417] dark:text-[#F8F3F5]">
                         <Link
                           to={`/events/${ev.id}`}
                           state={{ background: location }}

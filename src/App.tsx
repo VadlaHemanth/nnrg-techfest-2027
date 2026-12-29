@@ -6,9 +6,6 @@ import { useScrollMemory } from '@/hooks/useScrollMemory'
 import { HomePage } from '@/pages/HomePage'
 
 const EventsPage = lazy(() => import('@/pages/EventsPage').then((m) => ({ default: m.EventsPage })))
-const DepartmentDeckPage = lazy(() =>
-  import('@/pages/DepartmentDeckPage').then((m) => ({ default: m.DepartmentDeckPage })),
-)
 const EventDetailPage = lazy(() =>
   import('@/pages/EventDetailPage').then((m) => ({ default: m.EventDetailPage })),
 )
@@ -50,7 +47,7 @@ export function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/events" element={<EventsPage />} />
           <Route path="/events/:eventId" element={<EventDetailPage />} />
-          <Route path="/departments/:deptId" element={<DepartmentDeckPage />} />
+          <Route path="/departments/:deptId" element={<EventsPage />} />
           <Route path="/saved" element={<SavedPage />} />
           <Route path="/register" element={<RegisterPage />} />
           {OpticsLab && <Route path="/__lab" element={<OpticsLab />} />}

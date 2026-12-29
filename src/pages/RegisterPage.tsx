@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { ArrowUpRight, CheckCircle2, Circle, Plus, SkipForward, Trash2 } from 'lucide-react'
 import { Footer } from '@/components/layout/Footer'
@@ -27,12 +27,6 @@ export function RegisterPage() {
   const [pickerTab, setPickerTab] = useState<'all' | 'saved'>(
     searchParams.get('mode') === 'saved' || savedIds.length > 0 ? 'saved' : 'all',
   )
-
-  useEffect(() => {
-    if (searchParams.get('mode') === 'saved' && savedIds.length > 0 && queue.ids.length === 0) {
-      startQueue(savedIds)
-    }
-  }, [searchParams, savedIds, queue.ids.length])
 
   const pickerEvents =
     pickerTab === 'saved'
@@ -79,7 +73,7 @@ export function RegisterPage() {
                 <div className="mt-5 flex flex-col gap-5 sm:flex-row sm:items-center">
                   <div className="aspect-video w-full shrink-0 overflow-hidden rounded-2xl bg-[#1a0d14] sm:w-52">
                     <img
-                      src={posterUrl(currentEvent.poster, 400)}
+                      src={`/media/posters/${currentEvent.id}.webp`} onError={e => { if (e.currentTarget.src.includes("/media/posters/")) e.currentTarget.src = posterUrl(currentEvent.poster, 800) }}
                       alt={`${currentEvent.name} poster`}
                       className="h-full w-full object-cover object-center"
                     />
@@ -118,7 +112,7 @@ export function RegisterPage() {
                     </a>
                   </Button>
                   <Button size="lg" onClick={markCurrentDoneAndNext}>
-                    I&apos;ve finished this form → Next
+                    I&apos;ve finished this form
                   </Button>
                   <Button
                     size="lg"
@@ -208,12 +202,11 @@ export function RegisterPage() {
         {/* Event Picker */}
         <section aria-label="Pick events to register" className="mt-12">
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="nnrg-glass-band inline-flex rounded-full p-1">
+            <div className="min-w-0">
               <Tabs
                 aria-label="Event picker source"
                 size="lg"
-                surface="hybrid"
-                value={pickerTab}
+                                value={pickerTab}
                 onValueChange={setPickerTab}
                 options={[
                   { value: 'all', label: `All Events (${EVENTS.length})` },

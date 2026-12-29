@@ -13,7 +13,7 @@ import {
 } from './sceneStore'
 import { createTitleGlow, type TitleGlowController } from './titleGlow'
 import { useMotionEnabled } from '@/state/motion'
-import { useFxMode } from '@/lib/fx'
+import { setFxDegraded, useFxMode } from '@/lib/fx'
 import { cn } from '@/lib/utils'
 
 gsap.registerPlugin(ScrollTrigger, useGSAP)
@@ -96,21 +96,18 @@ export function HeroScene() {
   const stageRef = useRef<HTMLDivElement>(null)
   const world1Ref = useRef<HTMLDivElement>(null)
   const world2Ref = useRef<HTMLDivElement>(null)
-  const skyRef = useRef<HTMLDivElement>(null)
   const fgRef = useRef<HTMLDivElement>(null)
-  const treesRef = useRef<HTMLDivElement>(null)
   const titleWrapRef = useRef<HTMLDivElement>(null)
   const titleMoveRef = useRef<HTMLDivElement>(null)
   const titleElRef = useRef<HTMLHeadingElement>(null)
   const glowCanvasRef = useRef<HTMLCanvasElement>(null)
   const overlayRef = useRef<HTMLDivElement>(null)
-  const topPillRef = useRef<HTMLDivElement>(null)
   const gateLeftRef = useRef<HTMLImageElement>(null)
   const gateRightRef = useRef<HTMLImageElement>(null)
   const gateVoidRef = useRef<HTMLDivElement>(null)
   const thresholdVeilRef = useRef<HTMLDivElement>(null)
   const glowCtrlRef = useRef<TitleGlowController | null>(null)
-  const titleMetricsReadyRef = useRef(false)
+  const viewportRef = useRef('')
 
   const [isMobile, setIsMobile] = useState(false)
   const [narrowMobile, setNarrowMobile] = useState(false)
@@ -121,9 +118,9 @@ export function HeroScene() {
   const [tlReadyTick, setTlReadyTick] = useState(0)
   const [world2Ready, setWorld2Ready] = useState(false)
 
-  // Defer portico & gate media until first scroll or 650ms idle so mobile LCP gets 100% bandwidth
+  // Defer portico & gate media until first scroll or 5s idle so mobile LCP gets 100% bandwidth
   useEffect(() => {
-    if (world2Ready) return
+    if (!motionOn || world2Ready || sceneError) return
     let done = false
     const activate = () => {
       if (done) return
@@ -139,7 +136,7 @@ export function HeroScene() {
       window.clearTimeout(timer)
       window.removeEventListener('scroll', activate)
     }
-  }, [world2Ready])
+  }, [world2Ready, motionOn, sceneError])
 
   // Measure viewport orientation and font metrics safely on client
   useLayoutEffect(() => {
@@ -150,7 +147,7 @@ export function HeroScene() {
       const vh = window.innerHeight
       const mob = vw / vh <= 0.8
       setIsMobile(mob)
-      setNarrowMobile(vw < 480)
+      setNarrowMobile(vw < 600)
       setSectionHeightPx(Math.round(vh * (mob ? 5.2 : 6.0)))
 
       const stage = stageRef.current
@@ -171,17 +168,18 @@ export function HeroScene() {
 
       // Subtle ultrawide vertical bias so roof sits ~40–44% down and road stays visible
       const aspectRatio = vw / vh
-      const focalShiftPct = !mob && aspectRatio > ar + 0.15 ? 4 : 0
+      const focalShiftPct = !mob && aspectRatio > ar + 0.15 ? 100 * Math.min(0.09, (worldH - vh) / (2 * worldH)) : 0
       world.style.setProperty('--focal-shift', `${focalShiftPct}%`)
 
       // Measure Archivo Black text width to size headline dynamically
       const canvas = document.createElement('canvas')
       const ctx = canvas.getContext('2d')
-      const lines = mob && vw < 480 ? ['NNRG', 'TECH FEST', '2027'] : ['NNRG', 'TECH FEST 2027']
+      const lines = mob && vw < 600 ? ['NNRG', 'TECH FEST', '2027'] : ['NNRG', 'TECH FEST 2027']
       const widestLine = lines.reduce((a, b) => (a.length >= b.length ? a : b))
       let emRatio = widestLine === 'TECH FEST 2027' ? 8.15 : 5.6
       let capRatio = 0.72
       if (ctx) {
+        ctx.letterSpacing = '-1.5px'
         ctx.font = '400 100px "Archivo Black", "Arial Black", sans-serif'
         const wm = ctx.measureText(widestLine)
         if (wm.width > 50) emRatio = wm.width / 100
@@ -189,27 +187,21 @@ export function HeroScene() {
         if (hm.actualBoundingBoxAscent > 20) capRatio = hm.actualBoundingBoxAscent / 100
       }
 
-      const targetW = mob ? Math.min(vw * 0.9, worldW * 0.86) : Math.min(vw * 0.89, worldW * 0.9)
-      const fontSize = Math.max(36, Math.min(182, targetW / emRatio))
-      const capPx = fontSize * capRatio
-
-      // On mobile (3 lines), keep line-3 bottom cleanly right above/touching the red NNRG sign crest
-      // so all four digits of "2027" remain crisp and legible.
-      // On desktop (2 lines), align line-2 baseline to mainRoofY + 10% capHeight so H/F frame NNRG.
+      const targetW = vw * (mob ? 0.91 : 0.89)
       const roofYNorm = mob
-        ? (anchorsData.mobile.signTopY + 6) / anchorsData.mobile.master.h
+        ? anchorsData.mobile.signTopY / anchorsData.mobile.master.h
         : anchorsData.desktop.mainRoofY / anchorsData.desktop.master.h
       const roofYWorld = roofYNorm * worldH
-
-      // Place last-line baseline at roofYWorld + 10% of capHeight
-      const lineCount = lines.length
-      const lineH = fontSize * 0.84
-      const stackH = lineH * lineCount
-      const baselineOffsetFromTop = stackH - (lineH - capPx) / 2
-      const restTop = roofYWorld + (mob ? capPx * 0.15 : capPx * 0.25) - baselineOffsetFromTop
-
+      const available = (vh - worldH) / 2 + worldH * focalShiftPct / 100 + roofYWorld -
+        (document.querySelector('header')?.offsetHeight ?? 72) - 12
+      const fontSize = Math.min(targetW / emRatio, Math.max(22, available / (lines.length * 0.84 - 0.12)))
+      const capPx = fontSize * capRatio
       titleEl.style.fontSize = `${fontSize}px`
-      titleWrap.style.transform = `translate3d(0, ${restTop}px, 0)`
+      // The inline baseline marker shares Archivo's real line box, including after font swap.
+      const last = titleEl.querySelector<HTMLElement>('[data-title-line]:last-child')
+      const baseline = (lines.length - 1) * fontSize * 0.84 + (last?.lastElementChild as HTMLElement)?.offsetTop
+      const restTop = roofYWorld + capPx * (mob ? 0.13 : 0.14) - baseline
+      titleWrap.style.setProperty('--title-top', `${restTop}px`)
 
       // Hidden start: top of title sits cleanly below lowest sky pixel across its x-span
       const lowestSkyNorm = mob
@@ -217,11 +209,10 @@ export function HeroScene() {
         : (anchorsData.desktop.engPharmGapSkyBottomY + 28) / anchorsData.desktop.master.h
       const hiddenTop = lowestSkyNorm * worldH
       const delta = Math.max(capPx * 1.8, hiddenTop - restTop + 20)
-      const prevDelta = titleHiddenDeltaRef.current
       titleHiddenDeltaRef.current = delta
-      const firstReady = !titleMetricsReadyRef.current
-      if (firstReady || Math.abs(delta - prevDelta) > 64) {
-        titleMetricsReadyRef.current = true
+      const key = [vw, vh, Math.round(delta)].join('-')
+      if (viewportRef.current !== key) {
+        viewportRef.current = key
         setTlReadyTick((t) => t + 1)
       }
 
@@ -243,30 +234,12 @@ export function HeroScene() {
       window.removeEventListener('resize', onResize)
       window.removeEventListener('orientationchange', onResize)
     }
-  }, [sceneKey])
-
-  // Fresh top entry subtle reveal when Motion On (no blank sky on hydration)
-  useEffect(() => {
-    if (!motionOn || typeof window === 'undefined' || window.scrollY > 10) return
-    const fgImg = fgRef.current?.querySelector('img')
-    if (!fgImg) return
-    let active = true
-    fgImg
-      .decode?.()
-      .catch(() => {})
-      .finally(() => {
-        if (!active) return
-        // Ready immediately; fade already settled by CSS
-      })
-    return () => {
-      active = false
-    }
-  }, [motionOn])
+  }, [sceneKey, isMobile, narrowMobile])
 
   // Pointer-only ink glint controller (desktop fine pointer only, deferred past LCP)
   useEffect(() => {
     if (typeof window === 'undefined') return
-    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return
+    if (!motionOn || sceneError || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return
     const container = titleMoveRef.current
     const canvas = glowCanvasRef.current
     const titleEl = titleElRef.current
@@ -288,7 +261,7 @@ export function HeroScene() {
         container,
         visualCanvas: canvas,
         titleEl,
-        maskUrl: isMobile ? '/media/campus-m-mask.png' : '/media/campus-d-mask.png',
+        maskUrl: isMobile ? '/media/campus-m-sky-mask.png' : '/media/campus-d-sky-mask.png',
         getWorldRect: () => worldEl.getBoundingClientRect(),
       })
       glowCtrlRef.current = ctrl
@@ -310,7 +283,7 @@ export function HeroScene() {
       glowCtrlRef.current?.destroy()
       glowCtrlRef.current = null
     }
-  }, [isMobile, narrowMobile, tlReadyTick, sceneKey])
+  }, [isMobile, narrowMobile, tlReadyTick, sceneKey, motionOn, sceneError])
 
   // Single scoped, reversible GSAP ScrollTrigger campus timeline
   useGSAP(
@@ -319,12 +292,9 @@ export function HeroScene() {
       const stage = stageRef.current
       const world1 = world1Ref.current
       const world2 = world2Ref.current
-      const sky = skyRef.current
       const fg = fgRef.current
-      const trees = treesRef.current
       const titleMove = titleMoveRef.current
       const overlay = overlayRef.current
-      const topPill = topPillRef.current
       const gateLeft = gateLeftRef.current
       const gateRight = gateRightRef.current
       const gateVoid = gateVoidRef.current
@@ -337,7 +307,7 @@ export function HeroScene() {
       if (!motionOn || sceneError) {
         setHeroPinned(false)
         setSceneProgress(0.42)
-        gsap.set([world1, sky, fg, trees, titleMove, overlay].filter(Boolean), {
+        gsap.set([world1, fg, titleMove, overlay].filter(Boolean), {
           clearProps: 'transform,opacity,visibility,display,filter,willChange',
         })
         gsap.set(world2, { opacity: 0, pointerEvents: 'none', clearProps: 'transform' })
@@ -487,7 +457,7 @@ export function HeroScene() {
 
           const scrollDistance = Math.round(vh * (isMob ? 4.2 : 5.0))
           const hiddenDelta = titleHiddenDeltaRef.current
-          const focalShiftPct = !isMob && vw / vh > ar1 + 0.15 ? 4 : 0
+          const focalShiftPct = parseFloat(world1.style.getPropertyValue('--focal-shift')) || 0
 
           // Ensure section height reserves exact scroll track for CSS sticky stage (zero pin-spacer DOM mutations!)
           section.style.height = `${scrollDistance + vh}px`
@@ -512,20 +482,13 @@ export function HeroScene() {
             height: w2.h,
             force3D: true,
           })
-          gsap.set(sky, { scale: 1.025, force3D: true })
-          gsap.set(fg, { scale: 1.018, yPercent: 1.1, force3D: true })
-          if (trees && fx === 'full') {
-            gsap.set(trees, { opacity: 0.55, filter: 'blur(4px)', force3D: true })
-          } else if (trees) {
-            gsap.set(trees, { opacity: 0, clearProps: 'filter' })
-          }
+          gsap.set(fg, { scale: 1.035, yPercent: 1.1, force3D: true })
           gsap.set(titleMove, { y: hiddenDelta, autoAlpha: 0, force3D: true })
           if (overlay) gsap.set(overlay, { autoAlpha: 1, display: 'flex' })
-          if (topPill) gsap.set(topPill, { opacity: 1, y: 0 })
           if (gateLeft) gsap.set(gateLeft, { rotateY: 0, opacity: 1, transformOrigin: 'left center' })
           if (gateRight) gsap.set(gateRight, { rotateY: 0, opacity: 1, transformOrigin: 'right center' })
           if (gateVoid) gsap.set(gateVoid, { opacity: 0 })
-          if (thresholdVeil) gsap.set(thresholdVeil, { opacity: 0, scale: 0.88 })
+          if (thresholdVeil) gsap.set(thresholdVeil, { opacity: 0 })
 
           const tl = gsap.timeline({
             defaults: { ease: 'none' },
@@ -536,7 +499,7 @@ export function HeroScene() {
               trigger: section,
               start: 'top top',
               end: 'bottom bottom',
-              scrub: 0.5,
+              scrub: 0.28,
               invalidateOnRefresh: true,
             },
           })
@@ -547,20 +510,7 @@ export function HeroScene() {
           const medDur = SCENE_BANDS.mediumEnd - SCENE_BANDS.holdEnd
           const portDur = SCENE_BANDS.porticoEnd - SCENE_BANDS.mediumEnd
 
-          tl.to(sky, { scale: 1, duration: SCENE_BANDS.assembleEnd, ease: 'power2.out' }, 0)
-            .to(fg, { scale: 1, yPercent: 0, duration: SCENE_BANDS.assembleEnd, ease: 'power2.out' }, 0)
-          if (trees && fx === 'full') {
-            tl.to(
-              trees,
-              { opacity: 1, filter: 'blur(0px)', duration: SCENE_BANDS.assembleEnd, ease: 'power2.out' },
-              0,
-            )
-          }
-
-          // Fade out top-sky edition pill cleanly before headline starts rising at assembleEnd (0.18)
-          if (topPill) {
-            tl.to(topPill, { opacity: 0, y: -12, duration: 0.1, ease: 'power1.out' }, 0.04)
-          }
+          tl.to(fg, { scale: 1, yPercent: 0, duration: SCENE_BANDS.assembleEnd, ease: 'power2.out' }, 0)
 
           // Segment 2: assembleEnd -> riseEnd Title slow rise behind real roof
           tl.to(titleMove, { autoAlpha: 1, duration: 0.01 }, SCENE_BANDS.assembleEnd - 0.01)
@@ -621,6 +571,8 @@ export function HeroScene() {
               SCENE_BANDS.mediumEnd + 0.11,
             )
 
+          tl.set(world1, { visibility: 'hidden' }, 0.81)
+
           // Segment 6: porticoEnd -> 1.00 Zoom toward gate, swing open both leaves, expand threshold
           tl.to(
             world2,
@@ -647,7 +599,7 @@ export function HeroScene() {
           if (thresholdVeil) {
             tl.to(
               thresholdVeil,
-              { opacity: 1, scale: 1, duration: 1 - SCENE_BANDS.thresholdExpandStart, ease: 'power2.out' },
+              { opacity: 1, duration: 1 - SCENE_BANDS.thresholdExpandStart, ease: 'power2.out' },
               SCENE_BANDS.thresholdExpandStart,
             )
           }
@@ -665,7 +617,7 @@ export function HeroScene() {
     },
     {
       scope: sectionRef,
-      dependencies: [motionOn, tlReadyTick, fx, sceneError, sceneKey],
+      dependencies: [motionOn, tlReadyTick, sceneError, sceneKey],
       revertOnUpdate: true,
     },
   )
@@ -688,6 +640,10 @@ export function HeroScene() {
         if (totalCount >= 90) {
           if (slowCount / totalCount > 0.25) {
             badWindows++
+            if (badWindows >= 2 && fx === 'full') {
+              setFxDegraded(true)
+              return
+            }
             if (badWindows >= 2) {
               setSceneError('Animation performance degraded. Switched to calm static view.')
               return
@@ -720,7 +676,7 @@ export function HeroScene() {
       if (rafId) cancelAnimationFrame(rafId)
       if (idleTimer) clearTimeout(idleTimer)
     }
-  }, [motionOn, sceneKey])
+  }, [motionOn, sceneKey, fx])
 
   const gate = isMobile ? MOBILE_GATE : DESKTOP_GATE
   const lines = isMobile && narrowMobile ? ['NNRG', 'TECH FEST', '2027'] : ['NNRG', 'TECH FEST 2027']
@@ -733,60 +689,66 @@ export function HeroScene() {
         aria-label="NNRG Tech Fest 2027 campus introduction"
         style={motionOn && !sceneError && sectionHeightPx ? { height: `${sectionHeightPx}px` } : undefined}
         className={cn(
-          'relative w-full overflow-x-clip bg-[#6eaee8]',
-          motionOn && !sceneError && 'nnrg-hero-track',
+          'relative w-full overflow-x-clip bg-[#b0d7f9]',
+          motionOn && !sceneError ? 'nnrg-hero-track' : 'hero-static',
         )}
       >
         <div
           ref={stageRef}
-          className="sticky top-0 h-[100svh] w-full overflow-hidden bg-[#6eaee8]"
+          className="sticky top-0 h-[100svh] w-full overflow-hidden bg-[#b0d7f9]"
         >
-          {/* WORLD 1: Wide Campus (Sky -> Title Plane -> Cutout Building -> Near Foliage) */}
+          {/* The wide campus photograph and the title share one camera. */}
           <div ref={world1Ref} className="hero-world z-10">
-            {/* Layer 1: Sky plate */}
-            <div ref={skyRef} className="pointer-events-none absolute inset-0 z-10">
+            <div ref={fgRef} className="pointer-events-none absolute inset-0 z-10">
               <picture className="block h-full w-full">
                 <source
                   media="(max-aspect-ratio: 4/5)"
-                  srcSet="/media/sky-m-720.avif"
+                  srcSet="/media/campus-m-828.avif 828w, /media/campus-m-1242.avif 1242w, /media/campus-m-2160.avif 2160w"
+                  sizes="100vw"
                   type="image/avif"
                 />
                 <source
                   media="(max-aspect-ratio: 4/5)"
-                  srcSet="/media/sky-m-720.webp"
+                  srcSet="/media/campus-m-828.webp 828w, /media/campus-m-1242.webp 1242w, /media/campus-m-2160.webp 2160w"
+                  sizes="100vw"
                   type="image/webp"
                 />
-                <source srcSet="/media/sky-d-960.avif" type="image/avif" />
+                <source
+                  srcSet="/media/campus-d-1280.avif 1280w, /media/campus-d-1672.avif 1672w"
+                  sizes="100vw"
+                  type="image/avif"
+                />
                 <img
-                  src="/media/sky-d-960.webp"
-                  alt=""
+                  src="/media/campus-d-1672.webp"
+                  srcSet="/media/campus-d-1280.webp 1280w, /media/campus-d-1672.webp 1672w"
+                  sizes="100vw"
+                  alt="Nalla Narasimha Reddy Group of Institutions integrated campus building"
                   width={1672}
                   height={941}
                   decoding="async"
-                  fetchPriority="low"
+                  fetchPriority="high"
+                  onError={() =>
+                    setSceneError('Campus scene layer failed to load. Showing calm fallback.')
+                  }
                   className="h-full w-full object-cover"
                 />
               </picture>
             </div>
 
-            {/* Layer 2: Signature Black-to-Crimson Headline (outside WebGL lenses!) */}
-            <div
-              ref={titleWrapRef}
-              style={{
-                transform: `translate3d(0, ${isMobile ? '27.5vh' : '18vh'}, 0)`,
-              }}
-              className="pointer-events-none absolute inset-x-0 top-0 z-20 flex h-0 items-start justify-center overflow-visible"
-            >
+            {/* The sky aperture hides only the typography. No RGB cutout seams on zoom. */}
+            <div className="hero-sky-aperture pointer-events-none absolute inset-0 z-20">
+              <div ref={titleWrapRef} className="hero-type-position absolute inset-x-0 flex justify-center">
               <div ref={titleMoveRef} className="nnrg-title-move relative inline-flex flex-col items-center">
                 <h1
                   ref={titleElRef}
+                  aria-label="NNRG TECH FEST 2027"
                   style={{ fontSize: 'var(--hero-title-size)' }}
                   className="m-0 flex flex-col items-center text-center leading-none"
                 >
                   {lines.map((line, idx) => (
-                    <span key={line} data-title-line className="nnrg-title-line">
+                    <span key={line} data-title-line className="nnrg-title-line relative">
                       {line}
-                      {idx < lines.length - 1 ? ' ' : ''}
+                      <i aria-hidden className="inline-block w-0" />{idx < lines.length - 1 ? ' ' : ''}
                     </span>
                   ))}
                 </h1>
@@ -800,70 +762,7 @@ export function HeroScene() {
               </div>
             </div>
 
-            {/* Layer 3: Real campus building & foliage cutout (genuine alpha mask) */}
-            <div ref={fgRef} className="pointer-events-none absolute inset-0 z-30">
-              <picture className="block h-full w-full">
-                <source
-                  media="(max-aspect-ratio: 4/5)"
-                  srcSet="/media/campus-m-fg-828.avif 828w, /media/campus-m-fg-1242.avif 1242w, /media/campus-m-fg-2160.avif 2160w"
-                  sizes="100vw"
-                  type="image/avif"
-                />
-                <source
-                  media="(max-aspect-ratio: 4/5)"
-                  srcSet="/media/campus-m-fg-828.webp 828w, /media/campus-m-fg-1242.webp 1242w, /media/campus-m-fg-2160.webp 2160w"
-                  sizes="100vw"
-                  type="image/webp"
-                />
-                <source
-                  srcSet="/media/campus-d-fg-1280.avif 1280w, /media/campus-d-fg-1672.avif 1672w"
-                  sizes="100vw"
-                  type="image/avif"
-                />
-                <img
-                  src="/media/campus-d-fg-1672.webp"
-                  srcSet="/media/campus-d-fg-1280.webp 1280w, /media/campus-d-fg-1672.webp 1672w"
-                  sizes="100vw"
-                  alt="Nalla Narasimha Reddy Group of Institutions integrated campus building"
-                  width={1672}
-                  height={941}
-                  decoding="sync"
-                  fetchPriority="high"
-                  onError={() =>
-                    setSceneError('Campus scene layer failed to load. Showing calm fallback.')
-                  }
-                  className="h-full w-full object-cover"
-                />
-              </picture>
             </div>
-
-            {/* Layer 4: Near foliage depth accent (blur/opacity settle only, never shifted wildly) */}
-            {fx === 'full' && motionOn && !sceneError && (
-              <div ref={treesRef} className="pointer-events-none absolute inset-0 z-40">
-                <picture className="block h-full w-full">
-                  <source
-                    media="(max-aspect-ratio: 4/5)"
-                    srcSet="/media/trees-m-1080.avif"
-                    type="image/avif"
-                  />
-                  <source
-                    media="(max-aspect-ratio: 4/5)"
-                    srcSet="/media/trees-m-1080.webp"
-                    type="image/webp"
-                  />
-                  <source srcSet="/media/trees-d-1280.avif" type="image/avif" />
-                  <img
-                    src="/media/trees-d-1280.webp"
-                    alt=""
-                    width={1672}
-                    height={941}
-                    decoding="async"
-                    fetchPriority="low"
-                    className="h-full w-full object-cover"
-                  />
-                </picture>
-              </div>
-            )}
           </div>
 
           {/* WORLD 2: Portico closeup + opening black metal gate leaves (always mounted so GSAP binds refs reliably) */}
@@ -896,6 +795,7 @@ export function HeroScene() {
               )}
               <img
                 src={world2Ready ? '/media/portico-d-1920.webp' : undefined}
+                onError={() => setSceneError('The campus entrance could not load.')}
                 alt=""
                 className="h-full w-full object-cover"
                 fetchPriority="low"
@@ -938,7 +838,7 @@ export function HeroScene() {
                   alt=""
                   fetchPriority="low"
                   decoding="async"
-                  className="absolute top-0 left-0 h-full object-cover shadow-md"
+                  className="absolute top-0 left-0 h-full object-cover"
                   style={{
                     width: '50%',
                     transformOrigin: 'left center',
@@ -956,7 +856,7 @@ export function HeroScene() {
                   alt=""
                   fetchPriority="low"
                   decoding="async"
-                  className="absolute top-0 right-0 h-full object-cover shadow-md"
+                  className="absolute top-0 right-0 h-full object-cover"
                   style={{
                     width: '50%',
                     transformOrigin: 'right center',
@@ -977,8 +877,7 @@ export function HeroScene() {
             }}
           />
 
-          {/* Hero overlay controls (top edition pill, Explore Events, Hyderabad pin, down cue, stat chip) */}
-          <HeroOverlay overlayRef={overlayRef} topPillRef={topPillRef} />
+          <HeroOverlay overlayRef={overlayRef} />
 
           {/* Skip intro link (visible on focus for keyboard/hurried visitors) */}
           <a
@@ -989,7 +888,7 @@ export function HeroScene() {
             }}
             className="skip-link"
           >
-            Skip intro to departments
+            Skip intro to events
           </a>
         </div>
       </section>

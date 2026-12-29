@@ -90,6 +90,7 @@ export function Button({
   const fallback =
     asChild && isValidElement(children)
       ? cloneElement(children as ReactElement<{ className?: string; children?: ReactNode }>, {
+          ...rest,
           className: cn(
             liteClasses,
             (children as ReactElement<{ className?: string }>).props.className,

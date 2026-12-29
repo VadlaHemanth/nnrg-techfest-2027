@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router'
-import { ArrowRight, Bookmark, Moon, Sparkles, Sun } from 'lucide-react'
+import { Link, useLocation } from 'react-router'
+import { ArrowUpRight, Bookmark, Moon, Activity, Sun } from 'lucide-react'
 import { SITE } from '@/data/site'
 import { Button } from '@/components/ui/Button'
 import { MotionSwitch } from '@/components/ui/MotionSwitch'
@@ -12,43 +12,26 @@ import { getSceneProgress, subscribeSceneProgress } from '@/scene/sceneStore'
 import { useHydrated, useMediaQuery } from '@/lib/glassReady'
 import { cn } from '@/lib/utils'
 
-function StaticWaveIcon({ active }: { active: boolean }) {
-  return (
-    <svg
-      width="16"
-      height="14"
-      viewBox="0 0 16 14"
-      fill="none"
-      aria-hidden="true"
-      className={cn('shrink-0 transition-opacity', active ? 'opacity-95' : 'opacity-45')}
-    >
-      <path
-        d="M1 7h2l1.5-4 2 8 2.2-6 1.8 4L12 7h3"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
-}
-
 export function Header() {
   const location = useLocation()
-  const navigate = useNavigate()
   const { ids: savedIds } = useSaved()
   const motionOn = useMotionEnabled()
+  const osReduced = useMediaQuery('(prefers-reduced-motion: reduce)')
   const theme = useTheme()
   const isDark = theme === 'dark'
   const hydrated = useHydrated()
   const isDesktop = useMediaQuery('(min-width: 1024px)', true)
   const isHome = location.pathname === '/'
   const [homeScrolled, setHomeScrolled] = useState(false)
+  const [activeSection, setActiveSection] = useState('home')
   const solid = !isHome || homeScrolled
 
   useEffect(() => {
     if (!isHome) return
     const update = () => {
+      const current = ['team', 'about', 'departments'].find(id =>
+        (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) <= 100)
+      setActiveSection(current || 'home')
       if (getSceneProgress() >= 0.935) {
         setHomeScrolled(true)
         return
@@ -75,44 +58,14 @@ export function Header() {
       window.removeEventListener('scroll', update)
       window.removeEventListener('resize', update)
     }
-  }, [isHome])
+  }, [isHome, motionOn])
 
   const handleToggleMotion = (next: boolean) => {
-    let nearestId: string | null = null
-    if (isHome) {
-      const sections = ['home', 'departments', 'how', 'about', 'team', 'faq', 'arrive']
-      let bestDist = Infinity
-      for (const sid of sections) {
-        const el = document.getElementById(sid)
-        if (!el) continue
-        const dist = Math.abs(el.getBoundingClientRect().top)
-        if (dist < bestDist) {
-          bestDist = dist
-          nearestId = sid
-        }
-      }
-    }
     setMotionEnabled(next)
-    if (isHome && nearestId && nearestId !== 'home') {
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          document.getElementById(nearestId!)?.scrollIntoView({ behavior: 'auto' })
-        })
-      })
-    }
-  }
-
-  const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, to: string) => {
-    if (to.startsWith('/#')) {
-      const id = to.slice(2)
-      if (isHome) {
-        e.preventDefault()
-        document.getElementById(id)?.scrollIntoView({ behavior: motionOn ? 'smooth' : 'auto' })
-      } else {
-        e.preventDefault()
-        navigate(to)
-      }
-    }
+    requestAnimationFrame(() => {
+      document.querySelector<HTMLElement>('header [role=switch], header [aria-label^="Motion"]')
+        ?.focus({ preventScroll: true })
+    })
   }
 
   const activeNavId = (() => {
@@ -121,6 +74,7 @@ export function Header() {
     }
     if (location.pathname.startsWith('/saved')) return 'saved'
     if (location.pathname.startsWith('/register')) return 'register'
+    if (isHome) return activeSection
     const h = hydrated ? location.hash.replace('#', '') : ''
     if (h === 'departments' || h === 'events' || h === 'about' || h === 'team') {
       return h === 'events' ? 'departments' : h
@@ -133,7 +87,7 @@ export function Header() {
 
   const mobileItems: NavMenuItemSpec[] = [
     { label: 'Home', to: '/' },
-    { label: 'Departments & Events', to: '/#departments' },
+    { label: 'Events', to: '/#departments' },
     { label: 'About', to: '/#about' },
     { label: 'Team', to: '/#team' },
     { label: 'Questions', to: '/#faq' },
@@ -143,11 +97,6 @@ export function Header() {
       to: '#theme',
       separatorBefore: true,
       onAction: () => toggleTheme(),
-    },
-    {
-      label: `Motion: ${motionOn ? 'On' : 'Off'}`,
-      to: '#motion',
-      onAction: () => handleToggleMotion(!motionOn),
     },
   ]
 
@@ -163,7 +112,7 @@ export function Header() {
         <Link
           to="/"
           aria-label="NNRG Tech Fest 2027 home"
-          className="inline-flex shrink-0 items-center rounded-md bg-white p-1 shadow-[0_1px_6px_rgba(0,0,0,0.22)]"
+          className="site-logo inline-flex shrink-0 items-center rounded-md bg-white p-1 shadow-[0_1px_6px_rgba(0,0,0,0.22)]"
         >
           <img
             src="/media/nnrg-logo-96.webp"
@@ -183,7 +132,6 @@ export function Header() {
               <Link
                 key={item.id}
                 to={item.to}
-                onClick={(e) => handleNavClick(e, item.to)}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
                   'relative py-2 text-sm font-medium whitespace-nowrap transition-colors',
@@ -237,38 +185,25 @@ export function Header() {
               className="w-10 !px-0"
             >
               {isDark ? (
-                <Sun aria-hidden="true" className="size-4 text-[#FF8C9A]" />
+                <Sun aria-hidden="true" className="size-4" />
               ) : (
-                <Moon aria-hidden="true" className="size-4 text-[#450D20]" />
+                <Moon aria-hidden="true" className="size-4" />
               )}
             </Button>
 
-            <div
-              className={cn(
-                'inline-flex h-10 items-center gap-2 rounded-full px-3 text-xs font-medium backdrop-blur-md',
-                useDarkControls
-                  ? 'border border-white/20 bg-[#140c11]/72 text-white shadow-xs'
-                  : 'border border-[#E5DDDF] bg-white/88 text-[#171417]',
-              )}
-            >
-              <StaticWaveIcon active={motionOn} />
-              <MotionSwitch
-                checked={motionOn}
-                onChange={handleToggleMotion}
-                label={motionOn ? 'Motion On' : 'Motion Off'}
-                size="sm"
-                dark={useDarkControls}
-              />
-            </div>
+            {!osReduced && <div className={cn('mx-2 inline-flex min-h-10 items-center', darkOverSky && 'sky-motion')}>
+              <MotionSwitch checked={motionOn} onChange={handleToggleMotion}
+                label={motionOn ? 'Motion On' : 'Motion Off'} size="sm" dark={useDarkControls} />
+            </div>}
 
             <Button
               asChild
               size="md"
               tone="cherry"
-              icon={<ArrowRight className="size-4" />}
+              icon={<ArrowUpRight className="size-4" />}
               iconPosition="end"
             >
-              <Link to="/#departments" onClick={(e) => handleNavClick(e, '/#departments')}>
+              <Link to="/#departments">
                 Register
               </Link>
             </Button>
@@ -282,35 +217,35 @@ export function Header() {
               asChild
               size="lg"
               tone={useDarkControls ? 'dark' : 'default'}
-              className="h-11 min-w-[44px] !px-2"
+              className="min-w-[44px] !px-2"
               aria-label={`Saved events (${savedIds.length})`}
             >
-              <Link to="/saved" className="inline-flex items-center gap-1">
+              <Link to="/saved" className="inline-flex items-center !gap-1">
                 <Bookmark aria-hidden="true" className="size-4" />
                 <span className="text-xs font-semibold tabular-nums">{savedIds.length}</span>
               </Link>
             </Button>
 
-            <Button
+            {!osReduced && <Button
               size="lg"
-              tone={motionOn ? 'cherry' : useDarkControls ? 'dark' : 'default'}
+              tone={useDarkControls ? 'dark' : 'default'}
               aria-label={motionOn ? 'Motion On — tap to turn off' : 'Motion Off — tap to turn on'}
               aria-pressed={motionOn}
               onClick={() => handleToggleMotion(!motionOn)}
-              className="h-11 w-11 !px-0"
+              className="w-11 !px-0"
             >
-              <Sparkles aria-hidden="true" className="size-4" />
-            </Button>
+              <Activity aria-hidden="true" className="size-4" />
+            </Button>}
 
             <Button
               asChild
               size="lg"
               tone="cherry"
-              className="h-11 !px-2.5 text-xs font-semibold"
+              className="!px-2.5 !text-sm font-semibold"
             >
-              <Link to="/#departments" onClick={(e) => handleNavClick(e, '/#departments')}>
+              <Link to="/#departments">
                 Register
-                <ArrowRight aria-hidden="true" className="size-3.5" />
+                <ArrowUpRight aria-hidden="true" className="size-3.5 max-[390px]:hidden" />
               </Link>
             </Button>
 

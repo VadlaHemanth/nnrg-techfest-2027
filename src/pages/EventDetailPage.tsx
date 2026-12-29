@@ -12,11 +12,10 @@ import { cn } from '@/lib/utils'
 
 interface EventDetailContentProps {
   eventId: string | undefined
-  onClose?: () => void
   inModal?: boolean
 }
 
-function EventDetailBody({ eventId, onClose, inModal = false }: EventDetailContentProps) {
+function EventDetailBody({ eventId, inModal = false }: EventDetailContentProps) {
   const { ids: savedIds } = useSaved()
   const ev = getEventById(eventId)
 
@@ -49,7 +48,7 @@ function EventDetailBody({ eventId, onClose, inModal = false }: EventDetailConte
       {/* Full-bleed exact 16:9 event poster — zero black bars */}
       <div className="aspect-video w-full overflow-hidden rounded-2xl bg-[#1a0d14] ring-1 ring-[#E5DDDF] dark:ring-white/15">
         <img
-          src={posterUrl(ev.poster, 800)}
+          src={`/media/posters/${ev.id}.webp`} onError={e => { if (e.currentTarget.src.includes("/media/posters/")) e.currentTarget.src = posterUrl(ev.poster, 800) }}
           alt={`${ev.name}, ${dept.fullName} poster`}
           className="h-full w-full object-cover object-center"
         />
@@ -59,7 +58,6 @@ function EventDetailBody({ eventId, onClose, inModal = false }: EventDetailConte
         <div>
           <Link
             to={`/departments/${dept.id}`}
-            onClick={onClose}
             className="inline-flex items-center rounded-full bg-[#F7E9EC] px-3 py-1 text-xs font-semibold text-[#450D20] hover:bg-[#efd8de] dark:bg-[#A6192E]/30 dark:text-[#FFD6DC] dark:hover:bg-[#A6192E]/45"
           >
             {dept.fullName}
@@ -194,7 +192,7 @@ export function EventDetailModal() {
       footer={<DialogCloseButton onClick={handleClose}>Back to events</DialogCloseButton>}
       className="max-w-2xl"
     >
-      <EventDetailBody eventId={eventId} inModal onClose={handleClose} />
+      <EventDetailBody eventId={eventId} inModal />
     </Dialog>
   )
 }

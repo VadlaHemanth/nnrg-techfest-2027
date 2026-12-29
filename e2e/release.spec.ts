@@ -1,0 +1,84 @@
+import { test, expect } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
+
+test('campus has one title and no edition or statistics badges in HTML and both render paths', async ({page}) => {
+  const home = await readFile('dist/index.html', 'utf8')
+  expect(home.match(/<h1\b/g)).toHaveLength(1)
+  expect(home.match(/data-deck-card=/g)).toHaveLength(31)
+  const badge = /6\s+Departments|31\s+Events|Registrations are open/i
+  expect(home.split('id="home"')[1].split('</section>')[0]).not.toMatch(badge)
+  for (const mode of ['lite', 'full']) {
+    await page.goto('/?qa=1&fx=' + mode, { waitUntil: 'domcontentloaded' })
+    await expect(page.locator('.event-deck')).toHaveAttribute('data-stack','true')
+    const hero = page.locator('#home')
+    await expect(hero).not.toContainText(badge)
+    await expect(hero.locator('h1')).toHaveAccessibleName('NNRG TECH FEST 2027')
+    await expect(hero.getByRole('link', { name: /Explore Events/ })).toHaveAttribute('href','/#departments')
+    await expect(hero.locator('article')).toHaveCount(0)
+    await expect(page.locator('header img')).toHaveAttribute('src', /nnrg-logo/)
+    if (mode === 'full') await expect(page.locator('header [data-glass-host]').first()).toBeVisible()
+  }
+})
+
+test('31 cards deal in successive rows and reset on reversal, resize and OS reduction', async ({page}) => {
+  await page.goto('/events?fx=lite')
+  const list = page.locator('[data-deck-card]')
+  await expect(list).toHaveCount(31)
+  await expect(list.first()).toHaveAttribute('data-dealt','false')
+  await expect(page.locator('.deck-title')).toHaveText('All Events')
+  const width = page.viewportSize()!.width
+  const columns = width > 1060 ? 3 : width > 700 ? 2 : 1
+  const start = (await page.locator('.deck-title').boundingBox())!
+  const targets = await list.evaluateAll(elements => elements.map(el => {
+    const card = el as HTMLElement
+    return card.offsetTop + card.offsetParent!.getBoundingClientRect().top + scrollY
+  }))
+  const groups = [...new Set(targets)]
+  expect(groups).toHaveLength(Math.ceil(31 / columns))
+  for (const [row, y] of groups.entries()) {
+    await page.evaluate(top => scrollTo({top: top - 110, behavior: 'instant'}), y)
+    const last = list.nth(Math.min(31, (row + 1) * columns) - 1)
+    await expect(last).toHaveAttribute('data-dealt', 'true')
+    expect(await last.evaluate(el => getComputedStyle(el).transform)).toBe('none')
+    if (!row) {
+      await expect(list.last()).toHaveAttribute('data-dealt', 'false')
+      const settled = (await page.locator('.deck-title').boundingBox())!
+      expect(settled.y).toBeLessThan(start.y)
+      expect(settled.width).toBeLessThan(start.width)
+    }
+  }
+  await expect(page.locator('[data-dealt=true]')).toHaveCount(31)
+  const heights = await list.evaluateAll(elements => elements.map(el => el.getBoundingClientRect().height))
+  expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(1)
+  await page.evaluate(() => scrollTo(0, 0))
+  await expect(list.first()).toHaveAttribute('data-dealt', 'false')
+  await page.setViewportSize({ width: 768, height: 1024 })
+  await expect(page.locator('.event-deck')).toHaveAttribute('data-stack','true')
+  await page.emulateMedia({ reducedMotion:'reduce' })
+  await expect(page.locator('[data-dealt]')).toHaveCount(0)
+  expect(await list.evaluateAll(els => els.every(el => getComputedStyle(el).transform === 'none'))).toBe(true)
+  await page.emulateMedia({ reducedMotion:'no-preference' })
+  await expect(list.first()).toHaveAttribute('data-dealt','false')
+})
+
+test('front poster is ready, drag advances without opening a link, and search restores from URL', async ({page}) => {
+  await page.goto('/departments/aiml?fx=lite')
+  const card = page.locator('article').first()
+  await expect(card).toContainText('Speak Sphere')
+  await expect.poll(() => card.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(800)
+  const box = (await card.locator('img').boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + 50)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 2 - 115, box.y + 50, {steps: 6})
+  await page.mouse.up()
+  await expect(card).toContainText('Tech Titans')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.getByRole('searchbox').fill('speak sphere')
+  await expect(page.locator('[data-deck-card]')).toHaveCount(1)
+  await page.reload()
+  await expect(page.getByRole('searchbox')).toHaveValue('speak sphere')
+  await expect(card).toContainText('Speak Sphere')
+  await page.getByRole('button', {name: 'Clear filters'}).click()
+  await expect(page.locator('[data-deck-card]')).toHaveCount(31)
+  await expect(page.getByRole('searchbox')).toHaveValue('')
+})

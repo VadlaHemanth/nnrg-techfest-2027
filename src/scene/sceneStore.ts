@@ -1,7 +1,7 @@
 export type SceneListener = (progress: number) => void
 
 let progress = 0
-let inHoldWindow = true
+let inHoldWindow = false
 let heroPinned = false
 const listeners = new Set<SceneListener>()
 
@@ -26,7 +26,7 @@ export function isHeroPinned(): boolean {
 export function setHeroPinned(pinned: boolean): void {
   heroPinned = pinned
   inHoldWindow =
-    !pinned || (progress >= SCENE_BANDS.riseEnd - 0.005 && progress <= SCENE_BANDS.holdEnd + 0.005)
+    pinned && (progress >= SCENE_BANDS.riseEnd && progress <= SCENE_BANDS.holdEnd)
   for (const l of listeners) l(progress)
 }
 
@@ -38,7 +38,7 @@ export function setSceneProgress(p: number): void {
   const clamped = Math.max(0, Math.min(1, p))
   progress = clamped
   inHoldWindow =
-    !heroPinned || (clamped >= SCENE_BANDS.riseEnd - 0.005 && clamped <= SCENE_BANDS.holdEnd + 0.005)
+    heroPinned && (clamped >= SCENE_BANDS.riseEnd && clamped <= SCENE_BANDS.holdEnd)
   if (typeof window !== 'undefined' && window.location.search.includes('qa=1')) {
     ;(window as unknown as { __nnrgProgress?: number }).__nnrgProgress = clamped
   }

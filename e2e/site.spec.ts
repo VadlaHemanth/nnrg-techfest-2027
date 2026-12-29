@@ -23,6 +23,11 @@ test('parity: no All Events in navbar and all 31 external registration URLs matc
 
   await page.goto('/#departments', { waitUntil: 'domcontentloaded' })
   await expect(page.locator('#departments')).toBeVisible()
+  await expect(page.locator('#home')).not.toContainText(/6 Departments|31 Events/i)
+  await expect(page.locator('header nav')).not.toContainText(/Departments/i)
+  await expect(page.locator('#departments h2')).toHaveText('Events')
+  await expect(page.locator('#departments [role=radiogroup]')).toHaveCount(1)
+  await expect(page.locator('#departments [role=radio]')).toHaveCount(7)
   // Confirm navbar no longer contains "All Events" and navbar Register points to /#departments
   await expect(page.locator('header nav').getByRole('link', { name: /All Events/i })).toHaveCount(0)
   await expect(page.locator('header').getByRole('link', { name: /^Register$/i }).first()).toHaveAttribute(
@@ -61,9 +66,15 @@ test('journey 1: Liquid Glass department slider -> All Events -> flip deck -> sa
   await deptSlider.getByRole('radio', { name: /All Events/i }).click()
   await expect(page.locator('#departments').getByText(/Showing 31 events/i)).toBeVisible()
 
-  // Filter AI & ML again and jump into interactive stack-to-grid page
+  // AI & ML now deals in the same view. Its direct URL must show the same data.
   await deptSlider.getByRole('radio', { name: /CSE \(AI & ML\)/i }).click()
-  await page.locator('#departments').getByRole('link', { name: /Explore Interactive Stack/i }).click()
+  await expect(page.locator('#departments [data-deck-card]')).toHaveCount(6)
+  await expect(page.locator('.event-deck')).toHaveAttribute('data-stack', 'true')
+  await page.getByRole('button', { name: 'Next event' }).click()
+  await expect(page.locator('main article').first()).toContainText('Tech Titans')
+  await page.getByRole('button', { name: 'Previous event' }).click()
+  await expect(page.locator('main article').first()).toContainText('Speak Sphere')
+  await page.goto('/departments/aiml?fx=lite', { waitUntil: 'domcontentloaded' })
   await expect(page).toHaveURL(/\/departments\/aiml/)
   await expect(page.getByRole('heading', { name: 'CSE (AI & ML)' })).toBeVisible()
   await page.waitForTimeout(450)
@@ -86,6 +97,7 @@ test('journey 2: returning visitor saves from homepage explorer, opens Saved, an
   await expect(page.locator('#departments')).toBeVisible()
   // Save 2 events directly from the unified homepage explorer
   await page.locator('#departments').getByRole('button', { name: /Save Paper Presentation/i }).first().click()
+  await page.getByRole('searchbox').fill('Speak Sphere')
   await page.locator('#departments').getByRole('button', { name: /Save Speak Sphere/i }).click()
 
   await page.goto('/saved?fx=lite', { waitUntil: 'domcontentloaded' })
@@ -102,6 +114,8 @@ test('journey 2: returning visitor saves from homepage explorer, opens Saved, an
   // Reload preserves queue progress
   await page.reload({ waitUntil: 'domcontentloaded' })
   await expect(page.getByText(/1 \/ 2 marked finished/i)).toBeVisible()
+  await page.getByRole('button', { name: 'Clear queue' }).click()
+  await expect(page.getByText(/Queue item/i)).toHaveCount(0)
 })
 
 test('journey 3: keyboard + reduced motion searches, opens details, closes, finds coordinator & maps', async ({
@@ -115,11 +129,14 @@ test('journey 3: keyboard + reduced motion searches, opens details, closes, find
   await search.fill('Speak Sphere')
   await expect(page.locator('#departments').getByText(/Showing 1 event/i)).toBeVisible()
 
-  await page.locator('#departments').getByRole('link', { name: 'Details' }).first().click()
+  const detail = page.locator('#departments').getByRole('link', { name: 'Details' }).first()
+  await detail.focus()
+  await page.keyboard.press('Enter')
   await expect(page.getByRole('dialog')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toBeHidden()
 
+  await expect(detail).toBeFocused()
   // Navigate to team coordinator (Liquid Glass slider!) & directions on home
   await page.locator('#team').scrollIntoViewIfNeeded()
   await page.getByRole('radiogroup', { name: /Team groups/i }).getByRole('radio', { name: 'AI&ML' }).click()
@@ -236,8 +253,8 @@ test('storage persistence across browser restart + two-tab sync', async ({ brows
     })
     const p1 = await ctx1.newPage()
     const p2 = await ctx1.newPage()
-    await p1.goto('http://127.0.0.1:4173/events', { waitUntil: 'networkidle' })
-    await p2.goto('http://127.0.0.1:4173/saved', { waitUntil: 'networkidle' })
+    await p1.goto('http://127.0.0.1:4187/events', { waitUntil: 'networkidle' })
+    await p2.goto('http://127.0.0.1:4187/saved', { waitUntil: 'networkidle' })
 
     await p1.getByRole('button', { name: /Save Speak Sphere/i }).click()
     await expect(p2.getByText('Speak Sphere')).toBeVisible()
@@ -249,7 +266,7 @@ test('storage persistence across browser restart + two-tab sync', async ({ brows
       args: ['--no-sandbox', '--disable-3d-apis'],
     })
     const p3 = await ctx2.newPage()
-    await p3.goto('http://127.0.0.1:4173/saved', { waitUntil: 'networkidle' })
+    await p3.goto('http://127.0.0.1:4187/saved', { waitUntil: 'networkidle' })
     await expect(p3.getByText('Speak Sphere')).toBeVisible()
     await ctx2.close()
   } finally {
@@ -268,6 +285,7 @@ test('WebGL2 disabled fallback + failed media graceful degradation + deep links 
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } })
   const page = await ctx.newPage()
   await page.route('https://res.cloudinary.com/**', (route) => route.abort())
+  await page.route('**/media/posters/**', (route) => route.abort())
   await page.goto('/#events', { waitUntil: 'domcontentloaded' })
   await expect(page.locator('#departments')).toBeVisible()
   await expect(page.locator('#departments').getByRole('link', { name: 'Speak Sphere', exact: true })).toBeVisible()

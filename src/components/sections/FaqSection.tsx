@@ -21,7 +21,7 @@ export function FaqSection() {
           </h2>
         </div>
 
-        <div className="nnrg-glass-band mt-10 rounded-[28px] p-4 shadow-sm sm:p-6">
+        <div className="mt-8">
           <Accordion
             items={FAQS.map((f) => ({
               value: f.id,

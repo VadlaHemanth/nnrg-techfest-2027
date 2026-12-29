@@ -66,6 +66,6 @@ export const DEPARTMENT_BY_ID: Readonly<Record<DeptId, Department>> = Object.fro
 ) as Record<DeptId, Department>
 
 export function getDepartment(id: string | undefined): Department | undefined {
-  if (!id) return undefined
+  if (!id || !Object.hasOwn(DEPARTMENT_BY_ID, id)) return undefined
   return (DEPARTMENT_BY_ID as Record<string, Department | undefined>)[id]
 }

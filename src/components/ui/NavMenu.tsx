@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Menu, X } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { useGlassActive } from '@/lib/glassReady'
@@ -23,7 +23,7 @@ const LazyGlassMenuBundle = lazy(() =>
         <m.GlassMenu open={open} onOpenChange={onOpenChange}>
           <m.GlassMenuTrigger
             aria-label="Open navigation menu"
-            className={cn('h-11 w-11 px-0', dark ? 'text-white' : 'text-[#171417]')}
+            className={cn('w-11 !px-0', dark ? 'text-white' : 'text-[#171417]')}
           >
             <Menu aria-hidden="true" className="size-5" />
           </m.GlassMenuTrigger>
@@ -59,32 +59,44 @@ export function NavMenu({ items, dark = false, className = '' }: NavMenuProps) {
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
 
+  const menu = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open || glassActive) return
+    function close(e: PointerEvent) {
+      if (!menu.current?.contains(e.target as Node)) setOpen(false)
+    }
+    function escape(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setOpen(false)
+        menu.current?.querySelector('button')?.focus()
+      }
+    }
+    document.addEventListener('pointerdown', close)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('pointerdown', close)
+      document.removeEventListener('keydown', escape)
+    }
+  }, [glassActive, open])
+
   const handleSelect = (item: NavMenuItemSpec) => {
     setOpen(false)
     if (item.onAction) {
       item.onAction()
       return
     }
-    if (item.to.startsWith('/#')) {
-      const id = item.to.slice(2)
-      const target = document.getElementById(id)
-      if (target && window.location.pathname === '/') {
-        target.scrollIntoView({ behavior: 'smooth' })
-        return
-      }
-    }
     navigate(item.to)
   }
 
   const fallback = (
-    <div className={cn('relative', className)}>
+    <div ref={menu} className={cn('relative', className)}>
       <button
         type="button"
         aria-label={open ? 'Close navigation menu' : 'Open navigation menu'}
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         className={cn(
-          'inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border backdrop-blur-md transition-colors',
+          'inline-flex h-12 w-11 cursor-pointer items-center justify-center rounded-full border backdrop-blur-md transition-colors',
           dark
             ? 'border-white/25 bg-[#110E12]/55 text-white'
             : 'border-[#E5DDDF] bg-white/90 text-[#171417]',
@@ -99,7 +111,7 @@ export function NavMenu({ items, dark = false, className = '' }: NavMenuProps) {
       {open && (
         <nav
           aria-label="Mobile menu"
-          className="absolute right-0 top-14 z-50 min-w-[220px] rounded-2xl border border-[#E5DDDF] bg-[#FAF8F5]/95 p-2 shadow-xl backdrop-blur-xl dark:border-white/16 dark:bg-[#170e14]/95"
+          className="absolute right-0 top-14 z-50 max-h-[calc(100dvh-84px)] min-w-[220px] overflow-y-auto rounded-2xl border border-[#E5DDDF] bg-[#FAF8F5]/95 p-2 shadow-xl backdrop-blur-xl dark:border-white/16 dark:bg-[#170e14]/95"
         >
           {items.map((item) => (
             <div key={item.label}>

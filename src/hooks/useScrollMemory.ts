@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { useLocation, useNavigationType } from 'react-router'
 
 const PREFIX = 'nnrg.scroll.'
@@ -6,53 +6,53 @@ const PREFIX = 'nnrg.scroll.'
 export function useScrollMemory() {
   const location = useLocation()
   const navType = useNavigationType()
-  const lastKeyRef = useRef<string | null>(null)
+  const previous = useRef<HTMLElement | null>(null)
 
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-    const key = location.key || `${location.pathname}${location.search}`
-
-    // Save outgoing scroll position on unload/navigation
-    const saveNow = () => {
-      try {
-        window.sessionStorage.setItem(`${PREFIX}${key}`, String(Math.round(window.scrollY)))
-      } catch {
-        // ignore storage restrictions
-      }
+  useLayoutEffect(() => {
+    const modal = Boolean(location.state?.background)
+    if (modal) {
+      previous.current = document.activeElement as HTMLElement
+      return
     }
-
-    const onScroll = () => saveNow()
-    window.addEventListener('scroll', onScroll, { passive: true })
-
-    // On POP (Back/Forward), restore saved Y after layout settles
-    if (navType === 'POP' && lastKeyRef.current !== key) {
-      let savedY: number | null = null
+    const key = PREFIX + location.pathname + location.key
+    let y: string | null = null
+    try {
+      y = sessionStorage.getItem(key)
+    } catch { /* The document still has working anchors without storage. */ }
+    const restore = navType === 'POP' && y !== null && Number.isFinite(+y)
+    const hash = location.hash.slice(1)
+    const id = hash === 'events' ? 'departments' : hash
+    const save = () => {
       try {
-        const raw = window.sessionStorage.getItem(`${PREFIX}${key}`)
-        if (raw !== null) savedY = Number(raw)
-      } catch {
-        savedY = null
-      }
-      if (savedY !== null && Number.isFinite(savedY)) {
-        const target = savedY
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            window.scrollTo({ top: target, behavior: 'auto' })
-          })
-        })
-      }
-    } else if (navType === 'PUSH' && !location.hash) {
-      // Only scroll to top for real route pushes (not modal background openings)
-      const isModal = Boolean((location.state as { background?: unknown } | null)?.background)
-      if (!isModal && lastKeyRef.current !== key) {
-        window.scrollTo({ top: 0, behavior: 'auto' })
-      }
+        sessionStorage.setItem(key, String(window.scrollY))
+      } catch { /* storage disabled */ }
     }
-
-    lastKeyRef.current = key
+    const apply = () => {
+      if (restore) window.scrollTo({ top: Number(y), behavior: 'instant' })
+      else if (id && navType !== 'REPLACE')
+        document.getElementById(id)?.scrollIntoView({ behavior: 'instant' })
+      else if (navType === 'PUSH') window.scrollTo({ top: 0, behavior: 'instant' })
+      if (previous.current?.isConnected) previous.current.focus({ preventScroll: true })
+      previous.current = null
+    }
+    // Wait for lazy route content, including the measured deck on a deep link.
+    const observer = new MutationObserver(() => {
+      if (document.getElementById('main')) {
+        observer.disconnect()
+        apply()
+      }
+    })
+    if (document.getElementById('main')) apply()
+    else observer.observe(document.getElementById('root')!, { childList: true, subtree: true })
+    const frame = requestAnimationFrame(() => {
+      if (id && navType !== 'REPLACE' && !restore) apply()
+    })
+    window.addEventListener('pagehide', save)
     return () => {
-      saveNow()
-      window.removeEventListener('scroll', onScroll)
+      observer.disconnect()
+      cancelAnimationFrame(frame)
+      window.removeEventListener('pagehide', save)
+      save()
     }
-  }, [location.key, location.pathname, location.search, location.hash, location.state, navType])
+  }, [location, navType])
 }

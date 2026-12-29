@@ -55,17 +55,17 @@ function PersonRow({ p }: { p: TeamPerson }) {
         </p>
         <p
           className={cn(
-            'truncate text-[15px] font-bold',
+            'text-[15px] font-bold',
             isTba ? 'text-[#625960] dark:text-[#B8A7AE]' : 'text-[#171417] dark:text-[#F8F3F5]',
           )}
         >
           {p.name ?? 'To be announced'}
         </p>
-        {p.sub && <p className="truncate text-xs text-[#625960] dark:text-[#C7B7BE]">{p.sub}</p>}
+        {p.sub && <p className="text-xs text-[#625960] dark:text-[#C7B7BE]">{p.sub}</p>}
         {phoneDigits && (
           <a
             href={`tel:+91${phoneDigits}`}
-            className="mt-1 inline-flex min-h-[36px] items-center gap-1.5 text-xs font-semibold text-[#450D20] hover:text-[#A6192E] dark:text-[#FFD6DC] dark:hover:text-white"
+            className="mt-1 inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold text-[#450D20] hover:text-[#A6192E] dark:text-[#FFD6DC] dark:hover:text-white"
           >
             <Phone aria-hidden="true" className="size-3.5" />
             <span>+91 {phoneDigits}</span>
@@ -116,7 +116,7 @@ export function TeamSection() {
   const sectionRef = useRef<HTMLElement>(null)
   const [index, setIndex] = useState(0)
   const [direction, setDirection] = useState(1)
-  const [autoTurn, setAutoTurn] = useState(true)
+  const [autoTurn, setAutoTurn] = useState(false)
   const [inView, setInView] = useState(false)
   const [pausedByHover, setPausedByHover] = useState(false)
 
@@ -158,15 +158,13 @@ export function TeamSection() {
       aria-labelledby="team-heading"
       onMouseEnter={() => setPausedByHover(true)}
       onMouseLeave={() => setPausedByHover(false)}
-      onFocusCapture={() => setAutoTurn(false)}
+      onFocusCapture={(e) => { if (!(e.target as HTMLElement).closest('[aria-pressed]')) setAutoTurn(false) }}
       className="nnrg-defer-paint nnrg-section-glass border-t border-[#E5DDDF] px-4 py-20 sm:px-6 md:py-24 lg:px-8 dark:border-white/10"
     >
       <div className="mx-auto max-w-[1280px]">
         <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-end">
           <div>
-            <p className="text-xs font-semibold tracking-[0.14em] text-[#A6192E] uppercase dark:text-[#FF8C9A]">
-              Directory
-            </p>
+
             <h2
               id="team-heading"
               className="mt-2 text-[clamp(30px,4vw,48px)] leading-[1.08] font-bold tracking-[-0.025em] text-[#171417] dark:text-[#F8F3F5]"
@@ -197,20 +195,18 @@ export function TeamSection() {
                 onClick={() => setAutoTurn((a) => !a)}
                 icon={autoTurn ? <Pause className="size-4" /> : <Play className="size-4" />}
               >
-                Auto-turn: {autoTurn ? 'on' : 'off'}
+                {autoTurn ? 'Pause' : 'Auto-turn'}
               </Button>
             )}
           </div>
         </div>
 
         {/* Liquid Glass group jump slider */}
-        <div className="nnrg-scroll-fade-x mt-7 overflow-x-auto no-scrollbar pb-1">
-          <div className="nnrg-glass-dock inline-flex rounded-full p-1.5 shadow-sm">
+        <div className="mt-6 min-w-0">
             <Tabs
               aria-label="Team groups"
               size="lg"
-              surface="hybrid"
-              deferUntilVisible
+                            deferUntilVisible
               value={current.key}
               onValueChange={(key) => {
                 const target = TEAM_SECTIONS.findIndex((s) => s.key === key)
@@ -222,7 +218,6 @@ export function TeamSection() {
               }))}
             />
           </div>
-        </div>
 
         <p aria-live="polite" className="sr-only">
           Showing {current.chip} page

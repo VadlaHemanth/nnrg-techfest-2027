@@ -6,7 +6,6 @@ import { ToastRegion } from '@/components/ui/ToastRegion'
 import { DEPARTMENT_BY_ID, getDepartment } from '@/data/departments'
 import { getEventById } from '@/data/events'
 import { SITE } from '@/data/site'
-import { DepartmentDeckPage } from '@/pages/DepartmentDeckPage'
 import { EventDetailPage } from '@/pages/EventDetailPage'
 import { EventsPage } from '@/pages/EventsPage'
 import { HomePage } from '@/pages/HomePage'
@@ -95,7 +94,7 @@ export function render(url: string): { html: string; head: string; path: string 
             <Route path="/" element={<HomePage />} />
             <Route path="/events" element={<EventsPage />} />
             <Route path="/events/:eventId" element={<EventDetailPage />} />
-            <Route path="/departments/:deptId" element={<DepartmentDeckPage />} />
+            <Route path="/departments/:deptId" element={<EventsPage />} />
             <Route path="/saved" element={<SavedPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="*" element={<NotFoundPage />} />
@@ -110,8 +109,8 @@ export function render(url: string): { html: string; head: string; path: string 
   const heroPreloads =
     cleanPath === '/'
       ? [
-          `<link rel="preload" as="image" type="image/avif" fetchpriority="high" media="(min-aspect-ratio: 4/5)" imagesrcset="/media/campus-d-fg-1280.avif 1280w, /media/campus-d-fg-1672.avif 1672w" imagesizes="100vw" />`,
-          `<link rel="preload" as="image" type="image/avif" fetchpriority="high" media="(max-aspect-ratio: 4/5)" imagesrcset="/media/campus-m-fg-828.avif 828w, /media/campus-m-fg-1242.avif 1242w, /media/campus-m-fg-2160.avif 2160w" imagesizes="100vw" />`,
+          `<link rel="preload" as="image" type="image/avif" fetchpriority="high" media="(aspect-ratio > 4/5)" imagesrcset="/media/campus-d-1280.avif 1280w, /media/campus-d-1672.avif 1672w" imagesizes="100vw" />`,
+          `<link rel="preload" as="image" type="image/avif" fetchpriority="high" media="(max-aspect-ratio: 4/5)" imagesrcset="/media/campus-m-828.avif 828w, /media/campus-m-1242.avif 1242w, /media/campus-m-2160.avif 2160w" imagesizes="100vw" />`,
         ]
       : []
 

@@ -15,7 +15,7 @@ export function AboutSection() {
       aria-labelledby="about-heading"
       className="nnrg-defer-paint nnrg-gallery-bg border-t border-[#E5DDDF] px-4 py-20 sm:px-6 md:py-24 lg:px-8 dark:border-white/10"
     >
-      <div className="mx-auto grid max-w-[1280px] items-center gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-14">
+      <div className="mx-auto grid max-w-[1280px] grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-14">
         <div>
           <p className="text-xs font-semibold tracking-[0.14em] text-[#A6192E] uppercase dark:text-[#FF8C9A]">
             {SITE.about.eyebrow}
@@ -30,21 +30,18 @@ export function AboutSection() {
             {SITE.about.body}
           </p>
 
-          <div className="nnrg-scroll-fade-x mt-7 overflow-x-auto no-scrollbar pb-1">
-            <div className="nnrg-glass-band inline-flex rounded-full p-1.5 shadow-xs">
+          <div className="mt-6 min-w-0">
               <Tabs
                 aria-label="About chapters"
                 size="lg"
-                surface="hybrid"
-                deferUntilVisible
+                                deferUntilVisible
                 value={chapterId}
                 onValueChange={setChapterId}
                 options={SITE.about.chapters.map((c) => ({
                   value: c.id,
-                  label: c.label,
+                  label: c.id === 'culture' ? 'Culture' : c.id === 'experience' ? 'Festival' : c.label,
                 }))}
               />
-            </div>
           </div>
 
           <div className="mt-6">
@@ -62,8 +59,8 @@ export function AboutSection() {
           </div>
         </div>
 
-        <div className="nnrg-glass-panel overflow-hidden rounded-[28px] p-2">
-          <div className="overflow-hidden rounded-[22px]">
+        <div className="overflow-hidden rounded-[24px]">
+          <div className="overflow-hidden rounded-[24px]">
             <img
               src="/media/portico-d-1920.webp"
               srcSet="/media/portico-d-1920.avif 1920w"

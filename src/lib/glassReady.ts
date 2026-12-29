@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore, type RefObject } from 'react'
+import { useMotionEnabled } from '@/state/motion'
 import { useFxMode } from '@/lib/fx'
 
 const emptySubscribe = () => () => {}
@@ -85,6 +86,7 @@ export function useGlassActive(options?: {
   targetRef?: RefObject<HTMLElement | null>
 }): boolean {
   const fx = useFxMode()
+  const motion = useMotionEnabled()
   const hydrated = useHydrated()
   const deferUntilVisible = Boolean(options?.deferUntilVisible)
   const targetRef = options?.targetRef
@@ -114,7 +116,7 @@ export function useGlassActive(options?: {
     return () => io.disconnect()
   }, [deferUntilVisible, visible, hydrated, fx, targetRef])
 
-  if (!hydrated || fx !== 'full') return false
+  if (!motion || !hydrated || fx !== 'full') return false
   if (deferUntilVisible) return visible
   return postPaint
 }

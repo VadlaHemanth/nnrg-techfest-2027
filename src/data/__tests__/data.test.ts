@@ -57,3 +57,11 @@ describe('fest content data integrity', () => {
     expect(FAQS).toHaveLength(4)
   })
 })
+
+it('ships a complete 16:9 local poster for every distinct event', async () => {
+  const { default: sharp } = await import('sharp')
+  for (const event of EVENTS) {
+    const meta = await sharp(`public/media/posters/${event.id}.webp`).metadata()
+    expect([meta.width, meta.height, meta.format], event.id).toEqual([800, 450, 'webp'])
+  }
+})

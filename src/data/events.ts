@@ -393,7 +393,7 @@ export const EVENT_BY_ID: Readonly<Record<string, FestEvent>> = Object.fromEntri
 export const FEATURED_EVENT_ID = 'aiml-speak-sphere'
 
 export function getEventById(id: string | undefined): FestEvent | undefined {
-  if (!id) return undefined
+  if (!id || !Object.hasOwn(EVENT_BY_ID, id)) return undefined
   return EVENT_BY_ID[id]
 }
 

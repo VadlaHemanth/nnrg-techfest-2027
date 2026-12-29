@@ -26,12 +26,38 @@ function readStored(): MotionChoice | null {
   }
 }
 
+// Capture before the root class collapses the camera. Preserve the card being read,
+// or the section's top when the stack is still assembled.
+function capturePosition() {
+  const here = document.querySelector<HTMLElement>('main')
+  if (!here) return
+  const top = document.querySelector('header')?.offsetHeight ?? 0
+  const section = Array.from(here.querySelectorAll<HTMLElement>('section[id]'))
+    .find(el => el.getBoundingClientRect().bottom > top + 4)
+  if (!section) return
+  if (section.id === 'home') {
+    const track = section.offsetHeight - innerHeight
+    const hold = track > 0 ? Math.min(1, scrollY / track) : 0.42
+    return () => window.scrollTo({ top: Math.max(0, section.offsetHeight - innerHeight) * hold, behavior: 'instant' })
+  }
+  const browsing = section.id === 'departments' && section.getBoundingClientRect().top < -120
+  const card = browsing && Array.from(section.querySelectorAll<HTMLElement>('[data-deck-card]'))
+    .find(el => el.getBoundingClientRect().bottom > top + 40)
+  const target = card || section
+  const y = target.getBoundingClientRect().top
+  return () => {
+    if (target.isConnected) window.scrollBy({ top: target.getBoundingClientRect().top - y, behavior: 'instant' })
+  }
+}
+
 function recompute() {
-  const next = userChoice ? userChoice === 'on' : !osReduced
+  const next = !osReduced && userChoice !== 'off'
   if (next !== effective) {
+    const restore = capturePosition()
     effective = next
     syncHtmlClass(effective)
     for (const l of listeners) l()
+    if (restore) requestAnimationFrame(restore)
   } else {
     syncHtmlClass(effective)
   }
@@ -60,7 +86,7 @@ function ensureInit() {
     }
   })
 
-  effective = userChoice ? userChoice === 'on' : !osReduced
+  effective = !osReduced && userChoice !== 'off'
   syncHtmlClass(effective)
 }
 
