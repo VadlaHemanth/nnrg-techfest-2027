@@ -1,0 +1,522 @@
+{
+  "sourceUrl": "https://aiml-ds-lander-2027-tech-fest.vercel.app/",
+  "capturedAt": "2026-12-29T15:44:54.582Z",
+  "heroCopy": {
+    "title": "NNRG Tech Fest 2027",
+    "description": "NNRG Tech Fest 2027: events from six departments at Nalla Narasimha Reddy Group of Institutions. Pick an event, pay by UPI and get confirmed on WhatsApp.",
+    "kicker": "Registrations are open",
+    "h1": "NNRGTech Fest2027",
+    "lead": "Six departments. One campus. Code, speak, build and solve, then bring home the win.",
+    "pills": [
+      "6 departments",
+      "Pay by UPI",
+      "Confirmation on WhatsApp"
+    ],
+    "ctas": [
+      {
+        "text": "Explore events →",
+        "href": "#events"
+      },
+      {
+        "text": "Meet the team",
+        "href": "#team"
+      }
+    ],
+    "navLinks": [
+      {
+        "text": "Home",
+        "href": "#home"
+      },
+      {
+        "text": "Events",
+        "href": "#events"
+      },
+      {
+        "text": "About",
+        "href": "#about"
+      },
+      {
+        "text": "Team",
+        "href": "#team"
+      },
+      {
+        "text": "Register Now",
+        "href": "#events"
+      }
+    ],
+    "aboutEyebrow": "About the fest",
+    "aboutTitle": "One fest. Six departments.",
+    "aboutBody": "NNRG Tech Fest 2027 brings students from every department of the Nalla Narasimha Reddy Group of Institutions together to compete in coding, public speaking, app building, puzzles and more.",
+    "eventsEyebrow": "Choose your challenge",
+    "eventsTitle": "Events",
+    "eventsSub": "Filter by department, open your event and register. Pay by UPI and submit your Transaction ID in the form.",
+    "howEyebrow": "Simple and transparent",
+    "howTitle": "How to register",
+    "howSub": "Four steps from choosing your event to joining the WhatsApp group.",
+    "howSteps": [
+      {
+        "num": "01",
+        "title": "Pick your event",
+        "body": "Choose your department and open the event you want to join."
+      },
+      {
+        "num": "02",
+        "title": "Pay by UPI",
+        "body": "Pay the exact fee shown on the event page to the account given there."
+      },
+      {
+        "num": "03",
+        "title": "Submit your UTR",
+        "body": "Enter your details and the Transaction ID from your payment receipt."
+      },
+      {
+        "num": "04",
+        "title": "Get confirmed",
+        "body": "Faculty verify your payment, then the coordinator sends you the WhatsApp group link."
+      }
+    ],
+    "faqEyebrow": "Good to know",
+    "faqTitle": "Questions",
+    "footerText": "Nalla Narasimha Reddy Group of Institutions, Integrated Campus, Hyderabad.",
+    "footerCopy": "© 2027 NNRG Tech Fest. All rights reserved.",
+    "footerGroups": [
+      {
+        "heading": "Explore",
+        "links": [
+          {
+            "text": "Events",
+            "href": "#events"
+          },
+          {
+            "text": "About",
+            "href": "#about"
+          },
+          {
+            "text": "Team",
+            "href": "#team"
+          },
+          {
+            "text": "Questions",
+            "href": "#faq"
+          }
+        ]
+      },
+      {
+        "heading": "Register",
+        "links": [
+          {
+            "text": "Pick an event",
+            "href": "#events"
+          },
+          {
+            "text": "Contact a coordinator",
+            "href": "#team"
+          }
+        ]
+      }
+    ]
+  },
+  "tiles": [
+    {
+      "id": "aiml",
+      "name": "AI & ML",
+      "countText": "6 events"
+    },
+    {
+      "id": "ds",
+      "name": "DS",
+      "countText": "6 events"
+    },
+    {
+      "id": "cse",
+      "name": "CSE",
+      "countText": "8 events"
+    },
+    {
+      "id": "ece",
+      "name": "ECE",
+      "countText": "6 events"
+    },
+    {
+      "id": "civil",
+      "name": "Civil",
+      "countText": "3 events"
+    },
+    {
+      "id": "hs",
+      "name": "H&S",
+      "countText": "2 events"
+    }
+  ],
+  "cseTilePressed": "true",
+  "totalEventsRendered": 31,
+  "countsByFilter": {
+    "all": 31,
+    "aiml": 6,
+    "ds": 6,
+    "cse": 8,
+    "ece": 6,
+    "civil": 3,
+    "hs": 2
+  },
+  "events": [
+    {
+      "deptLabel": "AI & ML",
+      "name": "Speak Sphere",
+      "href": "https://nnrg-tech-fest-ai-ml-speaksphere-20.vercel.app/",
+      "img": "https://res.cloudinary.com/djz4ulfhh/image/upload/v1797139235/SPEAKSPHERE_fyoyza.png"
+    },
+    {
+      "deptLabel": "AI & ML",
+      "name": "Tech Titans",
+      "href": "https://nnrg-tech-fest-ai-ml-techtians-2027.vercel.app/",
+      "img": "https://res.cloudinary.com/djz4ulfhh/image/upload/v1797139856/WhatsApp_Image_2026-12-13_at_11.00.21_AM_fqqku1.jpg"
+    },
+    {
+      "deptLabel": "AI & ML",
+      "name": "Idea2App",
+      "href": "https://nnrg-tech-fest-ai-ml-idea2app-2027.vercel.app/",
+      "img": "https://res.cloudinary.com/djz4ulfhh/image/upload/v1797140113/WhatsApp_Image_2026-12-13_at_11.04.39_AM_pn1wvt.jpg"
+    },
+    {
+      "deptLabel": "AI & ML",
+      "name": "Paper Presentation",
+      "href": "https://nnrg-tech-fest-ai-ml-paperpresentat.vercel.app/",
+      "img": "https://res.cloudinary.com/djz4ulfhh/image/upload/v1797141129/a749b679-c34f-467b-937a-f3dc4307786a_lpyf6c.png"
+    },
+    {
+      "deptLabel": "AI & ML",
+      "name": "Battle Grounds NNRG",
+      "href": "https://nnrg-tech-fest-ai-ml-battlegrounds.vercel.app/",
+      "img": "https://res.cloudinary.com/djz4ulfhh/image/upload/v1797788996/nnrgbattle_uh9zq3.png"
+    },
+    {
+      "deptLabel": "AI & ML",
+      "name": "CodeMania",
+      "href": "https://nnrg-tech-fest-ai-ml-codemania-2027-ochre.vercel.app/",
+      "img": "https://res.cloudinary.com/djz4ulfhh/image/upload/v1797140606/WhatsApp_Image_2026-12-13_at_11.12.35_AM_wgnusm.jpg"
+    },
+    {
+      "deptLabel": "DS",
+      "name": "Code Diffuse",
+      "href": "https://nnrg-tech-fest-ds-codediffuse-2027.vercel.app/",
+      "img": "https://res.cloudinary.com/djz4ulfhh/image/upload/v1797138187/WhatsApp_Image_2026-12-13_at_10.10.53_AM_rrf6yq.jpg"
+    },
+    {
+      "deptLabel": "DS",
+      "name": "Imposter.exe",
+      "href": "https://nnrg-tech-fest-ds-imposterexe-2027.vercel.app/",
+      "img": "https://res.cloudinary.com/djz4ulfhh/image/upload/v1797138637/WhatsApp_Image_2026-12-13_at_10.39.52_AM_dcuwus.jpg"
+    },
+    {
+      "deptLabel": "DS",
+      "name": "Paper Presentation",
+      "href": "https://nnrg-tech-fest-ds-paperpresentation.vercel.app/",
+      "img": "https://res.cloudinary.com/djz4ulfhh/image/upload/v1797137999/WhatsApp_Image_2026-12-13_at_10.29.23_AM_kalyej.jpg"
+    },
+    {
+      "deptLabel": "DS",
+      "name": "C Hunt",
+      "href": "https://nnrg-tech-fest-ds-chunt-2027.vercel.app/",
+      "img": "https://res.cloudinary.com/djz4ulfhh/image/upload/v1797137923/WhatsApp_Image_2026-12-13_at_10.01.56_AM_njzasq.jpg"
+    },
+    {
+      "deptLabel": "DS",
+      "name": "Tech Memes",
+      "href": "https://nnrg-tech-fest-ds-techmemes-2027.vercel.app/",
+      "img": "https://res.cloudinary.com/djz4ulfhh/image/upload/v1797135953/WhatsApp_Image_2026-12-10_at_12.45.26_PM_pto2zo.jpg"
+    },
+    {
+      "deptLabel": "DS",
+      "name": "Tech Tic Tac Toe",
+      "href": "https://nnrg-tech-fest-ds-techtictactoe-202.vercel.app/",
+      "img": "https://res.cloudinary.com/djz4ulfhh/image/upload/v1797137888/WhatsApp_Image_2026-12-10_at_12.45.26_PM_1_lmjrlp.jpg"
+    },
+    {
+      "deptLabel": "CSE",
+      "name": "Paper Presentation",
+      "href": "https://nnrg-tech-fest-cse-paperpresentatio.vercel.app",
+      "img": "https://res.cloudinary.com/djz4ulfhh/image/upload/v1797669332/papercse_izu28j.webp"
+    },
+    {
+      "deptLabel": "CSE",
+      "name": "Pro Champs",
+      "href": "https://nnrg-tech-fest-cse-prochamps-2027.vercel.app",
+      "img": "https://res.cloudinary.com/djz4ulfhh/image/upload/v1797669116/prochamps_h6ltfx.webp"
+    },
+    {
+      "deptLabel": "CSE",
+      "name": "App Expo",
+      "href": "https://nnrg-tech-fest-cse-appexpo-2027.vercel.app",
+      "img": "https://res.cloudinary.com/djz4ulfhh/image/upload/v1797664691/2d843203-9664-4092-9fb1-ad32877964f2_o6lumw.png"
+    },
+    {
+      "deptLabel": "CSE",
+      "name": "Mind Freak",
+      "href": "https://nnrg-tech-fest-cse-mindfreak-2027.vercel.app",
+      "img": "https://res.cloudinary.com/djz4ulfhh/image/upload/v1797669021/mindfreak_azfmgv.webp"
+    },
+    {
+      "deptLabel": "CSE",
+      "name": "Esports",
+      "href": "https://nnrg-tech-fest-cse-esports-2027.vercel.app",
+      "img": "https://res.cloudinary.com/djz4ulfhh/image/upload/v1797665139/54b56354-a9f3-4866-8b36-b3fc3a838a5c_gp0qji.png"
+    },
+    {
+      "deptLabel": "CSE",
+      "name": "TechNova",
+      "href": "https://nnrg-tech-fest-cse-technova-2027.vercel.app",
+      "img": "https://res.cloudinary.com/djz4ulfhh/image/upload/v1797668718/NNRG_Tech_Nova_2027__Neon_Future_Fest_ddqynm.png"
+    },
+    {
+      "deptLabel": "CSE",
+      "name": "Tech Trio",
+      "href": "https://nnrg-tech-fest-cse-techtrio-2027.vercel.app",
+      "img": "https://res.cloudinary.com/djz4ulfhh/image/upload/v1797668427/NNRG_Tech_Fest_2027__Tech_Trio_gre0ox.png"
+    },
+    {
+      "deptLabel": "CSE",
+      "name": "Cluetron",
+      "href": "https://nnrg-tech-fest-cse-cluetron-2027.vercel.app",
+      "img": "https://res.cloudinary.com/djz4ulfhh/image/upload/v1797703440/cluetron2027_y7rcsw.webp"
+    },
+    {
+      "deptLabel": "ECE",
+      "name": "Project Expo",
+      "href": "https://nnrg-tech-fest-ece-projectexpo-2027.vercel.app/",
+      "img": "https://res.cloudinary.com/djz4ulfhh/image/upload/v1797356482/Gemini_Generated_Image_ianalyianalyiana_mepnvi.png"
+    },
+    {
+      "deptLabel": "ECE",
+      "name": "Paper Presentation",
+      "href": "https://nnrg-tech-fest-ece-paperpresentatio.vercel.app/",
+      "img": "https://res.cloudinary.com/djz4ulfhh/image/upload/v1797356405/Gemini_Generated_Image_xjrd95xjrd95xjrd_ormka2.png"
+    },
+    {
+      "deptLabel": "ECE",
+      "name": "Tech Code Strome",
+      "href": "https://nnrg-tech-fest-ece-techcodestrome-2.vercel.app",
+      "img": "https://res.cloudinary.com/djz4ulfhh/image/upload/v1797356319/Gemini_Generated_Image_hmk28chmk28chmk2_djmbpa.png"
+    },
+    {
+      "deptLabel": "ECE",
+      "name": "Knowledge Ninjas",
+      "href": "https://nnrg-tech-fest-ece-knowledgeninjas.vercel.app",
+      "img": "https://res.cloudinary.com/djz4ulfhh/image/upload/v1797356172/Gemini_Generated_Image_o9sa7bo9sa7bo9sa_xv955d.png"
+    },
+    {
+      "deptLabel": "ECE",
+      "name": "Treasure Hunt",
+      "href": "https://nnrg-tech-fest-ece-treasurehunt-202.vercel.app/",
+      "img": "https://res.cloudinary.com/djz4ulfhh/image/upload/v1797355959/Gemini_Generated_Image_lcakz2lcakz2lcak_wxymcv.png"
+    },
+    {
+      "deptLabel": "ECE",
+      "name": "Tech Tambola",
+      "href": "https://nnrg-tech-fest-ece-techtambola-2027.vercel.app/",
+      "img": "https://res.cloudinary.com/djz4ulfhh/image/upload/v1797355865/Gemini_Generated_Image_p9vdxrp9vdxrp9vd_z2p1pw.png"
+    },
+    {
+      "deptLabel": "Civil",
+      "name": "Paper Presentation",
+      "href": "https://nnrg-tech-fest-civil-paperpresentat.vercel.app",
+      "img": "https://res.cloudinary.com/djz4ulfhh/image/upload/v1797703546/papercivil_gsmncy.webp"
+    },
+    {
+      "deptLabel": "Civil",
+      "name": "Cadathon",
+      "href": "https://nnrg-tech-fest-civil-cadathon-2027.vercel.app",
+      "img": "https://res.cloudinary.com/djz4ulfhh/image/upload/v1797703296/cadathon_tia92q.webp"
+    },
+    {
+      "deptLabel": "Civil",
+      "name": "Bridge-O-Mania",
+      "href": "https://nnrg-tech-fest-civil-bridgeomania-2.vercel.app",
+      "img": "https://res.cloudinary.com/djz4ulfhh/image/upload/v1797703071/BRIDGECIVIL_rlxtu8.webp"
+    },
+    {
+      "deptLabel": "H&S",
+      "name": "Poster Presentation",
+      "href": "https://nnrg-tech-fest-hs-posterpresentatio.vercel.app",
+      "img": "https://res.cloudinary.com/djz4ulfhh/image/upload/v1797703796/poster_ginyzo.webp"
+    },
+    {
+      "deptLabel": "H&S",
+      "name": "Devinette",
+      "href": "https://nnrg-tech-fest-hs-devinette-2027.vercel.app",
+      "img": "https://res.cloudinary.com/djz4ulfhh/image/upload/v1797703885/devinette_u9pmgf.webp"
+    }
+  ],
+  "teamWalk": [
+    {
+      "chip": "Leadership",
+      "liveText": "Showing Leadership page",
+      "visibleCardsCount": 38,
+      "sampleCards": [
+        "NNChief PatronSri Nalla Narasimha ReddySecretary",
+        "NPCo-PatronMr. Nalla Prashanth ReddyVice Chairman",
+        "CVPatronDr. C. V. Krishna ReddyDirector",
+        "GJConvenerDr. G. Janardhana RajuDean, School of Engineering",
+        "KRCo-ConvenerDr. K. RameshwaraiahHOD, CSE",
+        "BRCo-ConvenerDr. B. RaviHOD, ECE",
+        "KSCo-ConvenerMr. K. SreekanthTPO",
+        "VIHODMrs. V. IndraniDepartment of CSE – Data Science",
+        "PPAsst. Prof.Mrs. Priyanka PandarinathDepartment of CSE – Data Science",
+        "TSCoordinatorT. Shiva Kumar+91 9492321403",
+        "PDCoordinatorP. Deekshith+91 7981534585",
+        "PMCoordinatorP. Mokshitha+91 9676019569"
+      ],
+      "tbdCount": 18
+    },
+    {
+      "chip": "DS",
+      "liveText": "Showing DS page",
+      "visibleCardsCount": 38,
+      "sampleCards": [
+        "NNChief PatronSri Nalla Narasimha ReddySecretary",
+        "NPCo-PatronMr. Nalla Prashanth ReddyVice Chairman",
+        "CVPatronDr. C. V. Krishna ReddyDirector",
+        "GJConvenerDr. G. Janardhana RajuDean, School of Engineering",
+        "KRCo-ConvenerDr. K. RameshwaraiahHOD, CSE",
+        "BRCo-ConvenerDr. B. RaviHOD, ECE",
+        "KSCo-ConvenerMr. K. SreekanthTPO",
+        "VIHODMrs. V. IndraniDepartment of CSE – Data Science",
+        "PPAsst. Prof.Mrs. Priyanka PandarinathDepartment of CSE – Data Science",
+        "TSCoordinatorT. Shiva Kumar+91 9492321403",
+        "PDCoordinatorP. Deekshith+91 7981534585",
+        "PMCoordinatorP. Mokshitha+91 9676019569"
+      ],
+      "tbdCount": 18
+    },
+    {
+      "chip": "AI&ML",
+      "liveText": "Showing AI&ML page",
+      "visibleCardsCount": 38,
+      "sampleCards": [
+        "NNChief PatronSri Nalla Narasimha ReddySecretary",
+        "NPCo-PatronMr. Nalla Prashanth ReddyVice Chairman",
+        "CVPatronDr. C. V. Krishna ReddyDirector",
+        "GJConvenerDr. G. Janardhana RajuDean, School of Engineering",
+        "KRCo-ConvenerDr. K. RameshwaraiahHOD, CSE",
+        "BRCo-ConvenerDr. B. RaviHOD, ECE",
+        "KSCo-ConvenerMr. K. SreekanthTPO",
+        "VIHODMrs. V. IndraniDepartment of CSE – Data Science",
+        "PPAsst. Prof.Mrs. Priyanka PandarinathDepartment of CSE – Data Science",
+        "TSCoordinatorT. Shiva Kumar+91 9492321403",
+        "PDCoordinatorP. Deekshith+91 7981534585",
+        "PMCoordinatorP. Mokshitha+91 9676019569"
+      ],
+      "tbdCount": 18
+    },
+    {
+      "chip": "ECE",
+      "liveText": "Showing ECE page",
+      "visibleCardsCount": 38,
+      "sampleCards": [
+        "NNChief PatronSri Nalla Narasimha ReddySecretary",
+        "NPCo-PatronMr. Nalla Prashanth ReddyVice Chairman",
+        "CVPatronDr. C. V. Krishna ReddyDirector",
+        "GJConvenerDr. G. Janardhana RajuDean, School of Engineering",
+        "KRCo-ConvenerDr. K. RameshwaraiahHOD, CSE",
+        "BRCo-ConvenerDr. B. RaviHOD, ECE",
+        "KSCo-ConvenerMr. K. SreekanthTPO",
+        "VIHODMrs. V. IndraniDepartment of CSE – Data Science",
+        "PPAsst. Prof.Mrs. Priyanka PandarinathDepartment of CSE – Data Science",
+        "TSCoordinatorT. Shiva Kumar+91 9492321403",
+        "PDCoordinatorP. Deekshith+91 7981534585",
+        "PMCoordinatorP. Mokshitha+91 9676019569"
+      ],
+      "tbdCount": 18,
+      "sampleNullHtml": [
+        "<div class=\"band\"><h3>Leadership</h3><p>Management &amp; Organizing Committee</p><span class=\"ribbon\" style=\"--rb:#c49a45\" aria-hidden=\"true\"></span></div><div class=\"pbody\"><h4 class=\"grp\">Patrons &amp; Convener</h4><ul class=\"cards\"><li class=\"card\"><span class=\"av\" aria-hidden=\"true\">NN</span><span class=\"who\"><span class=\"role\">Chief Patron</span><span class=\"nm\">Sri Nalla Narasimha Reddy</span><span class=\"sub\">Secretary</span></span></li><li class=\"card\"><span class=\"av\" aria-hidden=\"true\">NP</span><span class=\"who\"><span class=\"role\">Co-Patron</span><span class=\"nm\">Mr. Nalla Prashanth Reddy</span><span class=\"sub\">Vice Chairman</span></span></li><li class=\"card\"><span class=\"av\" aria-hidden=\"true\">CV</span><span class=\"who\"><span class=\"role\">Patron</span><span class=\"nm\">Dr. C. V. Krishna Reddy</span><span class=\"sub\">Director</span></span></li><li class=\"card\"><span class=\"av\" aria-hidden=\"true\">GJ</span><span class=\"who\"><span class=\"role\">Convener</span><span class=\"nm\">Dr. G. Janardhana Raju</span><span class=\"sub\">Dean, School of Engineering</span></span></li></ul></div><footer class=\"folio\"><span>Tech Fest 2027</span><span>01</span></footer>",
+        "<span class=\"av\" aria-hidden=\"true\">NN</span><span class=\"who\"><span class=\"role\">Chief Patron</span><span class=\"nm\">Sri Nalla Narasimha Reddy</span><span class=\"sub\">Secretary</span></span>",
+        "<span class=\"av\" aria-hidden=\"true\">NP</span><span class=\"who\"><span class=\"role\">Co-Patron</span><span class=\"nm\">Mr. Nalla Prashanth Reddy</span><span class=\"sub\">Vice Chairman</span></span>",
+        "<span class=\"av\" aria-hidden=\"true\">CV</span><span class=\"who\"><span class=\"role\">Patron</span><span class=\"nm\">Dr. C. V. Krishna Reddy</span><span class=\"sub\">Director</span></span>",
+        "<span class=\"av\" aria-hidden=\"true\">GJ</span><span class=\"who\"><span class=\"role\">Convener</span><span class=\"nm\">Dr. G. Janardhana Raju</span><span class=\"sub\">Dean, School of Engineering</span></span>",
+        "<div class=\"band\"><h3>Leadership</h3><p>Co-Conveners</p><span class=\"ribbon\" style=\"--rb:#c49a45\" aria-hidden=\"true\"></span></div><div class=\"pbody\"><h4 class=\"grp\">Co-Conveners</h4><ul class=\"cards\"><li class=\"card\"><span class=\"av\" aria-hidden=\"true\">KR</span><span class=\"who\"><span class=\"role\">Co-Convener</span><span class=\"nm\">Dr. K. Rameshwaraiah</span><span class=\"sub\">HOD, CSE</span></span></li><li class=\"card\"><span class=\"av\" aria-hidden=\"true\">BR</span><span class=\"who\"><span class=\"role\">Co-Convener</span><span class=\"nm\">Dr. B. Ravi</span><span class=\"sub\">HOD, ECE</span></span></li><li class=\"card\"><span class=\"av\" aria-hidden=\"true\">KS</span><span class=\"who\"><span class=\"role\">Co-Convener</span><span class=\"nm\">Mr. K. Sreekanth</span><span class=\"sub\">TPO</span></span></li></ul></div><footer class=\"folio\"><span>Tech Fest 2027</span><span>02</span></footer>"
+      ]
+    },
+    {
+      "chip": "Civil",
+      "liveText": "Showing Civil page",
+      "visibleCardsCount": 38,
+      "sampleCards": [
+        "NNChief PatronSri Nalla Narasimha ReddySecretary",
+        "NPCo-PatronMr. Nalla Prashanth ReddyVice Chairman",
+        "CVPatronDr. C. V. Krishna ReddyDirector",
+        "GJConvenerDr. G. Janardhana RajuDean, School of Engineering",
+        "KRCo-ConvenerDr. K. RameshwaraiahHOD, CSE",
+        "BRCo-ConvenerDr. B. RaviHOD, ECE",
+        "KSCo-ConvenerMr. K. SreekanthTPO",
+        "VIHODMrs. V. IndraniDepartment of CSE – Data Science",
+        "PPAsst. Prof.Mrs. Priyanka PandarinathDepartment of CSE – Data Science",
+        "TSCoordinatorT. Shiva Kumar+91 9492321403",
+        "PDCoordinatorP. Deekshith+91 7981534585",
+        "PMCoordinatorP. Mokshitha+91 9676019569"
+      ],
+      "tbdCount": 18
+    },
+    {
+      "chip": "H&S",
+      "liveText": "Showing H&S page",
+      "visibleCardsCount": 38,
+      "sampleCards": [
+        "NNChief PatronSri Nalla Narasimha ReddySecretary",
+        "NPCo-PatronMr. Nalla Prashanth ReddyVice Chairman",
+        "CVPatronDr. C. V. Krishna ReddyDirector",
+        "GJConvenerDr. G. Janardhana RajuDean, School of Engineering",
+        "KRCo-ConvenerDr. K. RameshwaraiahHOD, CSE",
+        "BRCo-ConvenerDr. B. RaviHOD, ECE",
+        "KSCo-ConvenerMr. K. SreekanthTPO",
+        "VIHODMrs. V. IndraniDepartment of CSE – Data Science",
+        "PPAsst. Prof.Mrs. Priyanka PandarinathDepartment of CSE – Data Science",
+        "TSCoordinatorT. Shiva Kumar+91 9492321403",
+        "PDCoordinatorP. Deekshith+91 7981534585",
+        "PMCoordinatorP. Mokshitha+91 9676019569"
+      ],
+      "tbdCount": 18
+    },
+    {
+      "chip": "CSE",
+      "liveText": "Showing CSE page",
+      "visibleCardsCount": 38,
+      "sampleCards": [
+        "NNChief PatronSri Nalla Narasimha ReddySecretary",
+        "NPCo-PatronMr. Nalla Prashanth ReddyVice Chairman",
+        "CVPatronDr. C. V. Krishna ReddyDirector",
+        "GJConvenerDr. G. Janardhana RajuDean, School of Engineering",
+        "KRCo-ConvenerDr. K. RameshwaraiahHOD, CSE",
+        "BRCo-ConvenerDr. B. RaviHOD, ECE",
+        "KSCo-ConvenerMr. K. SreekanthTPO",
+        "VIHODMrs. V. IndraniDepartment of CSE – Data Science",
+        "PPAsst. Prof.Mrs. Priyanka PandarinathDepartment of CSE – Data Science",
+        "TSCoordinatorT. Shiva Kumar+91 9492321403",
+        "PDCoordinatorP. Deekshith+91 7981534585",
+        "PMCoordinatorP. Mokshitha+91 9676019569"
+      ],
+      "tbdCount": 18
+    }
+  ],
+  "eceRenderedHtml": [
+    "<div class=\"band\"><h3>ECE Department</h3><p>Faculty &amp; Student Coordinators</p><span class=\"ribbon\" style=\"--rb:#e0457b\" aria-hidden=\"true\"></span></div><div class=\"pbody\"><h4 class=\"grp\">Faculty</h4><ul class=\"cards\"><li class=\"card\"><span class=\"av\" aria-hidden=\"true\">BR</span><span class=\"who\"><span class=\"role\">HOD</span><span class=\"nm\">Dr. B. Ravi</span><span class=\"sub\">Department of ECE</span></span></li><li class=\"card is-tba\"><span class=\"av\" aria-hidden=\"true\">–</span><span class=\"who\"><span class=\"role\">Asst. Prof.</span><span class=\"nm\">To be announced</span><span class=\"sub\">Department of ECE</span></span></li></ul></div><footer class=\"folio\"><span>Tech Fest 2027</span><span>07</span></footer>",
+    "<div class=\"band\"><h3>ECE Department</h3><p>Student Coordinators</p><span class=\"ribbon\" style=\"--rb:#e0457b\" aria-hidden=\"true\"></span></div><div class=\"pbody\"><h4 class=\"grp\">Student Coordinators</h4><ul class=\"cards\"><li class=\"card is-tba\"><span class=\"av\" aria-hidden=\"true\">–</span><span class=\"who\"><span class=\"role\">Coordinator</span><span class=\"nm\">To be announced</span></span></li><li class=\"card is-tba\"><span class=\"av\" aria-hidden=\"true\">–</span><span class=\"who\"><span class=\"role\">Coordinator</span><span class=\"nm\">To be announced</span></span></li><li class=\"card is-tba\"><span class=\"av\" aria-hidden=\"true\">–</span><span class=\"who\"><span class=\"role\">Coordinator</span><span class=\"nm\">To be announced</span></span></li></ul></div><footer class=\"folio\"><span>Tech Fest 2027</span><span>08</span></footer>"
+  ],
+  "faqs": [
+    {
+      "q": "How do I register?",
+      "a": "Open your event, pay the fee by UPI and fill in the form with your details and the Transaction ID (UTR) from your payment."
+    },
+    {
+      "q": "How will I know I am confirmed?",
+      "a": "Faculty check your Transaction ID. After that, the WhatsApp coordinator sends you the group link, or a message with the reason if the registration was rejected."
+    },
+    {
+      "q": "My registration was rejected. Can I try again?",
+      "a": "Yes. If the payment details were wrong, register again with the correct payment."
+    },
+    {
+      "q": "Who do I contact for help?",
+      "a": "Student coordinators of every department are listed in the Team book above. Tap a number to call."
+    }
+  ]
+}
