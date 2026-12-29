@@ -1,0 +1,173 @@
+URL: https://nnrg-tech-fest-ds-chunt-2027.vercel.app/
+STATUS: 200
+TITLE: C Hunt — NNRG Tech Fest 2027
+
+C
+C PROGRAMMING TREASURE HUNT
+‹ Back
+● Registrations Open
+CSE-DS EVENT
+C HUNT
+
+C Programming Treasure Hunt
+
+Register Now ›
+DS EVENT
+📅
+26-27 Feb 2027
+⏰
+9:30 AM
+👥
+2 Members
+💰
+₹200/team
+Team Registration
+
+Join C Hunt (2 members per team)
+
+₹200/team
+COLLEGE
+Select your college...
+NNRG - Nalla Narasimha Reddy Education Society's Group of Institutions
+CVR College of Engineering
+VNR Vignana Jyothi Institute of Engineering and Technology
+CBIT - Chaitanya Bharathi Institute of Technology
+GRIET - Gokaraju Rangaraju Institute of Engineering and Technology
+Anurag University
+Malla Reddy Engineering College
+CMR College of Engineering & Technology
+Sreenidhi Institute of Science and Technology
+Vardhaman College of Engineering
+Vasavi College of Engineering
+MVSR Engineering College
+Geethanjali College of Engineering and Technology
+Sphoorthy Engineering College
+JNTUH - Jawaharlal Nehru Technological University Hyderabad
+MGIT - Mahatma Gandhi Institute of Technology
+KMIT - Keshav Memorial Institute of Technology
+BVRIT - B V Raju Institute of Technology
+Guru Nanak Institutions Technical Campus
+MLR Institute of Technology
+Other (Enter College Name)
+TEAM NAME
+TEAM LEADER
+CSE
+CSE (DS)
+CSE (AI & ML)
+IT
+ECE
+EEE
+MECH
+CIVIL
+Other
+1st Year
+2nd Year
+3rd Year
+4th Year
+MEMBER 2 (REQUIRED)
+CSE
+CSE (DS)
+CSE (AI & ML)
+IT
+ECE
+EEE
+MECH
+CIVIL
+Other
+1st Year
+2nd Year
+3rd Year
+4th Year
+PAYMENT METHOD
+UPI
+Cash
+⚠ PAY FIRST, THEN FILL THE FORM · Keep your Transaction ID ready
+
+Pay Manually (Copy UPI / Mobile) or Scan QR
+
+PAY ₹200 VIA UPI
+UPI ID · PAYEE: -
+Loading from Supabase...
+MOBILE (ALTERNATE)
+-
+Copy UPI ID
+Copy mobile number
+Tap Copy UPI ID (or Copy mobile).
+Open PhonePe / GPay / Paytm yourself (no browser auto-pay redirect).
+Choose To UPI ID or To mobile → paste → enter ₹200 manually.
+Leave message empty → Pay → paste your Transaction ID below.
+SCAN QR TO PAY
+Scan with PhonePe / GPay / Paytm, then enter ₹200 manually.
+Scan QR · Enter Amount Manually
+TRANSACTION ID
+Team Registration Fee
+₹200
+Register Now →
+COMPETITION ROUNDS
+
+Decode C programming clues and solve coding challenges across two rounds
+
+ROUND 1
+Clue Identification
+
+10 C-programming MCQs leading to hidden clue
+
+Tap or press Enter to flip ↻
+Clue Identification
+↺
+
+10 C-programming MCQs leading to hidden clue
+
+10 C-programming MCQs
+Answers combine into a clue
+Leads to a hidden object/location
+Qualifiers advance to Round 2
+ROUND 2
+C Programming Challenge
+
+Solve a given C program within time limit
+
+Tap or press Enter to flip ↻
+C Programming Challenge
+↺
+
+Solve a given C program within time limit
+
+Hands-on C problem solving
+Strict countdown time limit
+Accuracy and efficiency scored
+Top 2 teams win cash prizes
+CONTENT FOR THE EVENT
+i
+Check the official reference material and get ready for C Hunt 2027!
+C Hunt — Reference Material
+
+Loading live reference link...
+
+🏆 PRIZES & RECOGNITION
+
+Top 2 teams get cash prizes + appreciation certificates
+
+Top Rank
+1st Prize
+Winner
+Cash Prize + Certificate
+Cash Prize
+Appreciation Certificate
+Recognition
+2nd Prize
+Runner Up
+Cash Prize + Certificate
+Cash Prize
+Appreciation Certificate
+Recognition
+
+🎓 Every participant will receive a participation certificate
+
+NNRG DS
+NEED HELP?
+FACULTY COORDINATORS
+STUDENT COORDINATORS
+Organized by Computer Science (DS) Department
+Developed and maintained by Gattu Abhinay Goud (CSM-A)
+© 2027 NNRG Fest. All rights reserved.

@@ -1,0 +1,183 @@
+URL: https://nnrg-tech-fest-civil-paperpresentat.vercel.app
+STATUS: 200
+TITLE: Paper Presentation — TECH SAMPRATHI 2K27 | Civil Engineering, NNRG
+
+‹ Back
+civil@nnrg:~$ ./launch paperpresentation --year=2027
+TECH SAMPRATHI 2K27 • CIVIL ENGINEERING
+PAPER
+PRESENTATION
+
+Give students an opportunity to integrate academic knowledge with presentation skills on novel techniques in civil engineering.
+
+📅
+TBA
+⏰
+10:00 AM
+👥
+Team
+💰
+₹--
+↓ Register Now →
+↓ SCROLL TO EXPLORE ↓
+CIVIL EVENT
+EVENT DETAILS
+📅
+DATE
+Loading...
+⏰
+TIME
+Loading...
+📍
+VENUE
+Loading...
+👥
+TEAM
+Loading...
+💰
+FEE
+Loading...
+EVENT PROCESS
+
+Three structured stages from IEEE paper submission to live presentation before the Civil Engineering jury.
+
+STAGE 1
+By 21 Feb
+IEEE Full Paper Submission
+
+Email your full paper to civilfaculty2017@gmail.com
+
+Submit full paper in IEEE .docx format (max 15 pages + abstract ≤ 250 words) so it can be published in proceedings.
+Include a Cover Page with title, authors, college, contact mobile, and email.
+Include abstract, references, email & mobile number in your submission.
+STAGE 2
+After 21 Feb
+Review & Shortlisting
+
+Expert Civil faculty jury review
+
+Judges review submitted papers on novelty, technical depth, and formatting.
+Shortlisted papers are notified via email.
+Registration payment deadline & Final PPT (.pptx) submission: 26 Feb.
+STAGE 3
+10:00 AM
+Live Presentation & Q&A
+
+Seminar Hall (Third Floor) / T-30
+
+8 minutes presentation + 2 minutes Q&A (strict time enforcement).
+Presentation in .pptx format only; videos allowed within time limit.
+Bring a printed hard copy of your paper on event day.
+PAPER FORMAT
+9 Mandatory Sections
+Required Paper Sections (In Order)
+1. Cover Page  •  2. Index  •  3. List of Figures & Tables
+4. Abstract (≤ 250 words)  •  5. Introduction
+6. Point-wise Description  •  7. Results
+8. Conclusion  •  9. References
+SLIDE GUIDELINES
+.PPTX Only
+Presentation Slide Rules
+Min font size 18pt (Titles: 40pt, Bullets: 28pt); max 8–9 lines/slide.
+Prefer images, diagrams & clear graphs over text; highlight keywords; bullet points only; do not read from slides.
+Required slides: Background (1), Hypothesis & Objectives (1), Methodology — reference only (1), Results & Key Findings (4–5), Conclusions (1).
+EVENT RULES
+01
+Each team consists of 1 or 2 participants only (Member 2 optional). Cross-college teams are allowed.
+02
+Registration fee is ₹200 per head (₹200 for 1 participant, ₹400 for 2 participants).
+03
+Authors must submit the IEEE .docx full paper (max 15 pages, abstract ≤ 250 words) in advance to civilfaculty2017@gmail.com for proceedings publication.
+04
+Important Dates: Full Paper Submission by 21 Feb • Registration Payment by 26 Feb • Final PPT (.pptx) Submission by 26 Feb.
+05
+Presentation shall be in .pptx format only. Each presentation is given 8 minutes + 2 minutes for query/Q&A; bring a printed hard copy.
+06
+Exceeding the time limit leads to mark deduction; rule violation leads to rejection.
+07
+Based on the Judges’ marks, 1st, 2nd & 3rd prizes are finalized. Judges’ decision is final (no appeals).
+📌 Submit IEEE .docx & .pptx to civilfaculty2017@gmail.com | Full Paper: 21 Feb • Payment: 26 Feb • Final PPT: 26 Feb
+PRIZES & REWARDS
+🥇
+1ST PLACE
+WINNER
+Cash Prize
+Winner Certificate
+Trophy
+🥈
+2ND PLACE
+RUNNER-UP
+Cash Prize
+Runner-Up Certificate
+🥉
+3RD PLACE
+2ND RUNNER-UP
+Cash Prize
+Finalist / Merit Certificate
+
+🎓 Every participant will receive an official TECH SAMPRATHI 2K27 participation certificate.
+
+PAYMENT DETAILS
+⚠ PAY FIRST, THEN FILL THE FORM | Keep your Transaction ID ready
+PAY ₹-- VIA UPI
+UPI ID
+Loading...
+MOBILE (ALTERNATE)
+Loading...
+Copy UPI ID
+Copy mobile number
+1. Tap Copy UPI ID (or Copy mobile number).
+2. Open PhonePe / GPay / Paytm yourself.
+3. Choose To UPI ID or To mobile → paste → enter ₹--.
+4. Leave message empty → Pay → copy the Transaction ID into the form below.
+OPTIONAL: SCAN QR
+Or scan the QR in your UPI app, then enter ₹-- manually.
+Generating QR...
+REGISTER NOW
+TEAM NAME *
+PAPER TITLE *
+AUTHOR SUBMISSION EMAIL (FOR IEEE .DOCX / .PPTX) *
+COLLEGE *
+NNRG (Nalla Narasimha Reddy Group of Institutions)
+NMREC (Nalla Malla Reddy Engineering College)
+SNIST (Sreenidhi Institute of Science and Technology)
+Anurag University
+VBIT (Vignana Bharathi Institute of Technology)
+ACE Engineering College
+KPRIT (Kommuri Pratap Reddy Institute of Technology)
+Samskruti College of Engineering and Technology
+Geethanjali College of Engineering and Technology
+Other
+Team Leader / Author 1 Details
+FULL NAME *
+ROLL NUMBER *
+DEPARTMENT *
+Department
+CIVIL
+CSE
+AI-ML
+DS
+ECE
+EEE
+MECH
+IT
+MBA
+PHARMACY
+OTHER
+YEAR *
+Year
+1st Year
+2nd Year
+3rd Year
+4th Year
+MOBILE *
+EMAIL
+UPI TRANSACTION ID / UTR NUMBER *
+Submit Registration
+NNRG CIVIL
+NEED HELP?
+FACULTY COORDINATORS
+STUDENT COORDINATORS
+Organizing by Department of Civil Engineering • NNRG
+Developed & Maintained by ABHINAY (AI & ML)
+⚡ TECH SAMPRATHI 2K27 • CIVIL

@@ -1,0 +1,174 @@
+URL: https://nnrg-tech-fest-cse-appexpo-2027.vercel.app
+STATUS: 200
+TITLE: App Expo — TECH SAMPRATHI 2K27 | CSE Department, NNRG
+
+← Back to Events
+REGISTRATIONS OPEN
+visitor@nnrg:~$ ./launch appexpo --year=2027
+📱 APPLICATION & IDEA SHOWCASE
+APP
+EXPO
+
+Build bold apps. Pitch big ideas. Impress the jury.
+
+📅
+29–30 Jan 2027
+👥
+Team of 2
+📍
+NNRG CSE Block
+💰
+₹200
+↓ Register Now →
+↓ SCROLL TO EXPLORE ↓
+CSE EVENT
+Team Registration
+
+Join App Expo · ₹200 / team
+
+₹200
+TEAM / SQUAD NAME *
+APPLICATION / IDEA TITLE *
+TARGET PLATFORM / STAGE *
+Select an option
+Working Android / iOS App
+Working Web Application
+Cross-Platform (Flutter / React Native)
+Interactive UI/UX Prototype (Figma)
+Innovative App Idea / Pitch Deck
+SHORT APP DESCRIPTION (1–2 LINES) *
+COLLEGE *
+NNRG (Nalla Narasimha Reddy Group of Institutions)
+NMREC (Nalla Malla Reddy Engineering College)
+SNIST (Sreenidhi Institute of Science and Technology)
+ANURAG UNIVERSITY
+VBIT (Vignana Bharathi Institute of Technology)
+ACE ENGINEERING COLLEGE
+KPRIT (Kommuri Pratap Reddy Institute of Technology)
+SAMSKRUTI COLLEGE OF ENGINEERING AND TECHNOLOGY
+GEETHANJALI COLLEGE OF ENGINEERING
+Other (Enter Your College Name)
+TEAM LEADER DETAILS
+FULL NAME *
+ROLL NUMBER *
+DEPARTMENT *
+Department
+CSE
+CSE (AI & ML)
+CSE (Data Science)
+IT
+ECE
+EEE
+MECH
+CIVIL
+YEAR *
+Year
+1st Year
+2nd Year
+3rd Year
+4th Year
+MOBILE *
+EMAIL
+MEMBER 2 (REQUIRED)
+CSE
+CSE (AI & ML)
+CSE (Data Science)
+IT
+ECE
+EEE
+MECH
+CIVIL
+1st Year
+2nd Year
+3rd Year
+4th Year
+PAYMENT METHOD
+UPI
+Cash
+⚠ PAY FIRST, THEN FILL THE FORM · Keep your Transaction ID ready
+Pay Manually (Copy UPI / Mobile) or Scan QR
+PAY ₹200 VIA UPI
+UPI ID · PAYEE: LOADING...
+Loading...
+MOBILE (ALTERNATE)
+Loading...
+Copy UPI ID
+Copy mobile number
+Tap Copy UPI ID (or Copy mobile).
+Open PhonePe / GPay / Paytm yourself (no browser auto-pay redirect).
+Choose To UPI ID or To mobile → paste → enter ₹200 manually.
+Leave message empty → Pay → upload screenshot or paste your Transaction ID below.
+SCAN QR TO PAY
+Scan with PhonePe / GPay / Paytm, then enter ₹200 manually.
+Scan QR · Enter Amount Manually
+📸 STEP 1: VERIFY PAYMENT SCREENSHOT
+📶 4G · 6.15 Mbps
+
+Upload your PhonePe / GPay / Paytm payment success screenshot. Our AI scanner verifies the amount, payee, and auto-fills your 12-digit UTR below.
+
+📤
+Tap to Upload UPI Payment Screenshot
+Auto-compressed (~100 KB) for fast campus upload • WhatsApp screenshots supported
+💾 Form & screenshot auto-saved locally
+🔒 Hash-only check (no image stored)
+TRANSACTION ID *
+Registration Fee
+₹200
+🟢 After submit: Auto-redirects to WhatsApp in 2s to message the Coordinator (or tap the green button).
+Register Now →
+
+Tap once only. On weak college signal, wait up to 45 seconds — do not double-tap.
+By submitting, you agree to the event rules. All decisions by the organizing committee are final.
+
+EVENT PROCESS
+
+Build bold apps. Pitch big ideas. Impress the jury.
+
+EVENT RULES
+01
+Team size is strictly 2 members per team.
+02
+Single-round showcase: present a working mobile/web application or an innovative application idea.
+03
+Presentation duration: 8 minutes demo/pitch + 2 minutes Q&A with judges.
+04
+Teams must bring their own laptop/device with the prototype or pitch deck ready.
+05
+Evaluation criteria: Innovation, UI/UX design, technical feasibility, and real-world impact.
+06
+Top 2 teams are awarded; every participant receives a participation certificate.
+07
+Judges' decision is final.
+CONTENT FOR THE EVENT
+i
+Check the official reference material and get ready for 2027!
+Official Reference Material
+
+Official Sample Questions | Guidelines & Reference
+
+👁 View
+💡 Tip: Review the reference material carefully before the event. Original work is required.
+PRIZES & REWARDS
+🥇 1ST PLACE
+BEST APP
+Winner Award
+Certificate of Excellence
+Cash Prize
+🥈 2ND PLACE
+RUNNER-UP
+Runner-Up Award
+Certificate of Merit
+🎓 ALL TEAMS
+EXPO CERTIFICATES
+Official Participation Certificate
+Jury Feedback
+
+🎓 Every participant will receive an official TECH SAMPRATHI 2K27 participation certificate.
+
+NNRG CSE
+NEED HELP?
+FACULTY COORDINATORS
+STUDENT COORDINATORS
+Developed and maintained by ABHINAY (AI AND ML)
+© 2027 NNRG TECH SAMPRATHI 2K27. All rights reserved.
+⚡ TECH SAMPRATHI 2K27 • CSE

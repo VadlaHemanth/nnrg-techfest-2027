@@ -1,0 +1,206 @@
+URL: https://nnrg-tech-fest-ds-imposterexe-2027.vercel.app/
+STATUS: 200
+TITLE: Suspect X — NNRG Tech Fest 2027
+
+X?
+FOUR OPERATORS · FIND SUSPECT X
+‹ Back
+● Registrations Open
+DS EVENT
+SUSPECT X
+
+After a mock coding contest ends, one team gains 50 points without submitting new code. Four operators had access to the scoreboard. Find out which one is Suspect X.
+
+Register Now ›
+DS EVENT
+📅
+26-27 Feb 2027
+⏰
+9:30 AM
+👥
+3 Members
+💰
+Loading...
+Team Registration
+
+Join Suspect X (Team of 3 participants · ₹100 per participant)
+
+Loading...
+COLLEGE
+Select your college...
+NNRG - Nalla Narasimha Reddy Education Society's Group of Institutions
+CVR College of Engineering
+VNR Vignana Jyothi Institute of Engineering and Technology
+CBIT - Chaitanya Bharathi Institute of Technology
+GRIET - Gokaraju Rangaraju Institute of Engineering and Technology
+Anurag University
+Malla Reddy Engineering College
+CMR College of Engineering & Technology
+Sreenidhi Institute of Science and Technology
+Vardhaman College of Engineering
+Vasavi College of Engineering
+MVSR Engineering College
+Geethanjali College of Engineering and Technology
+Sphoorthy Engineering College
+JNTUH - Jawaharlal Nehru Technological University Hyderabad
+MGIT - Mahatma Gandhi Institute of Technology
+KMIT - Keshav Memorial Institute of Technology
+BVRIT - B V Raju Institute of Technology
+Guru Nanak Institutions Technical Campus
+MLR Institute of Technology
+Other (Enter College Name)
+TEAM NAME
+TEAM LEADER (MEMBER 1)
+CSE (DS)
+CSE
+CSE (AI & ML)
+IT
+ECE
+EEE
+MECH
+CIVIL
+Other
+1st Year
+2nd Year
+3rd Year
+4th Year
+MEMBER 2 (REQUIRED)
+CSE (DS)
+CSE
+CSE (AI & ML)
+IT
+ECE
+EEE
+MECH
+CIVIL
+Other
+1st Year
+2nd Year
+3rd Year
+4th Year
+MEMBER 3 (REQUIRED)
+CSE (DS)
+CSE
+CSE (AI & ML)
+IT
+ECE
+EEE
+MECH
+CIVIL
+Other
+1st Year
+2nd Year
+3rd Year
+4th Year
+PAYMENT METHOD
+UPI
+Cash
+⚠ PAY FIRST, THEN FILL THE FORM · Keep your Transaction ID ready
+
+Pay Manually (Copy UPI / Mobile) or Scan QR
+
+PAY - VIA UPI
+UPI ID · PAYEE: -
+Loading from Supabase...
+MOBILE (ALTERNATE)
+-
+Copy UPI ID
+Copy mobile number
+Tap Copy UPI ID (or Copy mobile).
+Open PhonePe / GPay / Paytm yourself (no browser auto-pay redirect).
+Choose To UPI ID or To mobile → paste → enter - manually.
+Leave message empty → Pay → paste your Transaction ID below.
+SCAN QR TO PAY
+Scan with PhonePe / GPay / Paytm, then enter - manually.
+Scan QR · Enter Amount Manually
+TRANSACTION ID
+Registration Fee
+-
+Register Now →
+EVENT GUIDELINES & ROUNDS
+
+Team size: 3 participants · Required fundamentals: Python, C, Java, HTML, CSS, MySQL
+
+ROUND 1 · DEDUCTION & VOTING
+Round 1 – Guess the Suspect
+
+Objective: Identify the team that has received a different technical topic from the other teams by using clues, logical thinking, and teamwork.
+
+Tap or press Enter to flip ↻
+Round 1 – Guess the Suspect
+↺
+
+Objective: Identify the team that has received a different technical topic from the other teams by using clues, logical thinking, and teamwork.
+
+Game Setup: All participating teams receive one chit containing a technical word. Most teams receive the same word (e.g., Python), while one team (the Suspect Team) receives a different but related word (e.g., Java).
+Clues & Secrecy: Keep your word strictly confidential and do not reveal it directly or show sheets to other teams. Each team shares technical clues related to their word; the Suspect Team tries to blend in.
+Rounds & Voting: After all teams share clues and discuss, each team gets one vote to identify the suspected team (teams cannot vote for themselves).
+Point System: Whichever teams guess the suspect correctly get 10 points (suspect team gets 0). If all teams fail to guess, the suspect team gains 10 points (other teams get 0).
+No External Help: No mobile phones, internet searches, or external assistance are allowed.
+ROUND 2 · DATABASE CHALLENGE (10 MIN / QUERY)
+Round 2 – SQL Hunter
+
+Objective: Test participants' SQL knowledge, query-writing skills, accuracy, and speed.
+
+Tap or press Enter to flip ↻
+Round 2 – SQL Hunter
+↺
+
+Objective: Test participants' SQL knowledge, query-writing skills, accuracy, and speed.
+
+Game Setup: Each team gets a computer with a database and receives 3–5 SQL questions (same questions for all teams). Teams must write and execute the correct SQL queries.
+Execution Rules: Solve questions in the given order. Only one team member can operate the computer at a time, while teammates can discuss.
+No External Tools: Teams cannot use Google, AI tools, or external assistance. Queries must execute successfully and produce the correct results; incorrect outputs will not be considered.
+Scoring & Timing: Each query gets 10 points, and each team gets 10 minutes to execute every query. The team that completes all five queries correctly in the shortest time wins.
+EVENT RULES
+Prerequisites & General Instructions
+
+Tap to view full rules & details
+
+Tap or press Enter to flip ↻
+Prerequisites & General Instructions
+↺
+Fundamentals Required: Python, C, Java, HTML, CSS, and MySQL.
+Team Size & Fee: 3 participants per team · ₹100 per participant (₹300 per team).
+Maintain discipline throughout the game and do not interrupt other teams while they are giving clues.
+Avoid giving extremely obvious clues; every team member should participate in the discussion.
+The event coordinators' / organizers' decision will be final in case of any disputes.
+CONTENT FOR THE EVENT
+i
+Check the official reference material and get ready for Suspect X 2027!
+Suspect X — Reference Material
+
+Loading live reference link...
+
+🏆 PRIZES & RECOGNITION
+
+Cash prizes and certificates of appreciation for the top two teams
+
+Top Team
+1st Place
+Winner
+Cash Prize
+Cash Prize for the Winning Team
+Certificate of Appreciation
+2nd Place
+Runner-Up
+Cash Prize
+Cash Prize for the Runner-Up Team
+Certificate of Appreciation
+All Participants
+Official
+Participation Certificate
+Every participant receives a certificate of participation
+Department of CSE – Data Science, NNRG
+
+⚠️ Event coordinators' decision will be final in case of any disputes.
+
+🎓 Every participant will receive a participation certificate
+
+NNRG DS
+NEED HELP?
+FACULTY COORDINATORS
+STUDENT COORDINATORS
+Organized by Data Science Department
+Developed and maintained by Gattu Abhinay Goud (CSM-A)
+© 2027 NNRG Fest. All rights reserved.

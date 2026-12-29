@@ -1,0 +1,170 @@
+URL: https://nnrg-tech-fest-ds-codediffuse-2027.vercel.app/
+STATUS: 200
+TITLE: Code Diffuse — NNRG Tech Fest 2027
+
+C
+THE FOUNDATION OF MODERN CODING
+‹ Back
+● Registrations Open
+DS EVENT
+CODE DIFFUSE
+
+Decode and Debug Challenges
+
+Register Now ›
+DS EVENT
+📅
+26-27 Feb 2027
+⏰
+9:30 AM
+👥
+Individual
+💰
+₹100/person
+Individual Registration
+
+Join the debugging competition!
+
+₹100/person
+COLLEGE
+Select your college...
+NNRG - Nalla Narasimha Reddy Education Society's Group of Institutions
+CVR College of Engineering
+VNR Vignana Jyothi Institute of Engineering and Technology
+CBIT - Chaitanya Bharathi Institute of Technology
+GRIET - Gokaraju Rangaraju Institute of Engineering and Technology
+Anurag University
+Malla Reddy Engineering College
+CMR College of Engineering & Technology
+Sreenidhi Institute of Science and Technology
+Vardhaman College of Engineering
+Vasavi College of Engineering
+MVSR Engineering College
+Geethanjali College of Engineering and Technology
+Sphoorthy Engineering College
+JNTUH - Jawaharlal Nehru Technological University Hyderabad
+MGIT - Mahatma Gandhi Institute of Technology
+KMIT - Keshav Memorial Institute of Technology
+BVRIT - B V Raju Institute of Technology
+Guru Nanak Institutions Technical Campus
+MLR Institute of Technology
+Other (Enter College Name)
+PARTICIPANT DETAILS
+CSE (DS)
+CSE
+CSE (AI & ML)
+IT
+ECE
+EEE
+MECH
+CIVIL
+Other
+1st Year
+2nd Year
+3rd Year
+4th Year
+PAYMENT METHOD
+UPI
+Cash
+⚠ PAY FIRST, THEN FILL THE FORM · Keep your Transaction ID ready
+
+Pay Manually (Copy UPI / Mobile) or Scan QR
+
+PAY ₹100 VIA UPI
+UPI ID · PAYEE: -
+Loading from Supabase...
+MOBILE (ALTERNATE)
+-
+Copy UPI ID
+Copy mobile number
+Tap Copy UPI ID (or Copy mobile).
+Open PhonePe / GPay / Paytm yourself (no browser auto-pay redirect).
+Choose To UPI ID or To mobile → paste → enter ₹100 manually.
+Leave message empty → Pay → paste your Transaction ID below.
+SCAN QR TO PAY
+Scan with PhonePe / GPay / Paytm, then enter ₹100 manually.
+Scan QR · Enter Amount Manually
+TRANSACTION ID
+Registration Fee
+₹100
+Register Now →
+
+Complete payment and submit transaction ID
+
+COMPETITION ROUNDS
+
+Debug and fix code errors across three challenging rounds
+
+ROUND 1
+Error Hunt
+
+Find and fix syntax errors
+
+Tap or press Enter to flip ↻
+Error Hunt
+↺
+
+Find and fix syntax errors
+
+Simple program with multiple errors
+Identify and correct all errors
+Time limit provided
+Basic debugging skills
+ROUND 2
+Logic Break
+
+Fix logical errors
+
+Tap or press Enter to flip ↻
+Logic Break
+↺
+
+Fix logical errors
+
+Moderately complex program
+Analyze and fix logic
+Tests logical thinking
+Time limit provided
+ROUND 3
+Code Diffuse Showdown
+
+Real-world debugging
+
+Tap or press Enter to flip ↻
+Code Diffuse Showdown
+↺
+
+Real-world debugging
+
+Real-world buggy program
+Multiple hidden errors
+Live countdown timer
+Faster solutions score higher
+CONTENT FOR THE EVENT
+i
+Check the official reference material and get ready for Code Diffuse 2027!
+Code Diffuse — Reference Material
+
+Loading live reference link...
+
+🏆 PRIZES & RECOGNITION
+
+Winner receives appreciation certificate
+
+Top Rank
+1st Prize
+Winner
+Certificate
+Appreciation Certificate
+Recognition
+Achievement Badge
+
+🎓 Every participant will receive a participation certificate
+
+NNRG DS
+NEED HELP?
+FACULTY COORDINATORS
+STUDENT COORDINATORS
+Organized by Data Science Department
+Developed and maintained by Gattu Abhinay Goud (CSM-A)
+© 2027 NNRG Fest. All rights reserved.

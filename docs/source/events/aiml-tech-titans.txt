@@ -1,0 +1,216 @@
+URL: https://nnrg-tech-fest-ai-ml-techtians-2027.vercel.app/
+STATUS: 200
+TITLE: TECHTITAN — NNRG Tech Fest 2027
+
+← Back to Events
+REGISTRATIONS OPEN
+visitor@nnrg:~$ ./launch techtitan --year=2027
+TECH SAMPRATHI 2K27 · TECHNICAL QUIZ COMPETITION
+TECH
+TITAN
+
+Test your knowledge. Outthink the competition. Win.
+
+📅
+Feb 26, 2027
+⏰
+9:30 AM
+👥
+1-3 Members
+📍
+Seminar Hall
+💰
+₹300/team
+Register Now
+↓ SCROLL TO EXPLORE ↓
+AI & ML EVENT
+EVENT PROCESS
+
+Two rounds to determine the ultimate TechTitan
+
+ROUND 1 · ONLINE QUIZ
+Online Quiz Round
+Test your technical knowledge
+Tap to flip
+ROUND 1 DETAILS
+Online Quiz Round
+▸
+20 MCQ questions
+▸
+20 minutes time limit
+▸
+Topics: CS fundamentals, AI & ML basics
+▸
+Top scorers advance to Round 2
+Tap to flip back
+ROUND 2 · RAPID FIRE
+Rapid Fire Round
+Speed and accuracy under pressure
+Tap to flip
+ROUND 2 DETAILS
+Rapid Fire Round
+▸
+Questions asked verbally by quizmaster
+▸
+30 seconds per question
+▸
+Buzzer round format
+▸
+Highest score wins
+Tap to flip back
+EVENT RULES
+01
+
+Teams consist of 1-3 participants only. No exceptions allowed.
+
+02
+
+Each team must register before the event. Walk-in registrations will NOT be accepted.
+
+03
+
+Round 1 is individual; all team members attempt the online quiz separately. The team score is the average of all members.
+
+04
+
+Only top teams from Round 1 advance to the Rapid Fire round.
+
+05
+
+No internet access or mobile phones allowed during Round 1 quiz.
+
+06
+
+In case of a tie, a sudden death question decides the winner.
+
+07
+
+All topics are from standard CSE and AI & ML curriculum of JNTUH syllabus.
+
+08
+
+Judges' and quizmaster's decision is final and binding in all matters.
+
+REFERENCE MATERIAL
+i
+Prepare smarter for TechTitan 2027 — review the official reference material below.
+TechTitan — Reference Material
+
+Official preparation & rules reference guide
+
+Reference Link Coming Soon
+💡 Tip: Review the reference material carefully before the event. Original work is required.
+Team Registration
+
+Join TechTitan · ₹300
+
+₹300
+COLLEGE *
+Select college
+NNRG (Nalla Narasimha Reddy Group of Institutions)
+NMREC (Nalla Malla Reddy Engineering College)
+SNIST (Sreenidhi Institute of Science and Technology)
+Anurag University
+VBIT (Vignana Bharathi Institute of Technology)
+ACE Engineering College
+KPRIT (Kommuri Pratap Reddy Institute of Technology)
+Samskruti College of Engineering and Technology
+Geethanjali College of Engineering and Technology
+Other
+TEAM LEADER DETAILS
+FULL NAME *
+ROLL NUMBER *
+DEPARTMENT *
+Department
+CSE
+CSE (AI&ML)
+CSE (DS)
+ECE
+CIVIL
+IT
+Other
+YEAR *
+Year
+1st Year
+2nd Year
+3rd Year
+4th Year
+MOBILE *
+EMAIL
+Member 2 (Optional)
+NAME
+ROLL NO.
+MOBILE
+Member 3 (Optional)
+NAME
+ROLL NO.
+MOBILE
+PAYMENT METHOD
+UPI
+Cash
+⚠ PAY FIRST, THEN FILL THE FORM · Keep your Transaction ID ready
+Pay Manually (Copy UPI / Mobile) or Scan QR
+PAY ₹300 VIA UPI
+UPI ID · PAYEE: DEEPAK G
+7730001471@ibl
+MOBILE (ALTERNATE)
+7730001471
+Copy UPI ID
+Copy mobile number
+Tap Copy UPI ID (or Copy mobile).
+Open PhonePe / GPay / Paytm yourself (no browser auto-pay redirect).
+Choose To UPI ID or To mobile → paste → enter ₹300 manually.
+Leave message empty → Pay → upload screenshot or paste your Transaction ID below.
+SCAN QR TO PAY
+
+Scan with PhonePe / GPay / Paytm, then enter ₹300 manually.
+
+UPI PAYMENT SCREENSHOT
+Slow network · Auto-compressing
+Tap to Upload UPI Payment Screenshot
+Auto-compressed (~100 KB) for fast campus upload · WhatsApp screenshots supported
+💾 Auto-verifies on upload
+🔒 Hash-only check (no image stored)
+TRANSACTION ID *
+Registration Fee
+₹300
+● After submit: Auto-redirects to WhatsApp in 2s to message TechTitan Coordinator (or tap the green button).
+Verify UPI Screenshot Above First
+
+Tap once only. On weak college signal, wait up to 45 seconds — do not double-tap.
+By submitting, you agree to the event rules. All decisions by the organizing committee are final.
+
+PRIZES & REWARDS
+🥇
+1ST PLACE
+CHAMPION
+✓
+Appreciation Certificate
+✓
+Winner Recognition
+✓
+Cash Prize
+🥈
+2ND PLACE
+RUNNER-UP
+✓
+Appreciation Certificate
+✓
+Runner-Up Recognition
+🎓
+ALL PARTICIPANTS
+CERTIFIED
+✓
+Official Participation Certificate
+✓
+Tech Samprathi 2K27 Experience
+🎓 Every participant will receive a participation certificate
+NNRG AI&ML
+NEED HELP?
+FACULTY COORDINATORS
+Faculty coordinators will appear here once added in Supabase.
+STUDENT COORDINATORS
+Student coordinators will appear here once added in Supabase.
+Developed and maintained by ABHINAY (AI AND ML)
+© 2027 NNRG TECH SAMPRATHI 2K27. All rights reserved.
+⚡ TECH SAMPRATHI 2K27 · AI & ML

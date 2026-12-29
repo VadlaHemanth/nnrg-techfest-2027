@@ -36,10 +36,10 @@ const summary = []
 const started = Date.now()
 
 try {
-  // Process 4 at a time, hard cap 12 minutes
-  const batchSize = 4
+  // Process 6 at a time, hard cap 5 minutes
+  const batchSize = 6
   for (let i = 0; i < targets.length; i += batchSize) {
-    if (Date.now() - started > 12 * 60 * 1000) {
+    if (Date.now() - started > 5 * 60 * 1000) {
       console.log('TIME_CAP_REACHED at', i)
       break
     }
@@ -49,8 +49,8 @@ try {
         const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } })
         const page = await ctx.newPage()
         try {
-          const resp = await page.goto(t.url, { waitUntil: 'domcontentloaded', timeout: 25000 })
-          await page.waitForTimeout(1800)
+          const resp = await page.goto(t.url, { waitUntil: 'domcontentloaded', timeout: 18000 })
+          await page.waitForTimeout(1400)
           const text = await page.evaluate(() => (document.body?.innerText || '').trim())
           const title = await page.title()
           const status = resp?.status() ?? 0

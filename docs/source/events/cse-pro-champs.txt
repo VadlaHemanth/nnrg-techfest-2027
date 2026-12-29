@@ -1,0 +1,162 @@
+URL: https://nnrg-tech-fest-cse-prochamps-2027.vercel.app
+STATUS: 200
+TITLE: Pro Champs — TECH SAMPRATHI 2K27 | CSE Department, NNRG
+
+← Back to Events
+REGISTRATIONS OPEN
+visitor@nnrg:~$ ./launch prochamps --year=2027
+💻 C PROGRAMMING CHAMPIONSHIP
+PRO
+CHAMPS
+
+Debug sharp. Code clean. Conquer every test case.
+
+📅
+29–30 Jan 2027
+👥
+Solo
+📍
+NNRG CSE Block
+💰
+₹100
+↓ Register Now →
+↓ SCROLL TO EXPLORE ↓
+CSE EVENT
+Individual Registration
+
+Join Pro Champs · ₹100
+
+₹100
+C PROGRAMMING PROFICIENCY *
+Select an option
+Beginner (Basics & Loops)
+Intermediate (Pointers & Structures)
+Advanced (DSA & Competitive C)
+PREFERRED COMPILER / ENVIRONMENT
+Select an option
+GCC / MinGW
+Turbo C / Dev-C++
+VS Code + GCC
+Online Judge / Any
+COLLEGE *
+NNRG (Nalla Narasimha Reddy Group of Institutions)
+NMREC (Nalla Malla Reddy Engineering College)
+SNIST (Sreenidhi Institute of Science and Technology)
+ANURAG UNIVERSITY
+VBIT (Vignana Bharathi Institute of Technology)
+ACE ENGINEERING COLLEGE
+KPRIT (Kommuri Pratap Reddy Institute of Technology)
+SAMSKRUTI COLLEGE OF ENGINEERING AND TECHNOLOGY
+GEETHANJALI COLLEGE OF ENGINEERING
+Other (Enter Your College Name)
+PARTICIPANT DETAILS
+FULL NAME *
+ROLL NUMBER *
+DEPARTMENT *
+Department
+CSE
+CSE (AI & ML)
+CSE (Data Science)
+IT
+ECE
+EEE
+MECH
+CIVIL
+YEAR *
+Year
+1st Year
+2nd Year
+3rd Year
+4th Year
+MOBILE *
+EMAIL
+PAYMENT METHOD
+UPI
+Cash
+⚠ PAY FIRST, THEN FILL THE FORM · Keep your Transaction ID ready
+Pay Manually (Copy UPI / Mobile) or Scan QR
+PAY ₹100 VIA UPI
+UPI ID · PAYEE: LOADING...
+Loading...
+MOBILE (ALTERNATE)
+Loading...
+Copy UPI ID
+Copy mobile number
+Tap Copy UPI ID (or Copy mobile).
+Open PhonePe / GPay / Paytm yourself (no browser auto-pay redirect).
+Choose To UPI ID or To mobile → paste → enter ₹100 manually.
+Leave message empty → Pay → upload screenshot or paste your Transaction ID below.
+SCAN QR TO PAY
+Scan with PhonePe / GPay / Paytm, then enter ₹100 manually.
+Scan QR · Enter Amount Manually
+📸 STEP 1: VERIFY PAYMENT SCREENSHOT
+📶 4G · 5.55 Mbps
+
+Upload your PhonePe / GPay / Paytm payment success screenshot. Our AI scanner verifies the amount, payee, and auto-fills your 12-digit UTR below.
+
+📤
+Tap to Upload UPI Payment Screenshot
+Auto-compressed (~100 KB) for fast campus upload • WhatsApp screenshots supported
+💾 Form & screenshot auto-saved locally
+🔒 Hash-only check (no image stored)
+TRANSACTION ID *
+Registration Fee
+₹100
+🟢 After submit: Auto-redirects to WhatsApp in 2s to message the Coordinator (or tap the green button).
+Register Now →
+
+Tap once only. On weak college signal, wait up to 45 seconds — do not double-tap.
+By submitting, you agree to the event rules. All decisions by the organizing committee are final.
+
+EVENT PROCESS
+
+Debug sharp. Code clean. Conquer every test case.
+
+EVENT RULES
+01
+Participation is strictly individual (Solo).
+02
+Round 1: Objective MCQs on C programming (4 options per question).
+03
+Round 2: Debugging given C source programs within the allotted time.
+04
+Round 3: Developing a complete C program from scratch and passing all test cases.
+05
+Mobile phones, internet browsing, AI tools, or external storage devices are strictly prohibited.
+06
+Top 2 participants receive Appreciation Certificates; every participant gets a participation certificate.
+07
+Judges' and lab coordinators' decisions are final.
+CONTENT FOR THE EVENT
+i
+Check the official reference material and get ready for 2027!
+Official Reference Material
+
+Official Sample Questions | Guidelines & Reference
+
+👁 View
+💡 Tip: Review the reference material carefully before the event. Original work is required.
+PRIZES & REWARDS
+🥇 1ST PLACE
+CHAMPION
+Appreciation Certificate
+Winner Recognition
+Cash Prize
+🥈 2ND PLACE
+RUNNER-UP
+Appreciation Certificate
+Runner-Up Recognition
+🎓 ALL PARTICIPANTS
+CERTIFIED
+Official Participation Certificate
+Lab Challenge Experience
+
+🎓 Every participant will receive an official TECH SAMPRATHI 2K27 participation certificate.
+
+NNRG CSE
+NEED HELP?
+FACULTY COORDINATORS
+STUDENT COORDINATORS
+Developed and maintained by ABHINAY (AI AND ML)
+© 2027 NNRG TECH SAMPRATHI 2K27. All rights reserved.
+⚡ TECH SAMPRATHI 2K27 • CSE

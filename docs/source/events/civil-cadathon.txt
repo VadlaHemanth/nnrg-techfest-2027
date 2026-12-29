@@ -1,0 +1,165 @@
+URL: https://nnrg-tech-fest-civil-cadathon-2027.vercel.app
+STATUS: 200
+TITLE: Cadathon — TECH SAMPRATHI 2K27 | Civil Engineering, NNRG
+
+‹ Back
+civil@nnrg:~$ ./launch cadathon --year=2027
+TECH SAMPRATHI 2K27 • CIVIL ENGINEERING
+CIVIL
+CADATHON
+
+Promote engineering as a career and gain practical experience by integrating academic knowledge with realistic AutoCAD residential planning.
+
+📅
+TBA
+⏰
+10:00 AM
+👥
+Team
+💰
+₹--
+↓ Register Now →
+↓ SCROLL TO EXPLORE ↓
+CIVIL EVENT
+EVENT DETAILS
+📅
+DATE
+Loading...
+⏰
+TIME
+Loading...
+📍
+VENUE
+Loading...
+👥
+TEAM
+Loading...
+💰
+FEE
+Loading...
+EVENT PROCESS
+
+Real-world residential AutoCAD drafting challenge with strict metric dimensions and Vaastu compliance.
+
+DESIGN BRIEF
+400 sq. m Plot
+Competition Drawing Requirements
+
+Single-storey residential building with 3 bedrooms
+
+Plot Size: 400 sq. m (20m × 20m) in metric system.
+Front Direction: North facing a 7.5-meter road.
+Setbacks: 4-meter front and 2.5-meter back; Left, Right & Back are dead walls.
+Mandatory facilities: Parking facility and Garden required.
+VAASTU & SUBMISSION
+.DWG + .PDF
+Submission & Vaastu Criteria
+
+All dimensions strictly in metric units
+
+Tasks: Floor Plans, Elevations, and Sections (optional).
+Submit in both .dwg and .pdf formats before deadline with your Name & College inside the drawing.
+Main Door: Direction per Vaastu, no bathroom near main door, opens clockwise.
+Pooja Room: Direction in accordance with Vaastu principles.
+EVENT RULES
+01
+Prior AutoCAD experience is mandatory for all participants.
+02
+Plot specifications: 400 sq. m (20 × 20m), single-storey 3-bedroom residential building with parking & garden.
+03
+North-facing front with 7.5-meter road; 4-meter front setback, 2.5-meter back setback; left, right & back are dead walls.
+04
+Vaastu compliance required for Main Door (clockwise opening, no bathroom nearby) and Pooja Room.
+05
+Submit Floor Plans, Elevations, and optional Sections in both .dwg and .pdf formats (metric units) with Name & College included in the drawing.
+06
+Participants may be asked to share/present their screen randomly during evaluation.
+07
+Strict action will be taken for any malpractice or cheating. Judges’ decision is final.
+📌 Plot: 400 sq. m (20×20m) • North-facing 7.5m road • Submit both .dwg and .pdf in metric units with Name & College
+PRIZES & REWARDS
+🥇
+1ST PLACE
+WINNER
+Cash Prize
+Winner Certificate
+Trophy
+🥈
+2ND PLACE
+RUNNER-UP
+Cash Prize
+Runner-Up Certificate
+🥉
+3RD PLACE
+2ND RUNNER-UP
+Cash Prize
+Finalist / Merit Certificate
+
+🎓 Every participant will receive an official TECH SAMPRATHI 2K27 participation certificate.
+
+PAYMENT DETAILS
+⚠ PAY FIRST, THEN FILL THE FORM | Keep your Transaction ID ready
+PAY ₹-- VIA UPI
+UPI ID
+Loading...
+MOBILE (ALTERNATE)
+Loading...
+Copy UPI ID
+Copy mobile number
+1. Tap Copy UPI ID (or Copy mobile number).
+2. Open PhonePe / GPay / Paytm yourself.
+3. Choose To UPI ID or To mobile → paste → enter ₹--.
+4. Leave message empty → Pay → copy the Transaction ID into the form below.
+OPTIONAL: SCAN QR
+Or scan the QR in your UPI app, then enter ₹-- manually.
+Generating QR...
+REGISTER NOW
+AUTOCAD EXPERIENCE LEVEL *
+Select experience level
+Beginner (Basic 2D Drafting)
+Intermediate (Plans & Elevations)
+Advanced (Complete Architectural CAD)
+COLLEGE *
+NNRG (Nalla Narasimha Reddy Group of Institutions)
+NMREC (Nalla Malla Reddy Engineering College)
+SNIST (Sreenidhi Institute of Science and Technology)
+Anurag University
+VBIT (Vignana Bharathi Institute of Technology)
+ACE Engineering College
+KPRIT (Kommuri Pratap Reddy Institute of Technology)
+Samskruti College of Engineering and Technology
+Geethanjali College of Engineering and Technology
+Other
+Participant Details
+FULL NAME *
+ROLL NUMBER *
+DEPARTMENT *
+Department
+CIVIL
+CSE
+AI-ML
+DS
+ECE
+EEE
+MECH
+IT
+MBA
+PHARMACY
+OTHER
+YEAR *
+Year
+1st Year
+2nd Year
+3rd Year
+4th Year
+MOBILE *
+EMAIL
+UPI TRANSACTION ID / UTR NUMBER *
+Submit Registration
+NNRG CIVIL
+NEED HELP?
+FACULTY COORDINATORS
+STUDENT COORDINATORS
+Organizing by Department of Civil Engineering • NNRG
+Developed & Maintained by ABHINAY (AI & ML)
+⚡ TECH SAMPRATHI 2K27 • CIVIL

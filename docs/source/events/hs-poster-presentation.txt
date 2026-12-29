@@ -1,0 +1,188 @@
+URL: https://nnrg-tech-fest-hs-posterpresentatio.vercel.app
+STATUS: 200
+TITLE: Poster Presentation — TECH SAMPRATHI 2K27 | H&S Department, NNRG
+
+‹ Back
+hs@nnrg:~$ ./launch posterpresentation --year=2027
+TECH SAMPRATHI 2K27 • H&S DEPARTMENT
+POSTER
+PRESENTATION
+
+Showcase your Eco-Innovation ideas, research, and visual designs interactively with peers, faculty, and experts.
+
+📅
+February 25, 2027
+⏰
+12:00 PM
+👥
+Team of 1–3 Members
+💰
+₹200 / team
+↓ Register Now →
+↓ SCROLL TO EXPLORE ↓
+H&S EVENT
+EVENT DETAILS
+📅
+DATE
+February 25, 2027
+⏰
+TIME
+11:30 AM (Report) / 12:00 PM (Start)
+📍
+VENUE
+H&S Department, NNRG
+👥
+TEAM
+Team of 1–3 Members
+💰
+FEE
+₹200 / team
+TOPICS & POSTER SPECIFICATIONS
+
+Choose one of the 5 Eco-Innovation themes and prepare your landscape poster with all required sections.
+
+ECO-INNOVATION THEMES
+5 Topics
+🌱 Event Topics
+
+Choose one of the following eco-innovation themes
+
+🚗 Eco Transportation — Sustainable mobility solutions
+🏭 Green Industry Practices — Eco-friendly manufacturing
+🌾 Sustainable Land Management — Land conservation & agriculture
+🏢 Energy Efficient Buildings — Smart & sustainable structures
+🏗️ Green Architecture — Eco-conscious design
+SPECIFICATIONS
+32" × 23"
+📐 Poster Specifications
+
+Landscape (L × B) • Type I or Type II Layout
+
+Size: 32" × 23" (Landscape - L × B); maintain proper spacing between sections.
+Unique Poster ID will be allotted to each registered entry.
+Presenter Details (Top-Right Corner): Presenter Name, Institute Name, Department & Section, Roll Number.
+Abstract Submission: Submit a Summary/Abstract on A4 size paper including presenter details.
+REQUIRED CONTENT
+Must Include
+🧩 Poster Content
+📝 Title  •  🔑 Keywords  •  📖 Introduction
+🔬 Methodology  •  📊 Results
+✅ Conclusion  •  📋 Summary
+DESIGN GUIDELINES
+Best Practices
+🎨 Visual Best Practices
+Use clear fonts and readable text size; avoid overcrowding the poster.
+Use colors wisely to improve understanding.
+Visuals (charts, diagrams, images) should support the content.
+GUIDELINES & IMPORTANT NOTES
+01
+Team size: 1 to 3 members (Members 2 & 3 optional).
+02
+Choose one of the 5 Eco-Innovation themes: Eco Transportation, Green Industry Practices, Sustainable Land Management, Energy Efficient Buildings, or Green Architecture.
+03
+Poster Size must be 32" × 23" (Landscape - L × B), following Type I or Type II layout with proper spacing.
+04
+Place Presenter Details (Name, Institute, Department & Section, Roll Number) at the top-right corner.
+05
+Submit a Summary/Abstract of the poster on A4 size paper including presenter details.
+06
+Posters are a snapshot of your work — practice your explanation and be prepared to interact and answer questions.
+07
+Display Time: 12:00 PM – 3:00 PM on February 25, 2027 at H&S Department.
+📌 Poster Size: 32" × 23" (Landscape) • Theme: Eco-Innovation • Submit A4 Abstract with presenter details • Display: 12:00 PM – 3:00 PM
+PRIZES & REWARDS
+🥇
+1ST PLACE
+WINNER
+Cash Prize
+Winner Certificate
+Trophy
+🥈
+2ND PLACE
+RUNNER-UP
+Cash Prize
+Runner-Up Certificate
+🥉
+3RD PLACE
+2ND RUNNER-UP
+Cash Prize
+Merit Certificate
+
+🎓 Every participant will receive an official TECH SAMPRATHI 2K27 participation certificate.
+
+PAYMENT DETAILS
+⚠ PAY FIRST, THEN FILL THE FORM | Keep your Transaction ID ready
+PAY ₹200 VIA UPI
+UPI ID
+7569908726-3@axl
+MOBILE (ALTERNATE)
+8309030400
+Copy UPI ID
+Copy mobile number
+1. Tap Copy UPI ID (or Copy mobile number).
+2. Open PhonePe / GPay / Paytm yourself.
+3. Choose To UPI ID or To mobile → paste → enter ₹200.
+4. Leave message empty → Pay → copy the Transaction ID into the form below.
+OPTIONAL: SCAN QR
+Or scan the QR in your UPI app, then enter ₹200 manually.
+REGISTER NOW
+TEAM NAME *
+ECO-INNOVATION TOPIC *
+Select an Eco-Innovation topic
+Eco Transportation — Sustainable mobility solutions
+Green Industry Practices — Eco-friendly manufacturing
+Sustainable Land Management — Land conservation & agriculture
+Energy Efficient Buildings — Smart & sustainable structures
+Green Architecture — Eco-conscious design
+POSTER TITLE *
+COLLEGE *
+NNRG (Nalla Narasimha Reddy Group of Institutions)
+NMREC (Nalla Malla Reddy Engineering College)
+SNIST (Sreenidhi Institute of Science and Technology)
+Anurag University
+VBIT (Vignana Bharathi Institute of Technology)
+ACE Engineering College
+KPRIT (Kommuri Pratap Reddy Institute of Technology)
+Samskruti College of Engineering and Technology
+Geethanjali College of Engineering and Technology
+Other
+Team Leader Details
+FULL NAME *
+ROLL NUMBER *
+DEPARTMENT *
+Department
+CIVIL
+CSE
+AI-ML
+DS
+ECE
+EEE
+MECH
+IT
+MBA
+PHARMACY
+OTHER
+YEAR *
+Year
+1st Year
+2nd Year
+3rd Year
+4th Year
+MOBILE *
+EMAIL
++ Add Member 2 (Optional)
+UPI TRANSACTION ID / UTR NUMBER *
+Submit Registration (₹200)
+NNRG H&S
+NEED HELP?
+FACULTY COORDINATORS
+FACULTY COORDINATOR
+H&S Faculty Coordinator (Update in Supabase)
+9000000010
+STUDENT COORDINATORS
+STUDENT COORDINATOR
+H&S Student Coordinator (Update in Supabase)
+9000000011
+Organizing by Department of Humanities & Sciences (H&S) • NNRG
+Developed & Maintained by ABHINAY (AI & ML)
+⚡ TECH SAMPRATHI 2K27 • H&S

@@ -1,0 +1,120 @@
+URL: https://nnrg-tech-fest-cse-cluetron-2027.vercel.app
+STATUS: 200
+TITLE: Cluetron — TECH SAMPRATHI 2K27 | CSE Department, NNRG
+
+← Back to Events
+REGISTRATIONS OPEN
+visitor@nnrg:~$ ./launch cluetron --year=2027
+🔍 TECH SAMPRATHI 2K27 • THINK BEYOND THE CLUES
+CLUE
+TRON
+
+Think beyond the clues — unlock the secret!
+
+📅
+29–30 Jan 2027
+👥
+Team of 2
+📍
+NNRG College (CSE Block)
+💰
+₹100
+↓ Register Now →
+↓ SCROLL TO EXPLORE ↓
+CSE EVENT
+Team Registration
+
+Join Cluetron · ₹100 / team
+
+₹100
+PAYMENT METHOD
+UPI
+Cash
+⚠ PAY FIRST, THEN FILL THE FORM · Keep your Transaction ID ready
+Pay Manually (Copy UPI / Mobile) or Scan QR
+PAY ₹100 VIA UPI
+UPI ID · PAYEE: LOADING...
+Loading...
+MOBILE (ALTERNATE)
+Loading...
+Copy UPI ID
+Copy mobile number
+Tap Copy UPI ID (or Copy mobile).
+Open PhonePe / GPay / Paytm yourself (no browser auto-pay redirect).
+Choose To UPI ID or To mobile → paste → enter ₹100 manually.
+Leave message empty → Pay → upload screenshot or paste your Transaction ID below.
+SCAN QR TO PAY
+Scan with PhonePe / GPay / Paytm, then enter ₹100 manually.
+Scan QR · Enter Amount Manually
+📸 STEP 1: VERIFY PAYMENT SCREENSHOT
+📶 4G · 7.45 Mbps
+
+Upload your PhonePe / GPay / Paytm payment success screenshot. Our AI scanner verifies the amount, payee, and auto-fills your 12-digit UTR below.
+
+📤
+Tap to Upload UPI Payment Screenshot
+Auto-compressed (~100 KB) for fast campus upload • WhatsApp screenshots supported
+💾 Form & screenshot auto-saved locally
+🔒 Hash-only check (no image stored)
+TRANSACTION ID *
+Registration Fee
+₹100
+🟢 After submit: Auto-redirects to WhatsApp in 2s to message the Coordinator (or tap the green button).
+Register Now →
+
+Tap once only. On weak college signal, wait up to 45 seconds — do not double-tap.
+By submitting, you agree to the event rules. All decisions by the organizing committee are final.
+
+EVENT PROCESS
+
+Think beyond the clues — unlock the secret across 3 mystery stages!
+
+EVENT RULES
+01
+Each team (2 members) must register before the event begins. Entry fee is ₹100 per team.
+02
+Round 1 (QR Code Riddle Rush): Scan the QR code to reveal the riddle, predict the word, and earn points — top scorers qualify for Round 2.
+03
+Round 2 (Four Colour Mystery): Pick one mystery colour — Red (Logical Reasoning), Blue (Technical Knowledge), Green (Memory), or Yellow (Pattern Recognition).
+04
+Round 3 (Tech Rebus — Decode the Pictures): Teams of 2 decode 2–3 picture clues per question to form technical/electrical terms (1 mark per correct answer).
+05
+Mobile phones are allowed ONLY for scanning QR codes and permitted activities in Round 1, and are strictly prohibited in Round 3.
+06
+No sharing of answers or hints with other participants. All challenges must be completed within the given time.
+07
+The decision of the event coordinators will be final.
+🎨 Four Colour Mystery (Round 2):  🔴 Red (Logical Reasoning)  •  🔵 Blue (Technical Knowledge)  •  🟢 Green (Memory)  •  🟡 Yellow (Pattern Recognition)
+CONTENT FOR THE EVENT
+i
+Check the official reference material and get ready for 2027!
+Official Reference Material
+
+Official Sample Questions | Guidelines & Reference
+
+👁 View
+💡 Tip: Review the reference material carefully before the event. Original work is required.
+PRIZES & REWARDS
+🥇 1ST PLACE
+CLUETRON CHAMPIONS
+Cash Prize
+Winner Certificate
+Mystery Solver Crown
+🥈 2ND PLACE
+RUNNERS-UP
+Cash Prize
+Runner-Up Certificate
+🎓 ALL TEAMS
+CERTIFIED
+Official Participation Certificate
+3-Stage Clue Adventure
+
+🎓 Every participant will receive an official TECH SAMPRATHI 2K27 participation certificate.
+
+NNRG CSE
+NEED HELP?
+FACULTY COORDINATORS
+STUDENT COORDINATORS
+Developed and maintained by ABHINAY (AI AND ML)
+© 2027 NNRG TECH SAMPRATHI 2K27. All rights reserved.
+⚡ TECH SAMPRATHI 2K27 • CSE

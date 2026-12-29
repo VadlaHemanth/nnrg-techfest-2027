@@ -1,0 +1,198 @@
+URL: https://nnrg-tech-fest-ai-ml-speaksphere-20.vercel.app/
+STATUS: 200
+TITLE: SPEAKSPHERE — NNRG Tech Fest 2027
+
+← Back to Events
+REGISTRATIONS OPEN
+visitor@nnrg:~$ ./launch speaksphere --year=2027
+TECH SAMPRATHI 2K27 · PUBLIC SPEAKING COMPETITION
+SPEAK
+SPHERE
+
+Own the stage. Speak with confidence.
+
+📅
+Feb 26, 2027
+⏰
+9:30 AM
+👥
+Individual
+📍
+Seminar Hall
+💰
+₹100/person
+Register Now
+↓ SCROLL TO EXPLORE ↓
+AI & ML EVENT
+EVENT PROCESS
+
+A public speaking event for clarity, courage, and presence
+
+ROUND 1 · SPEECH
+Prepared Speech
+Deliver your chosen topic
+Tap to flip
+ROUND 1 DETAILS
+Prepared Speech
+▸
+Individual participation
+▸
+Speak clearly within time
+▸
+Content, delivery, and confidence matter
+▸
+Judges shortlist finalists
+Tap to flip back
+ROUND 2 · FINAL
+Final Interaction
+Q&A and judge interaction
+Tap to flip
+ROUND 2 DETAILS
+Final Interaction
+▸
+Answer follow-up questions
+▸
+Show clarity of thought
+▸
+Final winners announced after judging
+Tap to flip back
+EVENT RULES
+01
+
+Participation is individual only.
+
+02
+
+Speech topic must be appropriate and original.
+
+03
+
+Participants must stay within the given time limit.
+
+04
+
+Use of offensive or copied content is not allowed.
+
+05
+
+Judging is based on clarity, confidence, content, and delivery.
+
+06
+
+Judges' decision is final.
+
+REFERENCE MATERIAL
+i
+Prepare smarter for SpeakSphere 2027 — review the official reference material below.
+SpeakSphere — Reference Material
+
+Official preparation & rules reference guide
+
+Reference Link Coming Soon
+💡 Tip: Review the reference material carefully before the event. Original work is required.
+Individual Registration
+
+Join SpeakSphere · ₹100
+
+₹100
+COLLEGE *
+Select college
+NNRG (Nalla Narasimha Reddy Group of Institutions)
+NMREC (Nalla Malla Reddy Engineering College)
+SNIST (Sreenidhi Institute of Science and Technology)
+Anurag University
+VBIT (Vignana Bharathi Institute of Technology)
+ACE Engineering College
+KPRIT (Kommuri Pratap Reddy Institute of Technology)
+Samskruti College of Engineering and Technology
+Geethanjali College of Engineering and Technology
+Other
+PARTICIPANT DETAILS
+FULL NAME *
+ROLL NUMBER *
+DEPARTMENT *
+Department
+CSE
+CSE (AI&ML)
+CSE (DS)
+ECE
+CIVIL
+IT
+Other
+YEAR *
+Year
+1st Year
+2nd Year
+3rd Year
+4th Year
+MOBILE *
+EMAIL
+PAYMENT METHOD
+UPI
+Cash
+⚠ PAY FIRST, THEN FILL THE FORM · Keep your Transaction ID ready
+Pay Manually (Copy UPI / Mobile) or Scan QR
+PAY ₹100 VIA UPI
+UPI ID · PAYEE: DEEPAK G
+7730001471@ibl
+MOBILE (ALTERNATE)
+7730001471
+Copy UPI ID
+Copy mobile number
+Tap Copy UPI ID (or Copy mobile).
+Open PhonePe / GPay / Paytm yourself (no browser auto-pay redirect).
+Choose To UPI ID or To mobile → paste → enter ₹100 manually.
+Leave message empty → Pay → upload screenshot or paste your Transaction ID below.
+SCAN QR TO PAY
+
+Scan with PhonePe / GPay / Paytm, then enter ₹100 manually.
+
+UPI PAYMENT SCREENSHOT
+Slow network · Auto-compressing
+Tap to Upload UPI Payment Screenshot
+Auto-compressed (~100 KB) for fast campus upload · WhatsApp screenshots supported
+💾 Auto-verifies on upload
+🔒 Hash-only check (no image stored)
+TRANSACTION ID *
+Registration Fee
+₹100
+● After submit: Auto-redirects to WhatsApp in 2s to message SpeakSphere Coordinator (or tap the green button).
+Verify UPI Screenshot Above First
+
+Tap once only. On weak college signal, wait up to 45 seconds — do not double-tap.
+By submitting, you agree to the event rules. All decisions by the organizing committee are final.
+
+PRIZES & REWARDS
+🥇
+1ST PLACE
+WINNER
+✓
+Appreciation Certificate
+✓
+Winner Recognition
+✓
+Cash Prize
+🥈
+2ND PLACE
+RUNNER-UP
+✓
+Appreciation Certificate
+✓
+Runner-Up Recognition
+🎓
+ALL PARTICIPANTS
+CERTIFIED
+✓
+Official Participation Certificate
+✓
+Tech Samprathi 2K27 Experience
+🎓 Every participant will receive a participation certificate
+NNRG AI&ML
+NEED HELP?
+FACULTY COORDINATORS
+Faculty coordinators will appear here once added in Supabase.
+STUDENT COORDINATORS
+Student coordinators will appear here once added in Supabase.
+Developed and maintained by ABHINAY (AI AND ML)
+© 2027 NNRG TECH SAMPRATHI 2K27. All rights reserved.
+⚡ TECH SAMPRATHI 2K27 · AI & ML

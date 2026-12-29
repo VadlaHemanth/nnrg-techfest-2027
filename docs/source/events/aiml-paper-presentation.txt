@@ -1,0 +1,223 @@
+URL: https://nnrg-tech-fest-ai-ml-paperpresentat.vercel.app/
+STATUS: 200
+TITLE: PAPER PRESENTATION — NNRG Tech Fest 2027
+
+← Back to Events
+REGISTRATIONS OPEN
+visitor@nnrg:~$ ./launch paperpresentation --year=2027
+TECH SAMPRATHI 2K27 · RESEARCH PRESENTATION
+PAPER
+PRESENTATION
+
+Present your research and innovative ideas.
+
+📅
+Feb 26, 2027
+⏰
+10:00 AM
+👥
+1-2 Members
+📍
+T08
+💰
+₹400/team
+Register Now
+↓ SCROLL TO EXPLORE ↓
+AI & ML EVENT
+EVENT PROCESS
+
+Three stages of paper presentation competition
+
+STAGE 1 · BY 14 FEB
+Paper Submission
+Submit full paper via email
+Tap to flip
+STAGE 1 DETAILS
+Paper Submission
+▸
+IEEE format required
+▸
+Max 15 pages + abstract
+▸
+Email: aimltechsamprathi2k26@gmail.com
+▸
+Include cover page with details
+Tap to flip back
+STAGE 2 · REVIEW
+Review Process
+Panel review and shortlisting
+Tap to flip
+STAGE 2 DETAILS
+Review Process
+▸
+Judges review submissions
+▸
+Selected papers notified via email
+▸
+Shortlisted participants prepare for presentation
+Tap to flip back
+STAGE 3 · 10 AM
+Final Presentation
+8 min presentation + 2 min Q&A
+Tap to flip
+STAGE 3 DETAILS
+Final Presentation
+▸
+Bring hard copy of paper
+▸
+PPT in .pptx format only
+▸
+Strict time limit enforcement
+Tap to flip back
+EVENT RULES
+01
+
+Maximum 2 participants per paper. Teams from different colleges are allowed.
+
+02
+
+IEEE document format is mandatory.
+
+03
+
+Paper must be maximum 15 pages with a 250 word abstract.
+
+04
+
+Submit soft copy and abstract via email. Bring hard copy on event day.
+
+05
+
+8 minutes for presentation plus 2 minutes for Q&A.
+
+06
+
+PPT must be in .pptx format only.
+
+07
+
+Exceeding time limit may result in mark deduction.
+
+08
+
+Judges' decision is final in all matters.
+
+REFERENCE MATERIAL
+i
+Prepare smarter for Paper Presentation 2027 — review the official reference material below.
+Paper Presentation — Reference Material
+
+Official preparation & rules reference guide
+
+Reference Link Coming Soon
+💡 Tip: Review the reference material carefully before the event. Original work is required.
+Team Registration
+
+Join Paper Presentation · ₹400
+
+₹400
+COLLEGE *
+Select college
+NNRG (Nalla Narasimha Reddy Group of Institutions)
+NMREC (Nalla Malla Reddy Engineering College)
+SNIST (Sreenidhi Institute of Science and Technology)
+Anurag University
+VBIT (Vignana Bharathi Institute of Technology)
+ACE Engineering College
+KPRIT (Kommuri Pratap Reddy Institute of Technology)
+Samskruti College of Engineering and Technology
+Geethanjali College of Engineering and Technology
+Other
+TEAM LEADER DETAILS
+FULL NAME *
+ROLL NUMBER *
+DEPARTMENT *
+Department
+CSE
+CSE (AI&ML)
+CSE (DS)
+ECE
+CIVIL
+IT
+Other
+YEAR *
+Year
+1st Year
+2nd Year
+3rd Year
+4th Year
+MOBILE *
+EMAIL
+Member 2 (Optional)
+NAME
+ROLL NO.
+MOBILE
+PAYMENT METHOD
+UPI
+Cash
+⚠ PAY FIRST, THEN FILL THE FORM · Keep your Transaction ID ready
+Pay Manually (Copy UPI / Mobile) or Scan QR
+PAY ₹400 VIA UPI
+UPI ID · PAYEE: DEEPAK G
+7730001471@ibl
+MOBILE (ALTERNATE)
+7730001471
+Copy UPI ID
+Copy mobile number
+Tap Copy UPI ID (or Copy mobile).
+Open PhonePe / GPay / Paytm yourself (no browser auto-pay redirect).
+Choose To UPI ID or To mobile → paste → enter ₹400 manually.
+Leave message empty → Pay → upload screenshot or paste your Transaction ID below.
+SCAN QR TO PAY
+
+Scan with PhonePe / GPay / Paytm, then enter ₹400 manually.
+
+UPI PAYMENT SCREENSHOT
+Slow network · Auto-compressing
+Tap to Upload UPI Payment Screenshot
+Auto-compressed (~100 KB) for fast campus upload · WhatsApp screenshots supported
+💾 Auto-verifies on upload
+🔒 Hash-only check (no image stored)
+TRANSACTION ID *
+Registration Fee
+₹400
+● After submit: Auto-redirects to WhatsApp in 2s to message Paper Presentation Coordinator (or tap the green button).
+Verify UPI Screenshot Above First
+
+Tap once only. On weak college signal, wait up to 45 seconds — do not double-tap.
+By submitting, you agree to the event rules. All decisions by the organizing committee are final.
+
+PRIZES & REWARDS
+🥇
+1ST PLACE
+WINNER
+✓
+Appreciation Certificate
+✓
+Winner Recognition
+✓
+Cash Prize
+🥈
+2ND PLACE
+RUNNER-UP
+✓
+Appreciation Certificate
+✓
+Runner-Up Recognition
+🎓
+ALL PARTICIPANTS
+CERTIFIED
+✓
+Official Participation Certificate
+✓
+Tech Samprathi 2K27 Experience
+🎓 Every participant will receive a participation certificate
+NNRG AI&ML
+NEED HELP?
+FACULTY COORDINATORS
+Faculty coordinators will appear here once added in Supabase.
+STUDENT COORDINATORS
+Student coordinators will appear here once added in Supabase.
+Developed and maintained by ABHINAY (AI AND ML)
+© 2027 NNRG TECH SAMPRATHI 2K27. All rights reserved.
+⚡ TECH SAMPRATHI 2K27 · AI & ML

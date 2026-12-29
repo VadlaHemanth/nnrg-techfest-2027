@@ -1,0 +1,178 @@
+URL: https://nnrg-tech-fest-cse-paperpresentatio.vercel.app
+STATUS: 200
+TITLE: Paper Presentation — TECH SAMPRATHI 2K27 | CSE Department, NNRG
+
+← Back to Events
+REGISTRATIONS OPEN
+visitor@nnrg:~$ ./launch paperpresentation --year=2027
+📄 CSE RESEARCH SYMPOSIUM
+PAPER
+PRESENTATION
+
+Research deeply. Present boldly. Defend your innovation.
+
+📅
+29–30 Jan 2027
+👥
+Team of 1–2
+📍
+NNRG CSE Block
+💰
+₹400
+↓ Register Now →
+↓ SCROLL TO EXPLORE ↓
+CSE EVENT
+Team Registration
+
+Join Paper Presentation · ₹400 / team
+
+₹400
+TEAM / SQUAD NAME *
+PAPER TITLE *
+RESEARCH TRACK / DOMAIN *
+Select an option
+Artificial Intelligence & Machine Learning
+Cybersecurity & Cryptography
+Cloud Computing & DevOps
+Data Science & Big Data Analytics
+IoT & Embedded Systems
+Blockchain & Web3
+Web & Mobile Engineering
+Other Emerging CSE Domain
+AUTHOR SUBMISSION EMAIL (FOR IEEE .DOCX / .PPTX) *
+COLLEGE *
+NNRG (Nalla Narasimha Reddy Group of Institutions)
+NMREC (Nalla Malla Reddy Engineering College)
+SNIST (Sreenidhi Institute of Science and Technology)
+ANURAG UNIVERSITY
+VBIT (Vignana Bharathi Institute of Technology)
+ACE ENGINEERING COLLEGE
+KPRIT (Kommuri Pratap Reddy Institute of Technology)
+SAMSKRUTI COLLEGE OF ENGINEERING AND TECHNOLOGY
+GEETHANJALI COLLEGE OF ENGINEERING
+Other (Enter Your College Name)
+TEAM LEADER DETAILS
+FULL NAME *
+ROLL NUMBER *
+DEPARTMENT *
+Department
+CSE
+CSE (AI & ML)
+CSE (Data Science)
+IT
+ECE
+EEE
+MECH
+CIVIL
+YEAR *
+Year
+1st Year
+2nd Year
+3rd Year
+4th Year
+MOBILE *
+EMAIL
+MEMBER 2 (OPTIONAL)
+CSE
+CSE (AI & ML)
+CSE (Data Science)
+IT
+ECE
+EEE
+MECH
+CIVIL
+1st Year
+2nd Year
+3rd Year
+4th Year
+PAYMENT METHOD
+UPI
+Cash
+⚠ PAY FIRST, THEN FILL THE FORM · Keep your Transaction ID ready
+Pay Manually (Copy UPI / Mobile) or Scan QR
+PAY ₹400 VIA UPI
+UPI ID · PAYEE: LOADING...
+Loading...
+MOBILE (ALTERNATE)
+Loading...
+Copy UPI ID
+Copy mobile number
+Tap Copy UPI ID (or Copy mobile).
+Open PhonePe / GPay / Paytm yourself (no browser auto-pay redirect).
+Choose To UPI ID or To mobile → paste → enter ₹400 manually.
+Leave message empty → Pay → upload screenshot or paste your Transaction ID below.
+SCAN QR TO PAY
+Scan with PhonePe / GPay / Paytm, then enter ₹400 manually.
+Scan QR · Enter Amount Manually
+📸 STEP 1: VERIFY PAYMENT SCREENSHOT
+📶 4G · 5.3 Mbps
+
+Upload your PhonePe / GPay / Paytm payment success screenshot. Our AI scanner verifies the amount, payee, and auto-fills your 12-digit UTR below.
+
+📤
+Tap to Upload UPI Payment Screenshot
+Auto-compressed (~100 KB) for fast campus upload • WhatsApp screenshots supported
+💾 Form & screenshot auto-saved locally
+🔒 Hash-only check (no image stored)
+TRANSACTION ID *
+Registration Fee
+₹400
+🟢 After submit: Auto-redirects to WhatsApp in 2s to message the Coordinator (or tap the green button).
+Register Now →
+
+Tap once only. On weak college signal, wait up to 45 seconds — do not double-tap.
+By submitting, you agree to the event rules. All decisions by the organizing committee are final.
+
+EVENT PROCESS
+
+Research deeply. Present boldly. Defend your innovation.
+
+EVENT RULES
+01
+Team size: 1–2 members (Member 2 optional). Cross-college teams are welcome.
+02
+Paper must follow IEEE format (.docx, max 15 pages, abstract ≤ 250 words).
+03
+PPTX slides: minimum font size 18pt, titles ~40pt, bullets ≥ 28pt, max 8–9 lines per slide.
+04
+Email your Paper & PPTX to nnrgcsepaperpresentation@gmail.com.
+05
+Important Dates: Full Paper by 18 Jan 2027 • Registration Payment by 22 Jan 2027 • PPT by 29 Jan 2027.
+06
+Presentation duration: 8 minutes presentation + 2 minutes Q&A. Printed hard copy is mandatory on event day.
+07
+1st, 2nd & 3rd place winners awarded; participation certificates for all participants. Judges' decision is final.
+📧 Submit IEEE .docx & .pptx to nnrgcsepaperpresentation@gmail.com  |  Full Paper: 18 Jan 2027 • Payment: 22 Jan 2027 • PPT: 29 Jan 2027
+CONTENT FOR THE EVENT
+i
+Check the official reference material and get ready for 2027!
+Official Reference Material
+
+Official Sample Questions | Guidelines & Reference
+
+👁 View
+💡 Tip: Review the reference material carefully before the event. Original work is required.
+PRIZES & REWARDS
+🥇 1ST PLACE
+WINNER
+Cash Prize
+Winner Certificate
+Trophy
+🥈 2ND PLACE
+RUNNER-UP
+Cash Prize
+Runner-Up Certificate
+🥉 3RD PLACE
+2ND RUNNER-UP
+Cash Prize
+Merit Certificate
+
+🎓 Every participant will receive an official TECH SAMPRATHI 2K27 participation certificate.
+
+NNRG CSE
+NEED HELP?
+FACULTY COORDINATORS
+STUDENT COORDINATORS
+Developed and maintained by ABHINAY (AI AND ML)
+© 2027 NNRG TECH SAMPRATHI 2K27. All rights reserved.
+⚡ TECH SAMPRATHI 2K27 • CSE

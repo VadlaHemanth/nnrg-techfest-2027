@@ -1,0 +1,219 @@
+[
+  {
+    "id": "aiml-speak-sphere",
+    "status": 200,
+    "title": "SPEAKSPHERE — NNRG Tech Fest 2027",
+    "url": "https://nnrg-tech-fest-ai-ml-speaksphere-20.vercel.app/",
+    "chars": 3959
+  },
+  {
+    "id": "aiml-paper-presentation",
+    "status": 200,
+    "title": "PAPER PRESENTATION — NNRG Tech Fest 2027",
+    "url": "https://nnrg-tech-fest-ai-ml-paperpresentat.vercel.app/",
+    "chars": 4407
+  },
+  {
+    "id": "aiml-codemania",
+    "status": 200,
+    "title": "CODEMANIA — NNRG Tech Fest 2027",
+    "url": "https://nnrg-tech-fest-ai-ml-codemania-2027-ochre.vercel.app/",
+    "chars": 3750
+  },
+  {
+    "id": "aiml-tech-titans",
+    "status": 200,
+    "title": "TECHTITAN — NNRG Tech Fest 2027",
+    "url": "https://nnrg-tech-fest-ai-ml-techtians-2027.vercel.app/",
+    "chars": 4395
+  },
+  {
+    "id": "aiml-idea2app",
+    "status": 200,
+    "title": "IDEA2APP — NNRG Tech Fest 2027",
+    "url": "https://nnrg-tech-fest-ai-ml-idea2app-2027.vercel.app/",
+    "chars": 4439
+  },
+  {
+    "id": "aiml-battle-grounds-nnrg",
+    "status": 200,
+    "title": "NNRG Battle Grounds 2027 — BGMI & Free Fire Esports Arena",
+    "url": "https://nnrg-tech-fest-ai-ml-battlegrounds.vercel.app/",
+    "chars": 5090
+  },
+  {
+    "id": "ds-c-hunt",
+    "status": 200,
+    "title": "C Hunt — NNRG Tech Fest 2027",
+    "url": "https://nnrg-tech-fest-ds-chunt-2027.vercel.app/",
+    "chars": 3370
+  },
+  {
+    "id": "ds-tech-memes",
+    "status": 200,
+    "title": "Tech Memes — NNRG Tech Fest 2027",
+    "url": "https://nnrg-tech-fest-ds-techmemes-2027.vercel.app/",
+    "chars": 3284
+  },
+  {
+    "id": "ds-imposter-exe",
+    "status": 200,
+    "title": "Suspect X — NNRG Tech Fest 2027",
+    "url": "https://nnrg-tech-fest-ds-imposterexe-2027.vercel.app/",
+    "chars": 6118
+  },
+  {
+    "id": "ds-code-diffuse",
+    "status": 200,
+    "title": "Code Diffuse — NNRG Tech Fest 2027",
+    "url": "https://nnrg-tech-fest-ds-codediffuse-2027.vercel.app/",
+    "chars": 3266
+  },
+  {
+    "id": "ds-tech-tic-tac-toe",
+    "status": 200,
+    "title": "Tech Tic Tac Toe — NNRG Tech Fest 2027",
+    "url": "https://nnrg-tech-fest-ds-techtictactoe-202.vercel.app/",
+    "chars": 3669
+  },
+  {
+    "id": "ds-paper-presentation",
+    "status": 200,
+    "title": "Paper Presentation — NNRG Tech Fest 2027",
+    "url": "https://nnrg-tech-fest-ds-paperpresentation.vercel.app/",
+    "chars": 4799
+  },
+  {
+    "id": "cse-paper-presentation",
+    "status": 200,
+    "title": "Paper Presentation — TECH SAMPRATHI 2K27 | CSE Department, NNRG",
+    "url": "https://nnrg-tech-fest-cse-paperpresentatio.vercel.app",
+    "chars": 4401
+  },
+  {
+    "id": "cse-esports",
+    "status": 200,
+    "title": "Esports — TECH SAMPRATHI 2K27 | CSE Department, NNRG",
+    "url": "https://nnrg-tech-fest-cse-esports-2027.vercel.app",
+    "chars": 4098
+  },
+  {
+    "id": "cse-mind-freak",
+    "status": 200,
+    "title": "Mind Freak — TECH SAMPRATHI 2K27 | CSE Department, NNRG",
+    "url": "https://nnrg-tech-fest-cse-mindfreak-2027.vercel.app",
+    "chars": 4157
+  },
+  {
+    "id": "cse-pro-champs",
+    "status": 200,
+    "title": "Pro Champs — TECH SAMPRATHI 2K27 | CSE Department, NNRG",
+    "url": "https://nnrg-tech-fest-cse-prochamps-2027.vercel.app",
+    "chars": 3962
+  },
+  {
+    "id": "cse-technova",
+    "status": 200,
+    "title": "TechNova — TECH SAMPRATHI 2K27 | CSE Department, NNRG",
+    "url": "https://nnrg-tech-fest-cse-technova-2027.vercel.app",
+    "chars": 3967
+  },
+  {
+    "id": "cse-app-expo",
+    "status": 200,
+    "title": "App Expo — TECH SAMPRATHI 2K27 | CSE Department, NNRG",
+    "url": "https://nnrg-tech-fest-cse-appexpo-2027.vercel.app",
+    "chars": 4069
+  },
+  {
+    "id": "ece-project-expo",
+    "status": 200,
+    "title": "Project Expo — TECH SAMPRATHI-2027 (NNRG ECE)",
+    "url": "https://nnrg-tech-fest-ece-projectexpo-2027.vercel.app/",
+    "chars": 3770
+  },
+  {
+    "id": "ece-tech-code-strome",
+    "status": 200,
+    "title": "Tech CodeStorm — TECH SAMPRATHI-2027 (NNRG ECE)",
+    "url": "https://nnrg-tech-fest-ece-techcodestrome-2.vercel.app",
+    "chars": 3211
+  },
+  {
+    "id": "ece-knowledge-ninjas",
+    "status": 200,
+    "title": "Knowledge Ninjas — TECH SAMPRATHI-2027 (NNRG ECE)",
+    "url": "https://nnrg-tech-fest-ece-knowledgeninjas.vercel.app",
+    "chars": 3498
+  },
+  {
+    "id": "ece-paper-presentation",
+    "status": 200,
+    "title": "Paper Presentation — TECH SAMPRATHI-2027 (NNRG ECE)",
+    "url": "https://nnrg-tech-fest-ece-paperpresentatio.vercel.app/",
+    "chars": 3312
+  },
+  {
+    "id": "cse-tech-trio",
+    "status": 200,
+    "title": "Tech Trio — TECH SAMPRATHI 2K27 | CSE Department, NNRG",
+    "url": "https://nnrg-tech-fest-cse-techtrio-2027.vercel.app",
+    "chars": 3906
+  },
+  {
+    "id": "cse-cluetron",
+    "status": 200,
+    "title": "Cluetron — TECH SAMPRATHI 2K27 | CSE Department, NNRG",
+    "url": "https://nnrg-tech-fest-cse-cluetron-2027.vercel.app",
+    "chars": 3602
+  },
+  {
+    "id": "ece-tech-tambola",
+    "status": 200,
+    "title": "Tech Tambola — TECH SAMPRATHI-2027 (NNRG ECE)",
+    "url": "https://nnrg-tech-fest-ece-techtambola-2027.vercel.app/",
+    "chars": 5386
+  },
+  {
+    "id": "ece-treasure-hunt",
+    "status": 200,
+    "title": "Technical Treasure Hunt — TECH SAMPRATHI-2027 (NNRG ECE)",
+    "url": "https://nnrg-tech-fest-ece-treasurehunt-202.vercel.app/",
+    "chars": 3761
+  },
+  {
+    "id": "civil-bridge-o-mania",
+    "status": 200,
+    "title": "Bridge-O-Mania (Model Exhibition) — TECH SAMPRATHI 2K27 | Civil Engineering, NNRG",
+    "url": "https://nnrg-tech-fest-civil-bridgeomania-2.vercel.app",
+    "chars": 3806
+  },
+  {
+    "id": "civil-cadathon",
+    "status": 200,
+    "title": "Cadathon — TECH SAMPRATHI 2K27 | Civil Engineering, NNRG",
+    "url": "https://nnrg-tech-fest-civil-cadathon-2027.vercel.app",
+    "chars": 3943
+  },
+  {
+    "id": "civil-paper-presentation",
+    "status": 200,
+    "title": "Paper Presentation — TECH SAMPRATHI 2K27 | Civil Engineering, NNRG",
+    "url": "https://nnrg-tech-fest-civil-paperpresentat.vercel.app",
+    "chars": 4745
+  },
+  {
+    "id": "hs-poster-presentation",
+    "status": 200,
+    "title": "Poster Presentation — TECH SAMPRATHI 2K27 | H&S Department, NNRG",
+    "url": "https://nnrg-tech-fest-hs-posterpresentatio.vercel.app",
+    "chars": 4892
+  },
+  {
+    "id": "hs-devinette",
+    "status": 200,
+    "title": "Devinette (Quiz Event) — TECH SAMPRATHI 2K27 | H&S Department, NNRG",
+    "url": "https://nnrg-tech-fest-hs-devinette-2027.vercel.app",
+    "chars": 3661
+  }
+]
