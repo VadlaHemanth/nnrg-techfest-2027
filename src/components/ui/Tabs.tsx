@@ -1,7 +1,7 @@
 import { lazy, Suspense, useLayoutEffect, useRef, type ReactNode } from 'react'
 import type { GlassSurface } from '@/components/liquid-glass/glass-surface'
 import type { GlassTabOption } from '@/components/liquid-glass/glass-tabs'
-import { useGlassActive } from '@/lib/glassReady'
+import { useGlassActive, useHydrated } from '@/lib/glassReady'
 import { cn } from '@/lib/utils'
 
 const LazyGlassTabs = lazy(() =>
@@ -39,6 +39,7 @@ export function Tabs<T extends string>({
   className = '',
 }: TabsProps<T>) {
   const wrapRef = useRef<HTMLDivElement>(null)
+  const hydrated = useHydrated()
   const glassActive = useGlassActive({ deferUntilVisible, targetRef: wrapRef })
 
   // Center the selected option within its own scrollport without moving the document.
@@ -87,19 +88,25 @@ export function Tabs<T extends string>({
           <button
             key={opt.value}
             type="button"
+            disabled={!hydrated}
             role="radio"
             aria-checked={active}
             tabIndex={active ? 0 : -1}
-            onKeyDown={e => {
+            onKeyDown={(e) => {
               const at = options.indexOf(opt)
               const position: Record<string, number> = {
-                ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: options.length - 1,
+                ArrowLeft: at - 1,
+                ArrowRight: at + 1,
+                Home: 0,
+                End: options.length - 1,
               }
               if (!Object.hasOwn(position, e.key)) return
               e.preventDefault()
               const next = (position[e.key] + options.length) % options.length
               onValueChange(options[next].value)
-              wrapRef.current?.querySelectorAll<HTMLElement>('[role=radio]')[next]?.focus({ preventScroll: true })
+              wrapRef.current
+                ?.querySelectorAll<HTMLElement>('[role=radio]')
+                [next]?.focus({ preventScroll: true })
             }}
             aria-label={opt['aria-label']}
             onClick={() => onValueChange(opt.value)}

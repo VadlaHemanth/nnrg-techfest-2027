@@ -2,7 +2,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-const DIST_DIR = path.resolve('dist')
+const DIST_DIR = path.resolve(process.env.NNRG_DIST || 'dist')
 const SSR_ENTRY = path.resolve('dist-ssr/entry-server.js')
 
 const templateRaw = await fs.readFile(path.join(DIST_DIR, 'index.html'), 'utf8')

@@ -23,7 +23,13 @@ export function mountDeal(root: HTMLElement) {
     const mobile = cols === 1
     const vh = window.innerHeight
     const headerH = header.offsetHeight
-    const start = root.getBoundingClientRect().top - section.getBoundingClientRect().top + headerH
+    const controls = root.getBoundingClientRect().top - section.getBoundingClientRect().top
+    // Short screens scroll the controls away before the cards begin to move.
+    const approach = Math.max(
+      0,
+      Math.min(controls - 24, headerH + controls + cards[0].offsetHeight + 88 - vh),
+    )
+    const start = controls + headerH - approach
     const lead = Math.round(Math.max(start - headerH + 55, Math.min(500, vh * (mobile ? 0.39 : 0.55))))
     const top = headerH + 24
     const titleH = title.offsetHeight
@@ -55,7 +61,7 @@ export function mountDeal(root: HTMLElement) {
     })
 
     render = () => {
-      const distance = Math.max(0, headerH - section.getBoundingClientRect().top)
+      const distance = Math.max(0, headerH - section.getBoundingClientRect().top - approach)
       if (distance === lastDistance) return
       lastDistance = distance
       const intro = Math.min(lead, distance)
@@ -101,14 +107,17 @@ export function mountDeal(root: HTMLElement) {
 
   function scroll() {
     if (raf) return
-    raf = requestAnimationFrame(() => { raf = 0; render() })
+    raf = requestAnimationFrame(() => {
+      raf = 0
+      render()
+    })
   }
 
   // A keyboard user need never scrub to expose a covered link.
   function focus(e: FocusEvent) {
     const card = (e.target as HTMLElement).closest<HTMLElement>('[data-deck-card]')
-    if (!card || card.dataset.dealt !== 'false' ||
-        (card === cards[0] && root.dataset.stack === 'true')) return
+    if (!card || card.dataset.dealt !== 'false' || (card === cards[0] && root.dataset.stack === 'true'))
+      return
     const y = grid.getBoundingClientRect().top + card.offsetTop - header.offsetHeight - 20
     window.scrollBy({ top: y, behavior: 'instant' })
     render()

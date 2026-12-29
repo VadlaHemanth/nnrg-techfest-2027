@@ -12,7 +12,7 @@ export const SCENE_BANDS = {
   mediumEnd: 0.66,
   porticoEnd: 0.85,
   gateOpenStart: 0.88,
-  thresholdExpandStart: 0.945,
+  thresholdExpandStart: 0.93,
 } as const
 
 export function getSceneProgress(): number {

@@ -1,6 +1,7 @@
 import { Suspense } from 'react'
 import { renderToString } from 'react-dom/server'
 import { Route, Routes, StaticRouter } from 'react-router'
+import { GlassSurfaceProvider } from '@/components/liquid-glass/glass-surface'
 import { Header } from '@/components/layout/Header'
 import { ToastRegion } from '@/components/ui/ToastRegion'
 import { DEPARTMENT_BY_ID, getDepartment } from '@/data/departments'
@@ -84,7 +85,7 @@ export function render(url: string): { html: string; head: string; path: string 
 
   const html = renderToString(
     <StaticRouter location={url}>
-      <>
+      <GlassSurfaceProvider surface="hybrid">
         <a href="#main" className="skip-link">
           Skip to main content
         </a>
@@ -102,7 +103,7 @@ export function render(url: string): { html: string; head: string; path: string 
         </Suspense>
         <div aria-hidden="true" className="nnrg-page-vignette" />
         <ToastRegion />
-      </>
+      </GlassSurfaceProvider>
     </StaticRouter>,
   )
 

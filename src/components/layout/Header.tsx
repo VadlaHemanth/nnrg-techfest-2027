@@ -29,25 +29,11 @@ export function Header() {
   useEffect(() => {
     if (!isHome) return
     const update = () => {
-      const current = ['team', 'about', 'departments'].find(id =>
-        (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) <= 100)
+      const current = ['team', 'about', 'departments'].find(
+        (id) => (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) <= 100,
+      )
       setActiveSection(current || 'home')
-      if (getSceneProgress() >= 0.935) {
-        setHomeScrolled(true)
-        return
-      }
-      const hero = document.getElementById('home')
-      if (!hero) {
-        setHomeScrolled(window.scrollY > 40)
-        return
-      }
-      const dept = document.getElementById('departments')
-      if (!dept) {
-        setHomeScrolled(window.scrollY > 60)
-        return
-      }
-      const deptTop = dept.getBoundingClientRect().top
-      setHomeScrolled(deptTop <= 76)
+      setHomeScrolled(Boolean(current) || getSceneProgress() >= 0.935)
     }
     update()
     const unsubProgress = subscribeSceneProgress(() => update())
@@ -63,7 +49,8 @@ export function Header() {
   const handleToggleMotion = (next: boolean) => {
     setMotionEnabled(next)
     requestAnimationFrame(() => {
-      document.querySelector<HTMLElement>('header [role=switch], header [aria-label^="Motion"]')
+      document
+        .querySelector<HTMLElement>('header [role=switch], header [aria-label^="Motion"]')
         ?.focus({ preventScroll: true })
     })
   }
@@ -191,10 +178,17 @@ export function Header() {
               )}
             </Button>
 
-            {!osReduced && <div className={cn('mx-2 inline-flex min-h-10 items-center', darkOverSky && 'sky-motion')}>
-              <MotionSwitch checked={motionOn} onChange={handleToggleMotion}
-                label={motionOn ? 'Motion On' : 'Motion Off'} size="sm" dark={useDarkControls} />
-            </div>}
+            {!osReduced && (
+              <div className={cn('mx-2 inline-flex min-h-10 items-center', darkOverSky && 'sky-motion')}>
+                <MotionSwitch
+                  checked={motionOn}
+                  onChange={handleToggleMotion}
+                  label={motionOn ? 'Motion On' : 'Motion Off'}
+                  size="sm"
+                  dark={useDarkControls}
+                />
+              </div>
+            )}
 
             <Button
               asChild
@@ -203,9 +197,7 @@ export function Header() {
               icon={<ArrowUpRight className="size-4" />}
               iconPosition="end"
             >
-              <Link to="/#departments">
-                Register
-              </Link>
+              <Link to="/#departments">Register</Link>
             </Button>
           </div>
         )}
@@ -226,23 +218,20 @@ export function Header() {
               </Link>
             </Button>
 
-            {!osReduced && <Button
-              size="lg"
-              tone={useDarkControls ? 'dark' : 'default'}
-              aria-label={motionOn ? 'Motion On — tap to turn off' : 'Motion Off — tap to turn on'}
-              aria-pressed={motionOn}
-              onClick={() => handleToggleMotion(!motionOn)}
-              className="w-11 !px-0"
-            >
-              <Activity aria-hidden="true" className="size-4" />
-            </Button>}
+            {!osReduced && (
+              <Button
+                size="lg"
+                tone={useDarkControls ? 'dark' : 'default'}
+                aria-label={motionOn ? 'Motion On — tap to turn off' : 'Motion Off — tap to turn on'}
+                aria-pressed={motionOn}
+                onClick={() => handleToggleMotion(!motionOn)}
+                className="w-11 !px-0"
+              >
+                <Activity aria-hidden="true" className="size-4" />
+              </Button>
+            )}
 
-            <Button
-              asChild
-              size="lg"
-              tone="cherry"
-              className="!px-2.5 !text-sm font-semibold"
-            >
+            <Button asChild size="lg" tone="cherry" className="!px-2.5 !text-sm font-semibold">
               <Link to="/#departments">
                 Register
                 <ArrowUpRight aria-hidden="true" className="size-3.5 max-[390px]:hidden" />

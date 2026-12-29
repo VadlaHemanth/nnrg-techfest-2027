@@ -1,7 +1,6 @@
-export const CHROME_PATH = '/usr/bin/google-chrome'
-export const PW_CHROMIUM_PATH = '/home/ubuntu/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome'
-export const PW_FIREFOX_PATH = '/home/ubuntu/.cache/ms-playwright/firefox-1555/firefox/firefox'
-export const PW_WEBKIT_DIR = '/home/ubuntu/.cache/ms-playwright/webkit-2370'
+// Prefer the browser revisions pinned by Playwright. Offline users can point to an existing binary.
+export const PW_CHROMIUM_PATH = process.env.PW_CHROMIUM_PATH
+export const PW_FIREFOX_PATH = process.env.PW_FIREFOX_PATH
 
 export function chromiumLaunchOptions(extraArgs = []) {
   return {

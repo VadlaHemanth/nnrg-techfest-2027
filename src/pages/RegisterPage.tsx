@@ -1,3 +1,4 @@
+import { EventPoster } from '@/components/ui/EventPoster'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { ArrowUpRight, CheckCircle2, Circle, Plus, SkipForward, Trash2 } from 'lucide-react'
@@ -5,7 +6,7 @@ import { Footer } from '@/components/layout/Footer'
 import { Button } from '@/components/ui/Button'
 import { Tabs } from '@/components/ui/Tabs'
 import { DEPARTMENT_BY_ID } from '@/data/departments'
-import { EVENTS, getEventById, posterUrl } from '@/data/events'
+import { EVENTS, getEventById } from '@/data/events'
 import {
   addToQueue,
   clearQueue,
@@ -72,11 +73,7 @@ export function RegisterPage() {
 
                 <div className="mt-5 flex flex-col gap-5 sm:flex-row sm:items-center">
                   <div className="aspect-video w-full shrink-0 overflow-hidden rounded-2xl bg-[#1a0d14] sm:w-52">
-                    <img
-                      src={`/media/posters/${currentEvent.id}.webp`} onError={e => { if (e.currentTarget.src.includes("/media/posters/")) e.currentTarget.src = posterUrl(currentEvent.poster, 800) }}
-                      alt={`${currentEvent.name} poster`}
-                      className="h-full w-full object-cover object-center"
-                    />
+                    <EventPoster event={currentEvent} eager />
                   </div>
                   <div>
                     <p className="text-xs font-semibold tracking-wider text-[#A6192E] uppercase dark:text-[#FF8C9A]">

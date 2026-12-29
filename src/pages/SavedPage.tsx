@@ -1,3 +1,4 @@
+import { EventPoster } from '@/components/ui/EventPoster'
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { ArrowRight, ArrowUpRight, BookmarkX, Trash2 } from 'lucide-react'
@@ -5,7 +6,7 @@ import { Footer } from '@/components/layout/Footer'
 import { Button } from '@/components/ui/Button'
 import { Dialog, DialogCloseButton } from '@/components/ui/Dialog'
 import { DEPARTMENT_BY_ID } from '@/data/departments'
-import { getEventById, posterUrl } from '@/data/events'
+import { getEventById } from '@/data/events'
 import { getQueueState, startQueue } from '@/state/queue'
 import { clearAllSaved, removeSavedEvent, restoreSavedIds, useSaved } from '@/state/saved'
 import { showToast } from '@/state/toast'
@@ -131,12 +132,7 @@ export function SavedPage() {
                       state={{ background: location }}
                       className="block aspect-video w-24 shrink-0 overflow-hidden rounded-xl bg-[#1a0d14] sm:w-36"
                     >
-                      <img
-                        src={`/media/posters/${ev.id}.webp`} onError={e => { if (e.currentTarget.src.includes("/media/posters/")) e.currentTarget.src = posterUrl(ev.poster, 800) }}
-                        alt={`${ev.name} poster`}
-                        className="h-full w-full object-cover object-center"
-                        loading="lazy"
-                      />
+                      <EventPoster event={ev} />
                     </Link>
                     <div className="min-w-0">
                       <span className="inline-flex rounded-full bg-[#F7E9EC] px-2.5 py-0.5 text-xs font-semibold text-[#450D20] dark:bg-[#A6192E]/28 dark:text-[#FFD6DC]">

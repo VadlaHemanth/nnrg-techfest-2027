@@ -5,6 +5,7 @@ import './styles.css'
 import { StrictMode } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
+import { GlassSurfaceProvider } from '@/components/liquid-glass/glass-surface'
 import { App } from './App'
 
 declare global {
@@ -17,7 +18,9 @@ const rootEl = document.getElementById('root')!
 const tree = (
   <StrictMode>
     <BrowserRouter>
-      <App />
+      <GlassSurfaceProvider surface="hybrid">
+        <App />
+      </GlassSurfaceProvider>
     </BrowserRouter>
   </StrictMode>
 )

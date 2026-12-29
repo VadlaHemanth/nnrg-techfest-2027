@@ -58,10 +58,11 @@ export function NavMenu({ items, dark = false, className = '' }: NavMenuProps) {
   const glassActive = useGlassActive()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
+  const [nativeOpen, setNativeOpen] = useState(false)
 
   const menu = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (!open || glassActive) return
+    if (!open || !nativeOpen) return
     function close(e: PointerEvent) {
       if (!menu.current?.contains(e.target as Node)) setOpen(false)
     }
@@ -77,7 +78,7 @@ export function NavMenu({ items, dark = false, className = '' }: NavMenuProps) {
       document.removeEventListener('pointerdown', close)
       document.removeEventListener('keydown', escape)
     }
-  }, [glassActive, open])
+  }, [nativeOpen, open])
 
   const handleSelect = (item: NavMenuItemSpec) => {
     setOpen(false)
@@ -94,7 +95,10 @@ export function NavMenu({ items, dark = false, className = '' }: NavMenuProps) {
         type="button"
         aria-label={open ? 'Close navigation menu' : 'Open navigation menu'}
         aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => {
+          setNativeOpen(!open)
+          setOpen(!open)
+        }}
         className={cn(
           'inline-flex h-12 w-11 cursor-pointer items-center justify-center rounded-full border backdrop-blur-md transition-colors',
           dark
@@ -133,7 +137,7 @@ export function NavMenu({ items, dark = false, className = '' }: NavMenuProps) {
     </div>
   )
 
-  if (!glassActive) {
+  if (!glassActive || (nativeOpen && open)) {
     return fallback
   }
 
@@ -142,7 +146,10 @@ export function NavMenu({ items, dark = false, className = '' }: NavMenuProps) {
       <Suspense fallback={fallback}>
         <LazyGlassMenuBundle
           open={open}
-          onOpenChange={setOpen}
+          onOpenChange={(next) => {
+            setNativeOpen(false)
+            setOpen(next)
+          }}
           items={items}
           dark={dark}
           onSelect={handleSelect}

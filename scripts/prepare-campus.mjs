@@ -10,10 +10,15 @@ for (const [key, shot, widths] of [
   const input = path.join(masters, `NNRG-Shot-${shot}-Master-V3.png`)
   const stem = `public/media/campus-${key}`
   const { data, info } = await sharp(`${stem}-fg-${widths.at(-1)}.webp`)
-    .extractChannel('alpha').negate().raw().toBuffer({ resolveWithObject: true })
+    .extractChannel('alpha')
+    .negate()
+    .raw()
+    .toBuffer({ resolveWithObject: true })
   // White sky in the alpha channel, no colour information from the edge of the cutout.
   await sharp({ create: { width: info.width, height: info.height, channels: 3, background: 'white' } })
-    .joinChannel(data, { raw: info }).png({ palette: true }).toFile(`${stem}-sky-mask.png`)
+    .joinChannel(data, { raw: info })
+    .png({ palette: true })
+    .toFile(`${stem}-sky-mask.png`)
   for (const width of widths) {
     const photo = sharp(input).resize({ width })
     await photo.clone().webp({ quality: 84 }).toFile(`${stem}-${width}.webp`)

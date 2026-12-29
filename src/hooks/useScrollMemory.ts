@@ -9,31 +9,48 @@ export function useScrollMemory() {
   const previous = useRef<HTMLElement | null>(null)
 
   useLayoutEffect(() => {
+    const mode = history.scrollRestoration
+    history.scrollRestoration = 'manual'
+    return () => {
+      history.scrollRestoration = mode
+    }
+  }, [])
+
+  useLayoutEffect(() => {
     const modal = Boolean(location.state?.background)
     if (modal) {
-      previous.current = document.activeElement as HTMLElement
+      const trigger = document.activeElement
+      if (trigger instanceof HTMLElement && trigger.closest('main')) previous.current = trigger
       return
     }
     const key = PREFIX + location.pathname + location.key
     let y: string | null = null
     try {
       y = sessionStorage.getItem(key)
-    } catch { /* The document still has working anchors without storage. */ }
+    } catch {
+      /* The document still has working anchors without storage. */
+    }
     const restore = navType === 'POP' && y !== null && Number.isFinite(+y)
+    const filtering = navType === 'REPLACE' && location.state?.filterChange
     const hash = location.hash.slice(1)
     const id = hash === 'events' ? 'departments' : hash
     const save = () => {
       try {
         sessionStorage.setItem(key, String(window.scrollY))
-      } catch { /* storage disabled */ }
+      } catch {
+        /* storage disabled */
+      }
+    }
+    const remember = (event: MouseEvent) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+      const link = (event.target as Element).closest<HTMLAnchorElement>('a[href^="/events/"]')
+      if (link) previous.current = link
     }
     const apply = () => {
       if (restore) window.scrollTo({ top: Number(y), behavior: 'instant' })
-      else if (id && navType !== 'REPLACE')
-        document.getElementById(id)?.scrollIntoView({ behavior: 'instant' })
-      else if (navType === 'PUSH') window.scrollTo({ top: 0, behavior: 'instant' })
-      if (previous.current?.isConnected) previous.current.focus({ preventScroll: true })
-      previous.current = null
+      else if (id && !filtering) document.getElementById(id)?.scrollIntoView({ behavior: 'instant' })
+      else if (navType === 'PUSH' || (navType === 'REPLACE' && !filtering))
+        window.scrollTo({ top: 0, behavior: 'instant' })
     }
     // Wait for lazy route content, including the measured deck on a deep link.
     const observer = new MutationObserver(() => {
@@ -45,12 +62,17 @@ export function useScrollMemory() {
     if (document.getElementById('main')) apply()
     else observer.observe(document.getElementById('root')!, { childList: true, subtree: true })
     const frame = requestAnimationFrame(() => {
-      if (id && navType !== 'REPLACE' && !restore) apply()
+      if (id && !filtering && !restore) apply()
+      // Browser hash restoration can clear focus after the synchronous popstate commit.
+      if (previous.current?.isConnected) previous.current.focus({ preventScroll: true })
+      previous.current = null
     })
+    document.addEventListener('click', remember, true)
     window.addEventListener('pagehide', save)
     return () => {
       observer.disconnect()
       cancelAnimationFrame(frame)
+      document.removeEventListener('click', remember, true)
       window.removeEventListener('pagehide', save)
       save()
     }

@@ -3,8 +3,8 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { chromiumLaunchOptions } from './browser-launch.mjs'
 
-const BASE = 'http://127.0.0.1:4173'
-const OUT = '/home/ubuntu/.gemini/antigravity-cli/brain/02942294-3feb-4d21-8448-53d49e1e1579/shots/final'
+const BASE = process.env.PLAYWRIGHT_BASE_URL ?? 'http://127.0.0.1:4187'
+const OUT = process.env.NNRG_CAPTURE_DIR ?? '/tmp/nnrg-qa/final'
 await fs.mkdir(OUT, { recursive: true })
 
 async function waitForTotalPin(page, fallback = 4500) {
@@ -45,8 +45,8 @@ const blurActive = async (p) => {
 
 const browser = await chromium.launch(
   chromiumLaunchOptions([
-    '--use-gl=angle',
-    '--use-angle=swiftshader',
+    '--disable-gpu-compositing',
+    '--disable-gpu-rasterization',
     '--enable-unsafe-swiftshader',
     '--ignore-gpu-blocklist',
   ]),
@@ -92,7 +92,9 @@ try {
       await dPage.mouse.move(span2.x + span2.width * (0.06 + s * 0.05), sy, { steps: 2 })
       await dPage.waitForTimeout(35)
     }
-    await dPage.waitForTimeout(40)
+    const first = await dPage.locator('[data-title-line]').first().boundingBox()
+    await dPage.mouse.move(first.x + first.width * 0.04, first.y + first.height * 0.52)
+    await dPage.waitForTimeout(80)
     const qaState = await dPage.evaluate(() => window.__nnrgQA)
     console.log('HOVER_QA:', JSON.stringify(qaState))
     if (dPageErrors.length > 0) {
@@ -131,7 +133,7 @@ try {
     await blurActive(dPage)
     await dPage.screenshot({ path: path.join(OUT, `${name}.png`) })
   }
-  await scrollSection('departments', '#depts-heading', 'd-08-departments')
+  await scrollSection('departments', '#events-heading', 'd-08-departments')
   await dPage
     .getByRole('radiogroup', { name: /Filter events by department/i })
     .getByRole('radio', { name: /CSE \(AI & ML\)/i })
@@ -156,18 +158,21 @@ try {
   }
   // New Department stack-to-grid choreography: capture stacked top state + scrolled arranged grid state
   await snapRoute('/departments/aiml', 'd-12-deck-stack')
-  await iPage.evaluate(() => window.scrollTo({ top: Math.round(window.innerHeight * 0.44), behavior: 'instant' }))
+  await iPage.evaluate(() => window.scrollTo({ top: Math.round(window.innerHeight * 0.55), behavior: 'instant' }))
   await iPage.waitForTimeout(1000)
   await blurActive(iPage)
   await iPage.screenshot({ path: path.join(OUT, 'd-12b-deck-arranged.png') })
   await iPage.screenshot({ path: path.join(OUT, 'd-12-deck.png') })
 
   await snapRoute('/events', 'd-13-events')
-  await iPage.getByRole('button', { name: /Save Speak Sphere/i }).click()
   await iPage.getByRole('button', { name: /Save Paper Presentation/i }).first().click()
+  await iPage.getByRole('searchbox').fill('Speak Sphere')
+  await iPage.getByRole('button', { name: /Save Speak Sphere/i }).click()
   await iPage.waitForTimeout(300)
   await snapRoute('/saved', 'd-14-saved')
-  await snapRoute('/register?mode=saved', 'd-15-register-queue')
+  await iPage.getByRole('button', {name: /Register Saved/}).click()
+  await iPage.getByText(/Queue item 1 of 2/).waitFor()
+  await iPage.screenshot({ path: path.join(OUT, 'd-15-register-queue.png') })
   await dCtx.close()
 
   // 2. Desktop Motion Off & fx=lite
@@ -187,8 +192,9 @@ try {
   const vPage = await vidCtx.newPage()
   await vPage.goto(`${BASE}/?qa=1`, { waitUntil: 'networkidle' })
   const vPin = await waitForTotalPin(vPage, 4000)
+  await vPage.evaluate(() => document.fonts.ready)
   for (const frac of [0.0, 0.22, 0.42]) {
-    await vPage.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), Math.round(vPin * frac))
+    await vPage.evaluate((y) => window.scrollTo({ top: y, behavior: 'smooth' }), Math.round(vPin * frac))
     await waitForProgress(vPage, frac, 4000)
   }
   const vSpan2 = await vPage.locator('[data-title-line]').nth(1).boundingBox()
@@ -200,9 +206,13 @@ try {
     }
   }
   for (const frac of [0.6, 0.81, 0.915, 0.98]) {
-    await vPage.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), Math.round(vPin * frac))
+    await vPage.evaluate((y) => window.scrollTo({ top: y, behavior: 'smooth' }), Math.round(vPin * frac))
     await waitForProgress(vPage, frac, 4000)
   }
+  await vPage.evaluate(() => document.getElementById('departments').scrollIntoView({behavior:'smooth'}))
+  await vPage.waitForTimeout(1100)
+  await vPage.evaluate(() => window.scrollBy({top: 475, behavior:'smooth'}))
+  await vPage.waitForTimeout(1050)
   const videoPath = await vPage.video()?.path()
   await vidCtx.close()
   if (videoPath) {
@@ -239,7 +249,7 @@ try {
     const el = document.getElementById('departments')
     if (el) window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - 64), behavior: 'instant' })
   })
-  await mPage.locator('#depts-heading').waitFor({ state: 'visible', timeout: 10000 })
+  await mPage.locator('#events-heading').waitFor({ state: 'visible', timeout: 10000 })
   await mPage.waitForTimeout(900)
   await blurActive(mPage)
   await mPage.screenshot({ path: path.join(OUT, 'm-05-departments.png') })

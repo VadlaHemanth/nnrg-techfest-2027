@@ -32,12 +32,18 @@ function probeWebGL2(): boolean {
       alpha: true,
       antialias: false,
       powerPreference: 'default',
-      failIfMajorPerformanceCaveat: false,
+      failIfMajorPerformanceCaveat: true,
     })
     if (!gl) return false
+    // CPU implementations can accept even a major-caveat probe, then block input
+    // while compiling the glass programs. Do not retain or send a renderer string.
+    const info = gl.getExtension('WEBGL_debug_renderer_info')
+    const software = info && /swiftshader|llvmpipe|softpipe|software rasterizer/i.test(
+      gl.getParameter(info.UNMASKED_RENDERER_WEBGL),
+    )
     const ext = gl.getExtension('WEBGL_lose_context')
     if (ext) ext.loseContext()
-    return true
+    return !software
   } catch {
     return false
   }
@@ -78,7 +84,6 @@ function ensureInit() {
   window.addEventListener(
     'webglcontextlost',
     (ev) => {
-      if (getQueryOverride() === 'full') return
       ev.preventDefault?.()
       if (currentMode !== 'lite') {
         currentMode = 'lite'

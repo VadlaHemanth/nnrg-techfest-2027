@@ -31,17 +31,17 @@ export function AboutSection() {
           </p>
 
           <div className="mt-6 min-w-0">
-              <Tabs
-                aria-label="About chapters"
-                size="lg"
-                                deferUntilVisible
-                value={chapterId}
-                onValueChange={setChapterId}
-                options={SITE.about.chapters.map((c) => ({
-                  value: c.id,
-                  label: c.id === 'culture' ? 'Culture' : c.id === 'experience' ? 'Festival' : c.label,
-                }))}
-              />
+            <Tabs
+              aria-label="About chapters"
+              size="lg"
+              deferUntilVisible
+              value={chapterId}
+              onValueChange={setChapterId}
+              options={SITE.about.chapters.map((c) => ({
+                value: c.id,
+                label: c.id === 'culture' ? 'Culture' : c.id === 'experience' ? 'Festival' : c.label,
+              }))}
+            />
           </div>
 
           <div className="mt-6">

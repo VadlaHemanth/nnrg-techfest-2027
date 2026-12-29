@@ -97,9 +97,11 @@ test('journey 2: returning visitor saves from homepage explorer, opens Saved, an
   await expect(page.locator('#departments')).toBeVisible()
   // Save 2 events directly from the unified homepage explorer
   await page.locator('#departments').getByRole('button', { name: /Save Paper Presentation/i }).first().click()
+  await expect(page.getByRole('button', { name: /Remove Paper Presentation from saved/ })).toBeVisible()
   await page.getByRole('searchbox').fill('Speak Sphere')
   await page.locator('#departments').getByRole('button', { name: /Save Speak Sphere/i }).click()
 
+  await expect(page.getByRole('button', { name: /Remove Speak Sphere from saved/ })).toBeVisible()
   await page.goto('/saved?fx=lite', { waitUntil: 'domcontentloaded' })
   await expect(page.getByRole('heading', { name: 'Saved Events' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Speak Sphere', exact: true })).toBeVisible()
@@ -126,10 +128,11 @@ test('journey 3: keyboard + reduced motion searches, opens details, closes, find
 
   await page.goto('/?fx=lite#departments', { waitUntil: 'networkidle' })
   const search = page.locator('#departments').getByRole('searchbox')
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'off')
   await search.fill('Speak Sphere')
   await expect(page.locator('#departments').getByText(/Showing 1 event/i)).toBeVisible()
 
-  const detail = page.locator('#departments').getByRole('link', { name: 'Details' }).first()
+  const detail = page.locator('#departments').getByRole('link', { name: 'Details', exact: true }).first()
   await detail.focus()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('dialog')).toBeVisible()
@@ -212,6 +215,16 @@ test('hover acceptance: zero accidental glints on idle/scroll/sky; activates on 
     const span2 = await page.locator('[data-title-line]').nth(1).boundingBox()
     expect(span2).not.toBeNull()
     if (span2) {
+      // Counter of the zero in 2027 and the physical raised NNRG sign.
+      await page.mouse.move(span2.x + span2.width * 0.817, span2.y + span2.height * 0.5)
+      await page.mouse.move(548, 340)
+      expect(await page.evaluate(() => window.__nnrgQA?.glowActivations)).toBe(0)
+      const first = (await page.locator('[data-title-line]').first().boundingBox())!
+      await page.mouse.move(first.x + first.width * 0.04, first.y + first.height * 0.52)
+      await expect.poll(() => page.evaluate(() => window.__nnrgQA?.rafActive)).toBe(true)
+      await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+      expect(await page.evaluate(() => window.__nnrgQA?.rafActive)).toBe(false)
+      const beforeSweep = await page.evaluate(() => window.__nnrgQA!.starsSpawned)
       // Real sweep across visible upper line 2 ink ("TECH FEST 2027")
       const sy = span2.y + span2.height * 0.25
       await page.mouse.move(span2.x + span2.width * 0.08, sy)
@@ -222,7 +235,7 @@ test('hover acceptance: zero accidental glints on idle/scroll/sky; activates on 
       await page.waitForTimeout(60)
       const qaHit = await page.evaluate(() => window.__nnrgQA)
       expect(qaHit?.glowActivations ?? 0).toBeGreaterThanOrEqual(1)
-      expect(qaHit?.starsSpawned ?? 0).toBeGreaterThanOrEqual(5)
+      expect((qaHit?.starsSpawned ?? 0) - beforeSweep).toBeGreaterThanOrEqual(5)
       expect(pageErrors).toEqual([])
 
       // Verify destination-in strictly clips glow & stars inside bold letterforms (zero sky bleed)
@@ -243,7 +256,7 @@ test('hover acceptance: zero accidental glints on idle/scroll/sky; activates on 
   }
 })
 
-test('storage persistence across browser restart + two-tab sync', async ({ browserName }) => {
+test('storage persistence across browser restart + two-tab sync', async ({ browserName, baseURL }) => {
   test.skip(browserName !== 'chromium', 'Persistent profile restart check runs in Chromium')
   const userDataDir = await fs.mkdtemp(path.join(os.tmpdir(), 'nnrg-persist-'))
   try {
@@ -253,8 +266,8 @@ test('storage persistence across browser restart + two-tab sync', async ({ brows
     })
     const p1 = await ctx1.newPage()
     const p2 = await ctx1.newPage()
-    await p1.goto('http://127.0.0.1:4187/events', { waitUntil: 'networkidle' })
-    await p2.goto('http://127.0.0.1:4187/saved', { waitUntil: 'networkidle' })
+    await p1.goto(`${baseURL}/events`, { waitUntil: 'networkidle' })
+    await p2.goto(`${baseURL}/saved`, { waitUntil: 'networkidle' })
 
     await p1.getByRole('button', { name: /Save Speak Sphere/i }).click()
     await expect(p2.getByText('Speak Sphere')).toBeVisible()
@@ -266,7 +279,7 @@ test('storage persistence across browser restart + two-tab sync', async ({ brows
       args: ['--no-sandbox', '--disable-3d-apis'],
     })
     const p3 = await ctx2.newPage()
-    await p3.goto('http://127.0.0.1:4187/saved', { waitUntil: 'networkidle' })
+    await p3.goto(`${baseURL}/saved`, { waitUntil: 'networkidle' })
     await expect(p3.getByText('Speak Sphere')).toBeVisible()
     await ctx2.close()
   } finally {
@@ -331,7 +344,11 @@ test('no horizontal overflow across desktop & mobile viewports + 0 WebGL context
   )
   expect(overflowHome).toBe(false)
 
-  await page.goto('/events', { waitUntil: 'networkidle' })
+  await page.goto('/events?fx=full&qa=1', { waitUntil: 'networkidle' })
+  if (browserName === 'chromium') {
+    // Count from the initialized kit so shader compilation isn't mistaken for a leak.
+    await expect(page.locator('header [data-glass-ready]').first()).toBeVisible()
+  }
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth > window.innerWidth + 1,
   )
@@ -340,7 +357,7 @@ test('no horizontal overflow across desktop & mobile viewports + 0 WebGL context
   if (browserName === 'chromium') {
     const startCount = await page.evaluate(() => (window as unknown as { __glCount?: number }).__glCount ?? 0)
     for (let i = 0; i < 5; i++) {
-      await page.getByRole('link', { name: 'Details' }).first().click()
+      await page.getByRole('link', { name: 'Details', exact: true }).first().click()
       await expect(page.getByRole('dialog')).toBeVisible({ timeout: 30000 })
       await page.keyboard.press('Escape')
       await expect(page.getByRole('dialog')).toBeHidden({ timeout: 15000 })

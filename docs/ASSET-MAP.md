@@ -3,7 +3,7 @@
 All originals in `/home/ubuntu/Downloads/final/` are untouched. Web derivatives live in `public/media/`.
 No AI image generators were used; all cutouts, sky plates, portico transitions, and gate leaves derive strictly from the approved real campus masters via local compositing.
 
-- Total derived media size: **5.28 MB** (43 files across responsive sizes, formats, and gate geometry JSON)
+- The table below records the original image preparation pass. The current opening and poster derivatives are listed separately below.
 - Source logo aspect ratio: `1424x1105` (white field preserved, untinted)
 - Note on four-panel board `image(20261229-142513).webp`: Not found on disk; implemented strictly from the written Black Cherry token specification in the master prompt.
 - Note on `NNRG-Shot-05-Desktop-Entrance-Closeup.png` (3840×2160): Verified via ORB homography (609/681 inliers) to match `NNRG-Shot-05-Desktop-Entrance-V2.png` (1672×941) framing within ~0.4%. Used as the sharper desktop portico master.
@@ -54,5 +54,18 @@ No AI image generators were used; all cutouts, sky plates, portico transitions, 
 | `public/media/nnrg-logo-384.png` | logo.png | 495x384 PNG (untinted) | 123.5 |
 | `public/media/og-campus.jpg` | NNRG-Shot-01-Desktop-Master-V3.png | 1200x630 JPEG (no text) | 153.3 |
 
-## Event Posters
-Original Cloudinary URLs are stored verbatim in `src/data/events.ts`. Responsive delivery URLs are derived at render time by inserting `f_auto,q_auto,w_{n}/` after `/image/upload/` (verified HTTP 200).
+## Current opening
+
+Run `NNRG_MASTERS=/path/to/approved/masters node scripts/prepare-campus.mjs` with the original 01 and 02 PNGs. The script reads the existing full-resolution foreground WebP alpha planes for the roof profile. It writes the following files in `public/media`.
+
+| Files | Source | Use |
+| --- | --- | --- |
+| `campus-d-{1280,1672}.{avif,webp}` | Shot 01 | Complete photograph, desktop |
+| `campus-m-{828,1242,2160}.{avif,webp}` | Shot 02 | Complete photograph, portrait |
+| `campus-{d,m}-sky-mask.png` | Inverted silhouette alpha | Occludes the live title, clips the ink hit map |
+
+The earlier split foreground, sky and tree files remain as preparation inputs and lab assets. Production uses the complete photographs to avoid mismatched edges near Pharmacy. The existing portico, gate geometry, logo and social preview stay in use.
+
+## Event posters
+
+`node scripts/prepare-posters.mjs` checks every source poster against the event name and registration destination in `docs/source/live-inventory.json`. It downloads the 800 px Cloudinary derivative, checks for 800 × 450 dimensions, and writes `public/media/posters/<stable-event-id>.webp`. The 31 images ship in the repository. The original URLs stay in `src/data/events.ts` for parity and fallback. No generation step or external connection is needed to build.

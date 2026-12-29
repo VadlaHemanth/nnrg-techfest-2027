@@ -1,10 +1,11 @@
+import { EventPoster } from '@/components/ui/EventPoster'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ArrowLeft, ArrowUpRight, Bookmark, Calendar, IndianRupee, MapPin, Users } from 'lucide-react'
 import { Footer } from '@/components/layout/Footer'
 import { Button } from '@/components/ui/Button'
 import { Dialog, DialogCloseButton } from '@/components/ui/Dialog'
 import { DEPARTMENT_BY_ID } from '@/data/departments'
-import { EVENT_DETAILS_FALLBACK_NOTE, getEventById, posterUrl } from '@/data/events'
+import { EVENT_DETAILS_FALLBACK_NOTE, getEventById } from '@/data/events'
 import { SITE } from '@/data/site'
 import { toggleSavedEvent, useSaved } from '@/state/saved'
 import { notifyBookmark } from '@/state/toast'
@@ -47,11 +48,7 @@ function EventDetailBody({ eventId, inModal = false }: EventDetailContentProps) 
     >
       {/* Full-bleed exact 16:9 event poster — zero black bars */}
       <div className="aspect-video w-full overflow-hidden rounded-2xl bg-[#1a0d14] ring-1 ring-[#E5DDDF] dark:ring-white/15">
-        <img
-          src={`/media/posters/${ev.id}.webp`} onError={e => { if (e.currentTarget.src.includes("/media/posters/")) e.currentTarget.src = posterUrl(ev.poster, 800) }}
-          alt={`${ev.name}, ${dept.fullName} poster`}
-          className="h-full w-full object-cover object-center"
-        />
+        <EventPoster event={ev} eager />
       </div>
 
       <div className="flex flex-col justify-between gap-5">

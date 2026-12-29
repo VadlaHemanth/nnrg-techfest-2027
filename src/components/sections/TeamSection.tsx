@@ -158,13 +158,14 @@ export function TeamSection() {
       aria-labelledby="team-heading"
       onMouseEnter={() => setPausedByHover(true)}
       onMouseLeave={() => setPausedByHover(false)}
-      onFocusCapture={(e) => { if (!(e.target as HTMLElement).closest('[aria-pressed]')) setAutoTurn(false) }}
+      onFocusCapture={(e) => {
+        if (!(e.target as HTMLElement).closest('[aria-pressed]')) setAutoTurn(false)
+      }}
       className="nnrg-defer-paint nnrg-section-glass border-t border-[#E5DDDF] px-4 py-20 sm:px-6 md:py-24 lg:px-8 dark:border-white/10"
     >
       <div className="mx-auto max-w-[1280px]">
         <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-end">
           <div>
-
             <h2
               id="team-heading"
               className="mt-2 text-[clamp(30px,4vw,48px)] leading-[1.08] font-bold tracking-[-0.025em] text-[#171417] dark:text-[#F8F3F5]"
@@ -203,21 +204,21 @@ export function TeamSection() {
 
         {/* Liquid Glass group jump slider */}
         <div className="mt-6 min-w-0">
-            <Tabs
-              aria-label="Team groups"
-              size="lg"
-                            deferUntilVisible
-              value={current.key}
-              onValueChange={(key) => {
-                const target = TEAM_SECTIONS.findIndex((s) => s.key === key)
-                if (target >= 0) jumpTo(target)
-              }}
-              options={TEAM_SECTIONS.map((sec) => ({
-                value: sec.key,
-                label: sec.chip,
-              }))}
-            />
-          </div>
+          <Tabs
+            aria-label="Team groups"
+            size="lg"
+            deferUntilVisible
+            value={current.key}
+            onValueChange={(key) => {
+              const target = TEAM_SECTIONS.findIndex((s) => s.key === key)
+              if (target >= 0) jumpTo(target)
+            }}
+            options={TEAM_SECTIONS.map((sec) => ({
+              value: sec.key,
+              label: sec.chip,
+            }))}
+          />
+        </div>
 
         <p aria-live="polite" className="sr-only">
           Showing {current.chip} page

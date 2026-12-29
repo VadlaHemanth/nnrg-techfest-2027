@@ -34,7 +34,7 @@ function parseSaved(raw: string | null): string[] {
     const seen = new Set<string>()
     const valid: string[] = []
     for (const id of parsed.ids) {
-      if (typeof id === 'string' && EVENT_BY_ID[id] && !seen.has(id)) {
+      if (typeof id === 'string' && Object.hasOwn(EVENT_BY_ID, id) && !seen.has(id)) {
         seen.add(id)
         valid.push(id)
       }
@@ -102,7 +102,7 @@ export function isSaved(id: string): boolean {
 }
 
 export function saveEvent(id: string): boolean {
-  if (!EVENT_BY_ID[id]) return false
+  if (!Object.hasOwn(EVENT_BY_ID, id)) return false
   ensureInit()
   if (ids.includes(id)) return false
   ids = [id, ...ids]
@@ -132,7 +132,7 @@ export function toggleSavedEvent(id: string): boolean {
 
 export function restoreSavedIds(prevIds: readonly string[]): void {
   ensureInit()
-  ids = prevIds.filter((id) => Boolean(EVENT_BY_ID[id]))
+  ids = prevIds.filter((id) => Boolean(Object.hasOwn(EVENT_BY_ID, id)))
   persist(ids)
   emit()
 }

@@ -22,7 +22,6 @@ export interface TitleGlowController {
   destroy: () => void
 }
 
-
 export function createTitleGlow(opts: {
   container: HTMLElement
   visualCanvas: HTMLCanvasElement
@@ -58,7 +57,10 @@ export function createTitleGlow(opts: {
   let lastMove = -Infinity
   let lastFrame = 0
   let lastTrail = -Infinity
-  let x = 0, y = 0, aimX = 0, aimY = 0
+  let x = 0,
+    y = 0,
+    aimX = 0,
+    aimY = 0
   let rect: DOMRect | undefined
   let stars: { x: number; y: number; birth: number; radius: number }[] = []
   let trail: { x: number; y: number; dir: number; birth: number } | undefined
@@ -101,9 +103,16 @@ export function createTitleGlow(opts: {
   }
 
   function painted(px: number, py: number) {
-    const u = Math.floor(px * dpr), v = Math.floor(py * dpr)
-    return pixels && u >= 0 && u < ink.width && v >= 0 && v < ink.height &&
+    const u = Math.floor(px * dpr),
+      v = Math.floor(py * dpr)
+    return (
+      pixels &&
+      u >= 0 &&
+      u < ink.width &&
+      v >= 0 &&
+      v < ink.height &&
       pixels[(u + v * ink.width) * 4 + 3] > 220
+    )
   }
 
   function draw(now: number) {
@@ -165,10 +174,19 @@ export function createTitleGlow(opts: {
 
   function onMove(e: PointerEvent) {
     const now = performance.now()
-    if (!e.isTrusted || e.pointerType !== 'mouse' || e.buttons || document.hidden ||
-        !qa.armed || !rect || now - lastScroll < 160) return clear()
+    if (
+      !e.isTrusted ||
+      e.pointerType !== 'mouse' ||
+      e.buttons ||
+      document.hidden ||
+      !qa.armed ||
+      !rect ||
+      now - lastScroll < 160
+    )
+      return clear()
     if (!e.movementX && !e.movementY) return
-    const px = e.clientX - rect.left, py = e.clientY - rect.top
+    const px = e.clientX - rect.left,
+      py = e.clientY - rect.top
     if (!painted(px, py)) {
       qa.maskBlocked++
       return clear()
@@ -185,7 +203,11 @@ export function createTitleGlow(opts: {
     }
     if (!stars.length || now - stars[0].birth > 215) {
       stars = []
-      for (const [dx, dy, radius] of [[0, 0, 7], [-15, 9, 4], [21, -11, 5]]) {
+      for (const [dx, dy, radius] of [
+        [0, 0, 7],
+        [-15, 9, 4],
+        [21, -11, 5],
+      ]) {
         const sx = painted(px + dx, py + dy) ? px + dx : px - dx * 0.5
         const sy = painted(px + dx, py + dy) ? py + dy : py - dy * 0.5
         if (!painted(sx, sy)) continue

@@ -1,10 +1,11 @@
+import { EventPoster } from '@/components/ui/EventPoster'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Bookmark } from 'lucide-react'
 import { ButtonGroup, ButtonGroupItem, ButtonGroupSeparator } from '@/components/ui/ButtonGroup'
 import { DEPARTMENT_BY_ID } from '@/data/departments'
-import { posterUrl } from '@/data/events'
 import type { FestEvent } from '@/data/types'
+import { useHydrated } from '@/lib/glassReady'
 import { useMotionEnabled } from '@/state/motion'
 import { toggleSavedEvent, useSaved } from '@/state/saved'
 import { notifyBookmark } from '@/state/toast'
@@ -21,10 +22,11 @@ export function EventDeck({ title, events, filtered }: DeckProps) {
   const [index, setIndex] = useState(0)
   const location = useLocation()
   const { ids } = useSaved()
+  const hydrated = useHydrated()
   const motion = useMotionEnabled()
   const dealing = motion && !filtered && events.length > 1
   const cards = [...events.slice(index), ...events.slice(0, index)]
-  const turn = (delta: number) => setIndex(i => (i + delta + events.length) % events.length)
+  const turn = (delta: number) => setIndex((i) => (i + delta + events.length) % events.length)
   const drag = useRef<{ x: number; y: number; time: number; el: HTMLElement; toss: boolean } | null>(null)
   const suppressClick = useRef(false)
 
@@ -42,11 +44,25 @@ export function EventDeck({ title, events, filtered }: DeckProps) {
     el.style.transform = ''
     if (!from || !dealing) return
     if (commit) {
-      turn(el.dataset.direction === 'next' ? 1 : -1)
+      const direction = el.dataset.direction === 'next' ? 1 : -1
+      turn(direction)
+      const next =
+        direction === 1 ? el.parentElement?.nextElementSibling : el.closest('ul')?.lastElementChild
+      next
+        ?.querySelector('article')
+        ?.animate(
+          [
+            { transform: `translateX(${direction * 18}px) rotate(${direction * 3}deg) scale(.97)` },
+            { transform: 'none' },
+          ],
+          { duration: 240, easing: 'cubic-bezier(0.23,1,0.32,1)' },
+        )
       return
     }
-    el.animate([{ transform: from }, { transform: 'translateY(2px)', offset: 0.76 }, { transform: 'none' }],
-      { duration: 290, easing: 'cubic-bezier(0.23,1,0.32,1)' })
+    el.animate(
+      [{ transform: from }, { transform: 'translateY(2px)', offset: 0.76 }, { transform: 'none' }],
+      { duration: 290, easing: 'cubic-bezier(0.23,1,0.32,1)' },
+    )
   }
 
   return (
@@ -55,11 +71,17 @@ export function EventDeck({ title, events, filtered }: DeckProps) {
       {dealing && (
         <div className="deck-pager">
           <ButtonGroup aria-label="Browse event stack" deferUntilVisible>
-            <ButtonGroupItem aria-label="Previous event" onClick={() => turn(-1)}><ArrowLeft /></ButtonGroupItem>
+            <ButtonGroupItem aria-label="Previous event" onClick={() => turn(-1)}>
+              <ArrowLeft />
+            </ButtonGroupItem>
             <ButtonGroupSeparator />
-            <ButtonGroupItem aria-label="Next event" onClick={() => turn(1)}><ArrowRight /></ButtonGroupItem>
+            <ButtonGroupItem aria-label="Next event" onClick={() => turn(1)}>
+              <ArrowRight />
+            </ButtonGroupItem>
           </ButtonGroup>
-          <span aria-live="polite">{index + 1} / {events.length}</span>
+          <span aria-live="polite">
+            {index + 1} / {events.length}
+          </span>
         </div>
       )}
       <ul className="deck-grid" aria-label={`${title} events`}>
@@ -69,16 +91,29 @@ export function EventDeck({ title, events, filtered }: DeckProps) {
           const details = { to: `/events/${ev.id}`, state: { background: location } }
           return (
             <li key={ev.id} data-deck-card={ev.id}>
-              <article className="event-card"
-                onDragStart={e => e.preventDefault()}
-                onPointerDown={e => {
+              <article
+                className="event-card"
+                onDragStart={(e) => e.preventDefault()}
+                onPointerDown={(e) => {
                   suppressClick.current = false
-                  if (i || !dealing || !e.isPrimary || e.button !== 0 ||
-                      root.current?.dataset.stack !== 'true' || (e.target as Element).closest('button')) return
-                  drag.current = { x: e.clientX, y: e.clientY, time: e.timeStamp,
-                    el: e.currentTarget, toss: !!(e.target as Element).closest('.toss-handle') }
+                  if (
+                    i ||
+                    !dealing ||
+                    !e.isPrimary ||
+                    e.button !== 0 ||
+                    root.current?.dataset.stack !== 'true' ||
+                    (e.target as Element).closest('button')
+                  )
+                    return
+                  drag.current = {
+                    x: e.clientX,
+                    y: e.clientY,
+                    time: e.timeStamp,
+                    el: e.currentTarget,
+                    toss: !!(e.target as Element).closest('.toss-handle'),
+                  }
                 }}
-                onPointerMove={e => {
+                onPointerMove={(e) => {
                   const g = drag.current
                   if (!g || !e.buttons || g.el !== e.currentTarget) return
                   const dx = e.clientX - g.x
@@ -91,37 +126,56 @@ export function EventDeck({ title, events, filtered }: DeckProps) {
                     ? `translateY(${Math.max(-70, Math.min(0, dy * 0.62))}px)`
                     : `translateX(${dx * 0.62}px) rotate(${dx * 0.04}deg)`
                 }}
-                onPointerUp={e => {
+                onPointerUp={(e) => {
                   const g = drag.current
                   if (!g || g.el !== e.currentTarget) return
                   const dx = e.clientX - g.x
                   g.el.dataset.direction = dx < 0 ? 'next' : 'prev'
                   const speed = Math.abs(dx) / Math.max(1, e.timeStamp - g.time)
-                  finishDrag(!g.toss && suppressClick.current && (Math.abs(dx) > 65 || (speed > 0.55 && Math.abs(dx) > 24)))
+                  finishDrag(
+                    !g.toss &&
+                      suppressClick.current &&
+                      (Math.abs(dx) > 65 || (speed > 0.55 && Math.abs(dx) > 24)),
+                  )
                 }}
                 onPointerCancel={() => finishDrag(false)}
-                onClickCapture={e => {
+                onClickCapture={(e) => {
                   if (suppressClick.current && e.detail) {
                     e.preventDefault()
                     e.stopPropagation()
                     suppressClick.current = false
                   }
-                }}>
-                <Link {...details} className="event-poster" tabIndex={-1} aria-label={`View ${ev.name} poster and details`}>
-                  <img src={`/media/posters/${ev.id}.webp`} onError={e => { if (e.currentTarget.src.includes("/media/posters/")) e.currentTarget.src = posterUrl(ev.poster, 800) }} loading={i === 0 ? 'eager' : 'lazy'} fetchPriority={i === 0 ? 'auto' : 'low'} alt={`${ev.name}, ${dept.fullName} poster`}
-                    width={800} height={450} decoding={i === 0 ? 'sync' : 'async'} draggable={false} />
+                }}
+              >
+                <Link
+                  {...details}
+                  className="event-poster"
+                  tabIndex={-1}
+                  aria-label={`View ${ev.name} poster and details`}
+                >
+                  <EventPoster event={ev} eager={i === 0} />
                 </Link>
                 <div className="event-copy">
                   <div className="event-meta">
                     <span>{dept.name}</span>
                     {dealing && i === 0 && <span className="toss-handle" aria-hidden />}
-                    <button type="button" aria-label={saved ? `Remove ${ev.name} from saved` : `Save ${ev.name}`}
-                      aria-pressed={saved} onClick={() => notifyBookmark(ev.name, toggleSavedEvent(ev.id), ev.id)}>
+                    <button
+                      type="button"
+                      disabled={!hydrated}
+                      aria-label={saved ? `Remove ${ev.name} from saved` : `Save ${ev.name}`}
+                      aria-pressed={saved}
+                      onClick={() => notifyBookmark(ev.name, toggleSavedEvent(ev.id), ev.id)}
+                    >
                       <Bookmark aria-hidden className="size-5" fill={saved ? 'currentColor' : 'none'} />
                     </button>
                   </div>
-                  <h4><Link {...details}>{ev.name}</Link></h4>
-                  <p>{[ev.fee, ev.team, ev.date].filter(Boolean).join(' · ') || 'Details on registration form'}</p>
+                  <h4>
+                    <Link {...details}>{ev.name}</Link>
+                  </h4>
+                  <p>
+                    {[ev.fee, ev.team, ev.date].filter(Boolean).join(' · ') ||
+                      'Details on registration form'}
+                  </p>
                   <div className="event-actions">
                     <Link {...details}>Details</Link>
                     <a href={ev.registerUrl} target="_blank" rel="noopener noreferrer">

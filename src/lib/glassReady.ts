@@ -43,25 +43,23 @@ function ensurePostPaintScheduled() {
   postPaintScheduled = true
 
   let timer = 0
-  const cleanup = () => {
-    if (timer) window.clearTimeout(timer)
-    window.removeEventListener('pointerdown', onInteract)
-    window.removeEventListener('touchstart', onInteract)
-    window.removeEventListener('keydown', onInteract)
-    window.removeEventListener('scroll', onInteract)
+  let pressed = false
+  const down = () => { pressed = true }
+  const release = () => {
+    pressed = false
+    window.clearTimeout(timer)
+    timer = window.setTimeout(fire, 80)
   }
-  const fire = () => {
-    cleanup()
+  function fire() {
+    if (pressed) return
+    window.removeEventListener('pointerdown', down)
+    window.removeEventListener('pointerup', release)
+    window.removeEventListener('pointercancel', release)
     triggerPostPaint()
   }
-  function onInteract() {
-    fire()
-  }
-
-  window.addEventListener('pointerdown', onInteract, { passive: true, once: true })
-  window.addEventListener('touchstart', onInteract, { passive: true, once: true })
-  window.addEventListener('keydown', onInteract, { passive: true, once: true })
-  window.addEventListener('scroll', onInteract, { passive: true, once: true })
+  window.addEventListener('pointerdown', down, { passive: true })
+  window.addEventListener('pointerup', release, { passive: true })
+  window.addEventListener('pointercancel', release, { passive: true })
 
   const isQa = new URLSearchParams(window.location.search).get('qa') === '1'
   const isFineDesktop = window.matchMedia('(hover: hover) and (pointer: fine)').matches
@@ -117,6 +115,6 @@ export function useGlassActive(options?: {
   }, [deferUntilVisible, visible, hydrated, fx, targetRef])
 
   if (!motion || !hydrated || fx !== 'full') return false
-  if (deferUntilVisible) return visible
+  if (deferUntilVisible) return visible && postPaint
   return postPaint
 }

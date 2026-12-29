@@ -3,9 +3,9 @@ import { Route, Routes, useLocation } from 'react-router'
 import { Header } from '@/components/layout/Header'
 import { ToastRegion } from '@/components/ui/ToastRegion'
 import { useScrollMemory } from '@/hooks/useScrollMemory'
+import { EventsPage } from '@/pages/EventsPage'
 import { HomePage } from '@/pages/HomePage'
 
-const EventsPage = lazy(() => import('@/pages/EventsPage').then((m) => ({ default: m.EventsPage })))
 const EventDetailPage = lazy(() =>
   import('@/pages/EventDetailPage').then((m) => ({ default: m.EventDetailPage })),
 )
@@ -53,12 +53,14 @@ export function App() {
           {OpticsLab && <Route path="/__lab" element={<OpticsLab />} />}
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
-        {background && (
+      </Suspense>
+      {background && (
+        <Suspense fallback={null}>
           <Routes>
             <Route path="/events/:eventId" element={<EventDetailModal />} />
           </Routes>
-        )}
-      </Suspense>
+        </Suspense>
+      )}
       <div aria-hidden="true" className="nnrg-page-vignette" />
       <ToastRegion />
     </>

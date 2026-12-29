@@ -34,7 +34,7 @@ function sanitizeIds(arr: unknown): string[] {
   const seen = new Set<string>()
   const out: string[] = []
   for (const id of arr) {
-    if (typeof id === 'string' && EVENT_BY_ID[id] && !seen.has(id)) {
+    if (typeof id === 'string' && Object.hasOwn(EVENT_BY_ID, id) && !seen.has(id)) {
       seen.add(id)
       out.push(id)
     }
@@ -119,7 +119,7 @@ export function startQueue(ids: readonly string[]): void {
 }
 
 export function addToQueue(id: string): void {
-  if (!EVENT_BY_ID[id]) return
+  if (!Object.hasOwn(EVENT_BY_ID, id)) return
   ensureInit()
   if (state.ids.includes(id)) return
   state = { ...state, ids: [...state.ids, id] }

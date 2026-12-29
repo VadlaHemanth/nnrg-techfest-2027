@@ -40,8 +40,8 @@ Self-hosted webfonts (`font-display: swap`, size-adjusted fallbacks):
 
 | Role | Size | Line Height | Weight | Tracking |
 |---|---|---|---|---|
-| Hero `<h1>` (desktop) | `calc(88vw / emWidth)` (~115–135px @ 1440w) | `0.84` | `400` (Archivo Black) | `-0.015em` |
-| Hero `<h1>` (mobile <480px, 3 lines) | `clamp(42px, 14.5vw, 68px)` | `0.86` | `400` (Archivo Black) | `-0.01em` |
+| Hero `<h1>` (desktop) | 89vw measured to the widest line, bounded by roof and header | `0.84` | `400` (Archivo Black) | `-0.015em` |
+| Hero `<h1>` (portrait <600px, 3 lines) | 91vw measured to the widest line | `0.84` | `400` (Archivo Black) | `-0.015em` |
 | Section Display (`h2`) | `clamp(30px, 4vw, 52px)` | `1.06` | `700` | `-0.025em` |
 | Card / Chapter Title (`h3`) | `clamp(20px, 2vw, 26px)` | `1.2` | `700` | `-0.015em` |
 | Lead Paragraph | `clamp(17px, 1.3vw, 20px)` | `1.55` | `400` | `-0.005em` |
@@ -59,21 +59,19 @@ Single coherent scale: `4 / 8 / 12 / 16 / 24 / 32 / 48 / 64 / 96` px.
 
 ## 4. Liquid Glass Component Map
 
-`GlassSurfaceProvider` wraps the app with `surface="hybrid"`. Large structural panels, department tiles, event catalogue cards, and layout boxes remain **plain semantic HTML** with porcelain surfaces and subtle hairline rims. Liquid Glass is reserved for interactive controls and one small hero preview card.
+`GlassSurfaceProvider` wraps the app with `surface="hybrid"`. Large structural panels, event catalogue cards, and layout boxes remain **plain semantic HTML** with porcelain surfaces and subtle hairline rims. Liquid Glass is reserved for interactive controls and one small hero preview card.
 
 | Product Location | Primary Kit Component (`full` / WebGL2) | Fallback (`lite` / no WebGL2) | Notes |
 |---|---|---|---|
 | Explore Events, Register, Saved, Directions | `GlassButton` (`asChild` for links) | Styled `<a>` / `<button>` | Register uses `material="tinted"` + `#A6192E` |
-| Hero Featured Preview (Speak Sphere) | `GlassCard` (`surface="frosted"`) | Frosted CSS `article` | Single card only; never across catalogue |
-| Motion On/Off Toggle (desktop header) | `Switch` (`controls/Switch`, lazy) | Native `button[role="switch"]` | Decorative static waveform beside it, no sound |
+| Motion On/Off Toggle (desktop header) | `Switch` (`controls/Switch`, lazy) | Native `button[role="switch"]` | Mobile uses a compact waveform, with no sound |
 | Mobile Header Menu | `GlassMenu` (`glass-menu`) | Native disclosure with real links | Safe-area inset respected |
 | Deck Prev / Next Controls | `GlassButtonGroup` | Grouped `<button>` pair | Single shared glass lens |
-| Catalogue View / About / Register Picker | `GlassTabs` | Native `tablist` | All vs Saved; 3 About chapters |
-| Department Filter | `GlassSelect` (`glass-select`) | Native `<select>` | Controlled value synced to URL |
-| Catalogue Search | `GlassSearch` (`glass-search`) | `<input type="search">` + listbox | Events + Departments layers |
+| Departments, About, Team and queue source | `GlassTabs` | Native radio group with arrow-key navigation | One selection track per choice |
+| Catalogue search | `GlassInput` | Native search input | Controlled value filters the same cards and follows the URL |
 | Event Detail Modal / Clear Saved Confirm | `GlassDialog` (`glass-dialog`) | Native `<dialog>.showModal()` | Long content scrolls inside child |
 | FAQs | `GlassAccordion` (`glass-accordion`) | Native `<details>` / `<summary>` | `variant="tiles"`, 4 exact Q&As |
-| Bookmark Feedback | `GlassToaster` (`gather={false}`) *if no root transform* else `role="status"` toast | `role="status"` toast with Undo | Single feedback animation |
+| Bookmark Feedback | Status toast with Undo | `role="status"` toast with Undo | Single feedback animation |
 
 ### Rules Enforced
 - Files inside `src/components/liquid-glass/` are verbatim upstream MIT copies and are **never edited**.
@@ -92,18 +90,13 @@ Single coherent scale: `4 / 8 / 12 / 16 / 24 / 32 / 48 / 64 / 96` px.
   - Desktop portico: `NNRG-Shot-05-Desktop-Entrance-Closeup.png` (3840×2160, matched to V2)
   - Mobile portico: `NNRG-Shot-06-Mobile-Entrance-V2.png` (2160×3840)
   - Logo: `logo.png` (1424×1105), original white field intact, natural aspect ratio, never tinted.
-- **Depth Order (Hero):**
-  1. Sky plate (`sky-{d,m}`)
-  2. Title plane (`<h1>` + pointer-only canvas glint layer)
-  3. Real building & foliage cutout (`campus-{d,m}-fg`, genuine alpha sky mask)
-  4. Near tree depth accent (`trees-{d,m}`, opacity/blur settle only, registered to fg)
-  5. Header & quiet hero overlay controls
-- **Beyond the Gate:** Because no approved interior campus photograph exists, the open gate reveals a deliberate **abstract porcelain-and-cherry glass gallery** introducing the six departments — never fabricated interior architecture.
+- **Hero layers** — One photographic plane retains the original sky, building, signs and foliage. A matching alpha mask limits the title and hover canvas to the visible sky. The two share one camera transform. The desktop roof and mobile sign provide baseline anchors. No badges or event previews float over the campus.
+- **Events** — A measured stack at the right deals into a three-column grid, with two columns on tablets and one on phones. The heading moves up and left during the first deal. Each following row uses its own native scroll interval. Search, saved-only results and reduced motion show the grid immediately.
 
 ## 6. Interaction States & Accessibility
 
 - Minimum contrast: `4.5:1` normal text, `3:1` large text (checked over brightest sky and darkest trees with local contrast scrims, never full-screen dark washes).
-- Visible focus ring: `2px solid #A6192E` with `2px` offset (`outline-offset: 2px`).
+- Visible focus ring: 2px crimson on light backgrounds and pale ruby on dark backgrounds, with inset focus on segments.
 - Touch targets: `≥ 44×44px` on mobile.
 - Selection is never indicated by color alone (active underline, aria-current, lift/rim, checkmarks).
 - Reduced motion (`prefers-reduced-motion: reduce`) and manual Motion Off immediately unpin the hero, render the static masked composition and editorial portico section in normal flow, disable pointer glints, disable auto-turn, and preserve current section, selection, saved items, and focus.
@@ -114,4 +107,4 @@ Single coherent scale: `4 / 8 / 12 / 16 / 24 / 32 / 48 / 64 / 96` px.
 - Header breakpoint: `< 1024px` switches to compact bar (logo, Saved icon + count, compact Register, one-tap Motion toggle, compact menu).
 - Respect `env(safe-area-inset-top)`, `env(safe-area-inset-right)`, `env(safe-area-inset-bottom)`, `env(safe-area-inset-left)` on fixed header, footer, and dialogs.
 - Use `16px` minimum body text and prevent horizontal overflow at `360px` width and `200%` zoom.
-- Hero featured event card (Speak Sphere) moves to the top of Departments on phones to keep the road and entrance uncluttered.
+- Mobile uses a single swipeable selector with fades only on the edges that have more choices.

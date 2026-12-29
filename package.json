@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs",
-    "preview": "sirv dist --port 4173 --host",
+    "preview": "sirv dist --port 4187 --host 127.0.0.1 --dev",
     "lint": "eslint .",
     "typecheck": "tsc -b",
     "test": "vitest run src",
