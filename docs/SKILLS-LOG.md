@@ -1,0 +1,19 @@
+# Skills & Reference Guidance Log
+
+| Skill / Reference | Status | Evidence / Concrete Change Driven |
+|---|---|---|
+| `bilalgursen/liquid-glass` (official kit + `SKILL.md`) | **Used** | Installed verbatim via `npx shadcn@4.24.1 add https://liquidglass.onemorethink.dev/r/liquid-glass.json` into `src/components/liquid-glass/` (MIT license kept). Drives `GlassSurfaceProvider surface="hybrid"`, `GlassButton`, `GlassCard`, `GlassTabs`, `GlassButtonGroup`, `GlassSelect`, `GlassSearch`, `GlassDialog`, `GlassAccordion`, `GlassMenu`, and lazy `Switch`. Enforced 48px mobile row height, `gap-2` (`8px+`) between glass buttons, no WebGL inside repeating grids, and no edits inside `src/components/liquid-glass/`. |
+| `nateherkai/scroll-craft` (`SKILL.md`, `hero-depth.md`, `approved-collection.md`, `doctor.mjs`, `workspace.mjs`) | **Used** | Ran `doctor.mjs` & `workspace.mjs --ensure`. Guided real alpha cutout sky separation, clean ghost-free sky plate, anchored depth planes, separate mobile 3-line framing, and real-pixel verification before delivery. |
+| `greensock/gsap-skills` | **Used** | Single scoped `useGSAP` + `gsap.matchMedia()` + `revertOnUpdate: true` timeline inside CSS sticky hero stage (zero pin-spacer DOM mutations, zero `normalizeScroll`, reversible scrubbing, clean reduced-motion teardown). |
+| `emilkowalski/skills` (press response, easing, perf cheatsheet) | **Used** | Applied `cubic-bezier(0.23, 1, 0.32, 1)` ease-out, transform/opacity-only animation rules, `active:scale-[0.97]` native fallback press response, no `transition: all`, and instant reduced-motion deactivation. |
+| `VoltAgent/awesome-design-md` | **Used** | Used as structural reference for project-root `DESIGN.md` covering Black Cherry tokens, typography scale, spacing scale, glass component map, imagery rules, and mobile safe-area specs. |
+| `Jaksenc/icon-design` | **Used** | Informed six distinct 24-unit grid custom line icons (`src/components/icons/DeptIcons.tsx`) matching Lucide's 2px stroke weight and round caps/joins. |
+| `ehmo/platform-design-skills` (`skills/ios`) | **Used** | Applied `≥44px` minimum touch targets, `env(safe-area-inset-*)` padding, native touch momentum scrolling, and clear mobile bar hierarchy. |
+| `flash-hero/GOATED-UI-SKILL` (`frontend-atlas`) | **Used** | Referenced responsive CSS clamp scales, aspect-ratio cover world geometry, and clean grid discipline. |
+| `Leonxlnx/taste-skill` / `anti-ui-slop` | **Used** | Guided anti-template discipline (editorial porcelain panels, zero neon/rainbow cards, restrained crimson accents, visual critique loop on real captures). |
+| `pbakaus/impeccable` | **Used** | Final visual critique, contrast checking, responsive audit, and focus/accessibility pass against full-size screenshots. |
+| `vercel-labs/agent-skills` (`vercel-react-best-practices`, `web-design-guidelines`) | **Used** | Route-level `React.lazy` code splitting, `vendor-gsap`/`vendor-motion`/`vendor-glass` chunking, `useSyncExternalStore` external stores, zero per-frame React re-renders, ESLint `react-hooks` + `jsx-a11y` clean pass. |
+| `ui-ux-pro-max` & `extract-taste` (local `.agents/skills`) | **Skipped** | Four-panel board `image(20261229-142513).webp` was not present on disk; palette was already locked verbatim in the master prompt specification. |
+| `ChatGPT Images` / `Gemini` / `Google Flow` | **Skipped (not needed)** | All required cutouts, sky plates, portico transitions, and gate leaves were derived cleanly at pixel precision from the six approved campus masters via local compositing (zero altered architecture, zero flicker). |
+| `Hallmark` / `Asterisk` theme resets | **Skipped** | Master prompt explicitly prohibits overriding the locked Black Cherry palette. |
+| `Lenis` smooth scroll | **Skipped** | Native scrolling delivered smooth scrub response with zero touch-momentum interference. |

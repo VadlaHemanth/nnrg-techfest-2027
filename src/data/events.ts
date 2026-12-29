@@ -213,14 +213,178 @@ const RAW_EVENTS: readonly RawEvent[] = [
   },
 ]
 
-export const EVENTS: readonly FestEvent[] = RAW_EVENTS.map((ev, index) => ({
-  id: `${ev.dept}-${slugify(ev.name)}`,
-  dept: ev.dept,
-  name: ev.name,
-  poster: ev.poster,
-  registerUrl: ev.registerUrl,
-  order: index,
-}))
+/**
+ * Verified metadata extracted from each event's official registration page
+ * (docs/source/events/*.txt). Only unambiguously stated fields are listed.
+ * Unlisted fields stay undefined so the UI displays EVENT_DETAILS_FALLBACK_NOTE.
+ */
+const VERIFIED_META: Record<
+  string,
+  Pick<FestEvent, 'fee' | 'team' | 'date' | 'venue' | 'sourceNote'>
+> = {
+  'cse-paper-presentation': {
+    fee: '₹400 / team',
+    team: 'Team of 1–2',
+    date: '29–30 Jan 2027',
+    venue: 'NNRG CSE Block',
+  },
+  'cse-pro-champs': {
+    fee: '₹100',
+    team: 'Solo',
+    date: '29–30 Jan 2027',
+    venue: 'NNRG CSE Block',
+  },
+  'cse-app-expo': {
+    fee: '₹200 / team',
+    team: 'Team of 2',
+    date: '29–30 Jan 2027',
+    venue: 'NNRG CSE Block',
+  },
+  'cse-mind-freak': {
+    fee: '₹300 / team',
+    team: 'Team of 2–3',
+    date: '29–30 Jan 2027',
+    venue: 'NNRG CSE Block',
+  },
+  'cse-esports': {
+    fee: '₹100 / person',
+    team: 'Team of 1–4',
+    date: '29–30 Jan 2027',
+    venue: 'NNRG CSE Block',
+  },
+  'cse-technova': {
+    fee: '₹100 / person',
+    team: 'Team of 1–2',
+    date: '29–30 Jan 2027',
+    venue: 'NNRG CSE Block',
+  },
+  'cse-tech-trio': {
+    fee: '₹100',
+    team: 'Solo',
+    date: '29–30 Jan 2027',
+    venue: 'NNRG CSE Block',
+  },
+  'cse-cluetron': {
+    fee: '₹100 / team',
+    team: 'Team of 2',
+    date: '29–30 Jan 2027',
+    venue: 'NNRG CSE Block',
+  },
+  'aiml-speak-sphere': {
+    fee: '₹100 / person',
+    team: 'Individual',
+    date: 'Feb 26, 2027',
+    venue: 'Seminar Hall',
+  },
+  'aiml-tech-titans': {
+    fee: '₹300 / team',
+    team: '1–3 Members',
+    date: 'Feb 26, 2027',
+    venue: 'Seminar Hall',
+  },
+  'aiml-idea2app': {
+    fee: '₹100 / person',
+    team: '1–3 Members',
+    date: 'Feb 26, 2027',
+    venue: 'T06',
+  },
+  'aiml-paper-presentation': {
+    fee: '₹400 / team',
+    team: '1–2 Members',
+    date: 'Feb 26, 2027',
+    venue: 'T08',
+  },
+  'aiml-battle-grounds-nnrg': {
+    fee: 'Solo ₹100 / Team ₹300',
+    team: 'Solo / Squad (1–4)',
+    date: '14 Feb 2027',
+    venue: 'NNRG Esports Arena · AI & ML Block',
+  },
+  'aiml-codemania': {
+    fee: '₹100 / person',
+    team: 'Individual',
+    date: 'Feb 26, 2027',
+    venue: 'Computer Lab',
+  },
+  'ds-code-diffuse': {
+    fee: '₹100 / person',
+    date: '26–27 Feb 2027',
+  },
+  'ds-imposter-exe': {
+    fee: '₹100 / participant',
+    team: 'Team of 3',
+    date: '26–27 Feb 2027',
+  },
+  'ds-paper-presentation': {
+    fee: '₹400 / team',
+    team: '1–3 Members',
+    date: '29–30 Jan 2027',
+  },
+  'ds-c-hunt': {
+    fee: '₹200 / team',
+    team: '2 Members',
+    date: '26–27 Feb 2027',
+  },
+  'ds-tech-memes': {
+    fee: '₹100 / person',
+    team: '2 Members',
+    date: '26–27 Feb 2027',
+  },
+  'ds-tech-tic-tac-toe': {
+    fee: '₹200 / team',
+    team: '3 Members',
+    date: '26–27 Feb 2027',
+  },
+  'ece-project-expo': {
+    fee: '₹200 / team',
+    team: '1–4 Members',
+  },
+  'ece-paper-presentation': {
+    fee: '₹150 / team',
+    team: '1–3 Members',
+  },
+  'ece-tech-code-strome': {
+    fee: '₹200 / team',
+    team: '1–2 Members',
+  },
+  'ece-knowledge-ninjas': {
+    fee: '₹200 / team',
+    team: '1–2 Members',
+  },
+  'ece-treasure-hunt': {
+    fee: '₹200 / team',
+    team: '1–2 Members',
+  },
+  'ece-tech-tambola': {
+    fee: '₹200 / team',
+    team: '1–2 Members',
+    date: '29–30 Jan 2027',
+    venue: 'ECE Block, NNRG Campus',
+  },
+  'hs-poster-presentation': {
+    fee: '₹200 / team',
+    team: 'Team of 1–3 Members',
+    date: 'February 25, 2027',
+  },
+  'hs-devinette': {
+    fee: '₹50 / team (round 1)',
+    team: 'Team of 1–3 Members',
+  },
+}
+
+export const EVENTS: readonly FestEvent[] = RAW_EVENTS.map((ev, index) => {
+  const id = `${ev.dept}-${slugify(ev.name)}`
+  const meta = VERIFIED_META[id]
+  return {
+    id,
+    dept: ev.dept,
+    name: ev.name,
+    poster: ev.poster,
+    registerUrl: ev.registerUrl,
+    order: index,
+    ...(meta ?? {}),
+  }
+})
 
 export const EVENT_BY_ID: Readonly<Record<string, FestEvent>> = Object.fromEntries(
   EVENTS.map((e) => [e.id, e]),

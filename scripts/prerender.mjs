@@ -1,0 +1,49 @@
+import fs from 'node:fs/promises'
+import path from 'node:path'
+import { pathToFileURL } from 'node:url'
+
+const DIST_DIR = path.resolve('dist')
+const SSR_ENTRY = path.resolve('dist-ssr/entry-server.js')
+
+const templateRaw = await fs.readFile(path.join(DIST_DIR, 'index.html'), 'utf8')
+// Remove default static <title> and <meta name="description"> placeholders so per-route head takes precedence
+const template = templateRaw
+  .replace(/<title>[\s\S]*?<\/title>\s*/i, '')
+  .replace(/<meta\s+name="description"[\s\S]*?\/>\s*/i, '')
+
+const { render } = await import(pathToFileURL(SSR_ENTRY).href)
+
+// Read department & event IDs cleanly via Vite SSR module load or parse built files
+const { createServer } = await import('vite')
+const server = await createServer({
+  logLevel: 'error',
+  server: { middlewareMode: true },
+  appType: 'custom',
+})
+let routes = ['/', '/events', '/saved', '/register']
+try {
+  const { DEPARTMENTS } = await server.ssrLoadModule('/src/data/departments.ts')
+  const { EVENTS } = await server.ssrLoadModule('/src/data/events.ts')
+  routes = [
+    ...routes,
+    ...DEPARTMENTS.map((d) => `/departments/${d.id}`),
+    ...EVENTS.map((e) => `/events/${e.id}`),
+  ]
+} finally {
+  await server.close()
+}
+
+let renderedCount = 0
+for (const route of routes) {
+  const { html, head } = render(route)
+  const doc = template.replace('<!--app-head-->', head).replace('<!--app-html-->', html)
+  const outPath =
+    route === '/'
+      ? path.join(DIST_DIR, 'index.html')
+      : path.join(DIST_DIR, route.slice(1), 'index.html')
+  await fs.mkdir(path.dirname(outPath), { recursive: true })
+  await fs.writeFile(outPath, doc)
+  renderedCount++
+}
+
+console.log(`PRERENDER_OK routes=${renderedCount}`)

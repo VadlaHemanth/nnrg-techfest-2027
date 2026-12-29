@@ -14,6 +14,21 @@ export default defineConfig(({ isSsrBuild }) => ({
     target: isSsrBuild ? 'node22' : 'es2022',
     cssCodeSplit: true,
     sourcemap: false,
+    ...(isSsrBuild
+      ? {}
+      : {
+          rolldownOptions: {
+            output: {
+              manualChunks(id: string) {
+                if (id.includes('node_modules/gsap') || id.includes('@gsap/react')) return 'vendor-gsap'
+                if (id.includes('node_modules/motion') || id.includes('framer-motion')) return 'vendor-motion'
+                if (id.includes('src/components/liquid-glass')) return 'vendor-glass'
+                if (id.includes('node_modules/@ui-sdk')) return 'vendor-ui-sdk'
+                return undefined
+              },
+            },
+          },
+        }),
   },
   ssr: {
     noExternal: ['gsap', '@gsap/react', 'motion'],
