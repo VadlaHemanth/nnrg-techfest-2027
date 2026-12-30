@@ -1,4 +1,4 @@
-import { constrainedDevice, hasHardwareGlass } from './capabilities'
+import { constrainedDevice, hasHardwareGlass, onGraphicsReady } from './capabilities'
 import { getMotionEnabled, pauseForPerformance, subscribeMotion } from '@/state/motion'
 import { useSyncExternalStore } from 'react'
 
@@ -48,13 +48,15 @@ function ensureInit() {
   initialized = true
   currentMode = computeInitialMode()
 
-  subscribeMotion(() => {
+  const update = () => {
     const next = computeInitialMode()
     if (next !== currentMode) {
       currentMode = next
       notify()
     }
-  })
+  }
+  subscribeMotion(update)
+  onGraphicsReady(update)
 
   // Downgrade gracefully if any WebGL canvas loses its context
   window.addEventListener(

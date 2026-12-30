@@ -230,3 +230,44 @@ test('static mode avoids enhanced dialog downloads and preserves the light theme
   await expect(page.getByRole('heading', { name: 'Saved Events', exact: true })).toBeVisible()
   expect(heavy).toEqual([])
 })
+
+test('static campus reserves the final poster ratio before image decode', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('nnrg.motion.v1', 'off'))
+  await page.goto('/')
+  const first = page.locator('.event-poster').first()
+  const measure = () => first.evaluate(el => {
+    const rect = el.getBoundingClientRect()
+    return { width: rect.width, height: rect.height }
+  })
+  const before = await measure()
+  expect(before.width / before.height).toBeCloseTo(16 / 9, 2)
+  await page.getByRole('link', { name: 'Explore Events' }).click()
+  await expect(first.locator('img')).toHaveJSProperty('naturalWidth', 800)
+  expect(await measure()).toEqual(before)
+})
+
+test('a delayed graphics check respects a newer motion preference', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'hardwareConcurrency', { value: 8 })
+    Object.defineProperty(navigator, 'deviceMemory', { value: 8 })
+    class PendingProbe {
+      onmessage?: (event: MessageEvent) => void
+      constructor() {
+        window.addEventListener('finish-probe', () => {
+          this.onmessage?.(new MessageEvent('message', { data: true }))
+        }, { once: true })
+        document.documentElement.dataset.probeStarted = 'true'
+      }
+      terminate() {}
+    }
+    Object.defineProperty(window, 'Worker', { value: PendingProbe })
+  })
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('html')).toHaveAttribute('data-probe-started', 'true')
+  await page.evaluate(() => {
+    window.dispatchEvent(new StorageEvent('storage', { key: 'nnrg.motion.v1', newValue: 'off' }))
+    window.dispatchEvent(new Event('finish-probe'))
+  })
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'off')
+  await expect(page.locator('header [data-glass-host]')).toHaveCount(0)
+})

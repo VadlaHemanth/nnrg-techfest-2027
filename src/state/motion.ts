@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { defaultMotion } from '@/lib/capabilities'
+import { defaultMotion, onGraphicsReady } from '@/lib/capabilities'
 
 export type MotionChoice = 'on' | 'off'
 
@@ -68,10 +68,10 @@ function capturePosition() {
   }
 }
 
-function recompute() {
+function recompute(initialProbe = false) {
   const next = shouldMove()
   if (next !== effective) {
-    const restore = capturePosition()
+    const restore = initialProbe && scrollY === 0 ? null : capturePosition()
     effective = next
     syncHtmlClass(effective)
     for (const l of listeners) l()
@@ -85,6 +85,7 @@ function ensureInit() {
   if (initialized || typeof window === 'undefined') return
   initialized = true
   userChoice = readStored()
+  onGraphicsReady(() => recompute(true))
   try {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
     osReduced = mq.matches

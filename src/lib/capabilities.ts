@@ -1,3 +1,6 @@
+import { probeGraphics } from './graphicsProbe'
+import ProbeWorker from './graphics.worker?worker&inline'
+
 // Keep the GPU probe local. Never store or transmit hardware identifiers.
 export function constrainedDevice(nav: {
   deviceMemory?: number
@@ -12,30 +15,51 @@ export function constrainedDevice(nav: {
 }
 
 let supported: boolean | undefined
+let checking = false
+const listeners = new Set<() => void>()
+
+export function onGraphicsReady(listener: () => void) {
+  if (supported === undefined) listeners.add(listener)
+}
+
+function resolveGraphics(value: boolean) {
+  supported = value
+  for (const listener of listeners) listener()
+  listeners.clear()
+}
 
 export function hasHardwareGlass() {
   if (supported !== undefined) return supported
-  if (typeof document === 'undefined') return false
-  try {
-    const gl = document.createElement('canvas').getContext('webgl2', {
-      alpha: true,
-      antialias: false,
-      powerPreference: 'default',
-      failIfMajorPerformanceCaveat: true,
-    })
-    if (!gl) return (supported = false)
-    const info = gl.getExtension('WEBGL_debug_renderer_info')
-    const software =
-      info &&
-      /swiftshader|llvmpipe|softpipe|software rasterizer/i.test(
-        gl.getParameter(info.UNMASKED_RENDERER_WEBGL),
-      )
-    gl.getExtension('WEBGL_lose_context')?.loseContext()
-    supported = !software
-  } catch {
-    supported = false
+  if (checking || typeof document === 'undefined') return false
+  checking = true
+  const fallback = () => {
+    requestAnimationFrame(() => resolveGraphics(probeGraphics(document.createElement('canvas'))))
   }
-  return supported
+  if (typeof OffscreenCanvas === 'undefined' || typeof Worker === 'undefined') {
+    fallback()
+    return false
+  }
+  try {
+    const worker = new ProbeWorker()
+    const timeout = setTimeout(() => {
+      worker.terminate()
+      resolveGraphics(false)
+    }, 3000)
+    worker.onmessage = event => {
+      clearTimeout(timeout)
+      worker.terminate()
+      resolveGraphics(event.data === true)
+    }
+    worker.onerror = event => {
+      event.preventDefault()
+      clearTimeout(timeout)
+      worker.terminate()
+      fallback()
+    }
+  } catch {
+    fallback()
+  }
+  return false
 }
 
 export function defaultMotion() {
