@@ -7,17 +7,18 @@ import { FaqSection } from '@/components/sections/FaqSection'
 import { HowToRegisterSection } from '@/components/sections/HowToRegisterSection'
 import { TeamSection } from '@/components/sections/TeamSection'
 import { HeroScene } from '@/scene/HeroScene'
+import { getMotionEnabled } from '@/state/motion'
 
 export function HomePage() {
   const main = useRef<HTMLElement>(null)
 
-  // Let the browser skip distant text at startup, but measure the whole grid
-  // together before it comes into view so rows never grow during the deal.
+  // Let static startups skip distant cards, while motion mode measures the
+  // deck during startup so mid-scroll layout never spikes during the camera.
   useLayoutEffect(() => {
     const page = main.current!
     const events = page.querySelector('#departments')
     const prepare = () => page.removeAttribute('data-campus-start')
-    if (!events || location.hash || scrollY || !('IntersectionObserver' in window)) {
+    if (!events || location.hash || scrollY || getMotionEnabled() || !('IntersectionObserver' in window)) {
       prepare()
       return
     }

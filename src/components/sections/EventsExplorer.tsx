@@ -10,8 +10,8 @@ import { useGlassActive, useHydrated } from '@/lib/glassReady'
 import { useSaved } from '@/state/saved'
 import { EventDeck } from './EventDeck'
 
-const GlassInput = lazy(() =>
-  import('@/components/liquid-glass/glass-input').then((m) => ({ default: m.GlassInput })),
+const GlassLayer = lazy(() =>
+  import('@/components/liquid-glass/glass-layer').then((m) => ({ default: m.GlassLayer })),
 )
 
 type DeptFilter = 'all' | DeptId
@@ -27,50 +27,17 @@ const choices: TabOption<DeptFilter>[] = [
 
 function EventFilter({ query, change }: { query: string; change: (q: string) => void }) {
   const ref = useRef<HTMLDivElement>(null)
-  const [editing, setEditing] = useState(false)
-  const active = useGlassActive({ deferUntilVisible: true, targetRef: ref })
+  const inputRef = useRef<HTMLInputElement>(null)
+  const active = useGlassActive()
   const hydrated = useHydrated()
   // The router may commit a navigation after the browser restores a controlled
   // input. Reflect each edit immediately, even during a pending navigation.
   const [draft, setDraft] = useState<string | null>(null)
-  function type(value: string) {
-    setDraft(value)
-    change(value)
+  const value = draft ?? query
+  function type(next: string) {
+    setDraft(next)
+    change(next)
   }
-  const input = {
-    disabled: !hydrated,
-    type: 'search',
-    'aria-label': 'Search events and departments',
-    placeholder: 'Search events',
-    value: draft ?? query,
-    autoComplete: 'off',
-  }
-  const fallback = (
-    <div className="event-input flex h-12 items-center gap-1.5 rounded-full px-3 sm:gap-2 sm:px-4">
-      <Search aria-hidden className="size-4 shrink-0" />
-      <input
-        {...input}
-        onFocus={() => setEditing(true)}
-        onBlur={() => {
-          setEditing(false)
-          setDraft(null)
-        }}
-        className="min-w-0 flex-1"
-        onChange={(e) => type(e.target.value)}
-      />
-      {query && (
-        <button
-          type="button"
-          aria-label="Clear search"
-          onPointerDown={(event) => event.preventDefault()}
-          onClick={() => type('')}
-          className="-mr-2 grid size-10 shrink-0 place-items-center"
-        >
-          <X aria-hidden className="size-4" />
-        </button>
-      )}
-    </div>
-  )
   return (
     <div
       ref={ref}
@@ -78,23 +45,43 @@ function EventFilter({ query, change }: { query: string; change: (q: string) => 
       onPointerDownCapture={event => event.currentTarget.setAttribute('data-pointer', '')}
       onBlurCapture={event => event.currentTarget.removeAttribute('data-pointer')}
     >
-      {active && !editing ? (
-        <Suspense fallback={fallback}>
-          <GlassInput
-            {...input}
-            size="lg"
-            material="tinted"
-            className="w-full bg-white dark:bg-[#2a1d25]"
-            inputClassName="!text-base placeholder:!text-[var(--muted-foreground)]"
-            start={<Search aria-hidden />}
-            onValueChange={type}
-            onBlur={() => setDraft(null)}
-            clearLabel="Clear search"
-          />
-        </Suspense>
-      ) : (
-        fallback
-      )}
+      <div
+        data-glass-host={active ? '' : undefined}
+        className="event-input relative flex h-12 w-full items-center gap-1.5 rounded-full px-3 sm:gap-2 sm:px-4"
+      >
+        {active && (
+          <Suspense fallback={null}>
+            <GlassLayer material="clear" surface="hybrid" swell={false} backdrop="section" />
+          </Suspense>
+        )}
+        <Search aria-hidden className="relative z-1 size-4 shrink-0 text-[var(--muted-foreground)]" />
+        <input
+          ref={inputRef}
+          disabled={!hydrated}
+          type="search"
+          aria-label="Search events and departments"
+          placeholder="Search events"
+          value={value}
+          autoComplete="off"
+          onBlur={() => setDraft(null)}
+          className="relative z-1 h-full min-w-0 flex-1 bg-transparent text-[var(--foreground)]"
+          onChange={(e) => type(e.target.value)}
+        />
+        {value && (
+          <button
+            type="button"
+            aria-label="Clear search"
+            onPointerDown={(event) => event.preventDefault()}
+            onClick={() => {
+              type('')
+              inputRef.current?.focus({ preventScroll: true })
+            }}
+            className="relative z-1 -mr-2 grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-[var(--muted-foreground)]"
+          >
+            <X aria-hidden className="size-4" />
+          </button>
+        )}
+      </div>
     </div>
   )
 }
@@ -163,7 +150,6 @@ export function EventsExplorer({ standalone = false }: { standalone?: boolean })
         </div>
         <Tabs
           aria-label="Filter events by department"
-          deferUntilVisible
           value={dept?.id ?? 'all'}
           options={choices}
           onValueChange={(dept) => update({ dept })}

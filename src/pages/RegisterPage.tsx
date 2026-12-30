@@ -197,11 +197,11 @@ export function RegisterPage() {
         {/* Event Picker */}
         <section aria-label="Pick events to register" className="mt-12">
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="min-w-0">
+            <div className="w-full min-w-0 max-w-xs">
               <Tabs
                 aria-label="Event picker source"
                 size="lg"
-                                value={pickerTab}
+                value={pickerTab}
                 onValueChange={setPickerTab}
                 options={[
                   { value: 'all', label: `All Events (${EVENTS.length})` },

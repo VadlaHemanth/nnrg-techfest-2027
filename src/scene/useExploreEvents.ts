@@ -4,7 +4,7 @@ import { getMotionEnabled, subscribeMotion } from '@/state/motion'
 import { SCENE_BANDS } from './sceneStore'
 
 // Drive the native scroll position. The same ScrollTrigger still owns the whole camera.
-export function useExploreEvents(camera: RefObject<boolean>, loadEntrance: () => void, failed: boolean) {
+export function useExploreEvents(camera: RefObject<boolean>, failed: boolean) {
   const navigate = useNavigate()
   const location = useLocation()
   const active = useRef<AbortController | null>(null)
@@ -36,7 +36,6 @@ export function useExploreEvents(camera: RefObject<boolean>, loadEntrance: () =>
     if (track <= 0) return
     event.preventDefault()
     active.current?.abort()
-    loadEntrance()
     const controller = new AbortController()
     active.current = controller
     const { signal } = controller

@@ -10,6 +10,7 @@ import {
   subscribeSceneProgress,
 } from './sceneStore'
 import { createTitleGlow, type TitleGlowController } from './titleGlow'
+import { useHydrated } from '@/lib/glassReady'
 import { getMotionEnabled, pauseForPerformance, useMotionEnabled } from '@/state/motion'
 import { setFxDegraded, useFxMode } from '@/lib/fx'
 import { cn } from '@/lib/utils'
@@ -115,10 +116,10 @@ export function HeroScene() {
   const [sceneError, setSceneError] = useState<string | null>(null)
   const [sceneKey, setSceneKey] = useState(0)
   const [tlReadyTick, setTlReadyTick] = useState(0)
-  const [world2Ready, setWorld2Ready] = useState(false)
+  const hydrated = useHydrated()
   const [porticoLoaded, setPorticoLoaded] = useState(false)
   const [showBackup, setShowBackup] = useState(false)
-  const explore = useExploreEvents(cameraReady, () => setWorld2Ready(true), Boolean(sceneError))
+  const explore = useExploreEvents(cameraReady, Boolean(sceneError))
 
   useEffect(() => {
     if (!motionOn || !getMotionEnabled() || sceneError || runtime) return
@@ -130,26 +131,6 @@ export function HeroScene() {
     return () => { cancelled = true }
   }, [motionOn, runtime, sceneError])
 
-  // Defer portico & gate media until first scroll or 1s idle so mobile LCP gets 100% bandwidth
-  useEffect(() => {
-    if (!motionOn || !getMotionEnabled() || world2Ready || sceneError) return
-    let done = false
-    const activate = () => {
-      if (done) return
-      done = true
-      setWorld2Ready(true)
-      window.removeEventListener('scroll', activate)
-      window.clearTimeout(timer)
-    }
-    const timer = window.setTimeout(activate, 1000)
-    window.addEventListener('scroll', activate, { passive: true, once: true })
-    return () => {
-      done = true
-      window.clearTimeout(timer)
-      window.removeEventListener('scroll', activate)
-    }
-  }, [world2Ready, motionOn, sceneError])
-
   // Measure viewport orientation and font metrics safely on client
   useLayoutEffect(() => {
     const stage = stageRef.current
@@ -159,8 +140,10 @@ export function HeroScene() {
     let height = 0
     const measure = () => {
       if (!mounted) return
-      const vw = width = stage.clientWidth
-      const vh = height = stage.clientHeight
+      const vw = stage.clientWidth
+      const vh = stage.clientHeight
+      width = vw
+      height = vh
       const mob = vw / vh <= 0.8
       setIsMobile(mob)
       setNarrowMobile(vw < 600)
@@ -623,7 +606,9 @@ export function HeroScene() {
     )
 
     cameraReady.current = true
+    section.dataset.cameraReady = ''
     return () => {
+      delete section.dataset.cameraReady
       cameraReady.current = false
       mm.revert()
     }
@@ -685,7 +670,7 @@ export function HeroScene() {
     }
   }, [motionOn, sceneKey, fx])
 
-  const entranceReady = motionOn && world2Ready && !sceneError
+  const entranceReady = hydrated && motionOn && !sceneError
   const gate = isMobile ? MOBILE_GATE : DESKTOP_GATE
   const lines = isMobile && narrowMobile ? ['NNRG', 'TECH FEST', '2027'] : ['NNRG', 'TECH FEST 2027']
 
@@ -786,6 +771,7 @@ export function HeroScene() {
 
           {/* WORLD 2: Portico closeup + opening black metal gate leaves (always mounted so GSAP binds refs reliably) */}
           <div
+            data-entrance=""
             ref={world2Ref}
             aria-hidden="true"
             className="hero-world pointer-events-none z-20 opacity-0"
@@ -817,10 +803,9 @@ export function HeroScene() {
                 src={entranceReady ? '/media/portico-d-1920.webp' : undefined}
                 key={sceneKey}
                 onLoad={() => setPorticoLoaded(true)}
-                onError={() => setSceneError('The campus entrance could not load.')}
+                onError={() => pauseForPerformance()}
                 alt=""
                 className="h-full w-full object-cover"
-                fetchPriority="low"
                 decoding="async"
               />
             </picture>
@@ -861,8 +846,8 @@ export function HeroScene() {
                 <img
                   ref={gateLeftRef}
                   src={entranceReady ? '/media/gate-d-left.webp' : undefined}
+                  onError={() => pauseForPerformance()}
                   alt=""
-                  fetchPriority="low"
                   decoding="async"
                   className="absolute top-0 left-0 h-full object-cover"
                   style={{
@@ -883,8 +868,8 @@ export function HeroScene() {
                 <img
                   ref={gateRightRef}
                   src={entranceReady ? '/media/gate-d-right.webp' : undefined}
+                  onError={() => pauseForPerformance()}
                   alt=""
-                  fetchPriority="low"
                   decoding="async"
                   className="absolute top-0 right-0 h-full object-cover"
                   style={{
@@ -907,15 +892,6 @@ export function HeroScene() {
             }}
           />
 
-          <div className="campus-intro" aria-hidden="true">
-            <div className="campus-intro-mark">
-              <svg viewBox="0 0 220 78" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M2 76h216M8 76V42h45V30h30V16h54v14h30v12h45v34M53 76V43h114v33M83 30h54M65 52v24m12-24v24m66-24v24m12-24v24M93 76V55h34v21M21 53h19m-19 9h19m140-9h19m-19 9h19" />
-              </svg>
-              <strong>NNRG</strong>
-              <span>TECH FEST 2027</span>
-            </div>
-          </div>
           <HeroOverlay overlayRef={overlayRef} onExplore={explore} />
 
           {/* Skip intro link (visible on focus for keyboard/hurried visitors) */}

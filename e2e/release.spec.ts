@@ -199,11 +199,13 @@ test('enhanced controls, context loss and search keep the same department and ac
   browserName,
 }) => {
   test.skip(browserName !== 'chromium', 'SwiftShader WebGL2 context check')
+  test.setTimeout(150000)
   await page.goto('/events?qa=1&fx=full')
   const tabs = page.getByRole('radiogroup', { name: 'Filter events by department' })
   // Cold SwiftShader startup can block the first accessible tree query on high-DPR phones.
+  await expect(page.locator('html')).not.toHaveAttribute('data-campus-loading', '', { timeout: 45000 })
   await expect(tabs).toHaveAttribute('data-glass-host', '', { timeout: 45000 })
-  await expect(page.locator('header [data-glass-ready]').first()).toBeVisible()
+  await expect(page.locator('header [data-glass-ready]').first()).toBeVisible({ timeout: 45000 })
   await tabs.getByRole('radio', { name: /CSE \(AI/ }).click()
   await expect(page.locator('[data-deck-card]')).toHaveCount(6)
   await expect(page.locator('.event-search [data-glass-host]')).toBeVisible()

@@ -61,7 +61,7 @@ export function App() {
           </Routes>
         </Suspense>
       )}
-      <div aria-hidden="true" className="nnrg-page-vignette" />
+      <div aria-hidden="true" data-glass-skip="" className="nnrg-page-vignette" />
       <ToastRegion />
     </>
   )

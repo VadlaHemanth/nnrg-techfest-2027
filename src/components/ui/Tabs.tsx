@@ -1,11 +1,9 @@
-import { lazy, Suspense, useLayoutEffect, useRef, type ReactNode } from 'react'
-import type { GlassSurface } from '@/components/liquid-glass/glass-surface'
-import type { GlassTabOption } from '@/components/liquid-glass/glass-tabs'
+import { lazy, Suspense, useLayoutEffect, useRef, type ReactNode, type PointerEvent } from 'react'
 import { useGlassActive, useHydrated } from '@/lib/glassReady'
 import { cn } from '@/lib/utils'
 
-const LazyGlassTabs = lazy(() =>
-  import('@/components/liquid-glass/glass-tabs').then((m) => ({ default: m.GlassTabs })),
+const GlassLayer = lazy(() =>
+  import('@/components/liquid-glass/glass-layer').then(module => ({ default: module.GlassLayer })),
 )
 
 export interface TabOption<T extends string> {
@@ -21,10 +19,24 @@ export interface TabsProps<T extends string> {
   onValueChange: (value: T) => void
   'aria-label': string
   size?: 'sm' | 'md' | 'lg'
-  surface?: GlassSurface
-  highlightClassName?: string
   deferUntilVisible?: boolean
   className?: string
+}
+
+type Cell = { x: number; y: number; width: number; height: number }
+type Drag = { id: number; x: number; y: number; from: number; moving: boolean }
+
+function nearest(cells: Cell[], x: number, y: number) {
+  let closest = 0
+  let distance = Infinity
+  cells.forEach((cell, index) => {
+    const d = Math.hypot(cell.x + cell.width / 2 - x, cell.y + cell.height / 2 - y)
+    if (d < distance) {
+      closest = index
+      distance = d
+    }
+  })
+  return closest
 }
 
 export function Tabs<T extends string>({
@@ -32,123 +44,165 @@ export function Tabs<T extends string>({
   value,
   onValueChange,
   'aria-label': ariaLabel,
-  size = 'lg',
-  surface = 'liquid',
-  highlightClassName = 'bg-white shadow-sm dark:bg-[#683040]',
   deferUntilVisible = false,
   className = '',
 }: TabsProps<T>) {
-  const wrapRef = useRef<HTMLDivElement>(null)
+  const rail = useRef<HTMLDivElement>(null)
+  const indicator = useRef<HTMLSpanElement>(null)
+  const cells = useRef<Cell[]>([])
+  const drag = useRef<Drag | null>(null)
+  const suppressClick = useRef(false)
   const hydrated = useHydrated()
-  const glassActive = useGlassActive({ deferUntilVisible, targetRef: wrapRef })
+  const glass = useGlassActive({ deferUntilVisible, targetRef: rail })
+  const selected = options.findIndex(option => option.value === value)
 
-  // Center the selected option within its own scrollport without moving the document.
+  // Keep the same native controls mounted when the optical layer becomes ready.
+  // A single selection plane can move between rows as well as along a row.
+  function place(index: number, dx = 0, dy = 0) {
+    const box = cells.current[index]
+    const lens = indicator.current
+    if (!box || !lens) return
+    lens.style.transform = `translate3d(${box.x + dx}px,${box.y + dy}px,0) scaleX(${box.width / 100})`
+  }
+
   useLayoutEffect(() => {
-    const root = wrapRef.current
-    if (!root) return
-    const fade = () => {
-      root.toggleAttribute('data-more-left', root.scrollLeft > 2)
-      root.toggleAttribute('data-more-right', root.scrollLeft + root.clientWidth < root.scrollWidth - 2)
+    const root = rail.current!
+    const buttons = Array.from(root.querySelectorAll<HTMLElement>('[role=radio]'))
+    const measure = () => {
+      cells.current = buttons.map(button => ({
+        x: button.offsetLeft, y: button.offsetTop, width: button.offsetWidth, height: button.offsetHeight,
+      }))
+      if (!drag.current) place(buttons.findIndex(button => button.getAttribute('aria-checked') === 'true'))
+      root.dataset.measured = ''
     }
-    root.addEventListener('scroll', fade, { passive: true })
-    const align = () => {
-      fade()
-      const active = root.querySelector<HTMLElement>('[role=radio][aria-checked=true]')
-      if (!active) return
-      const box = active.getBoundingClientRect()
-      const clip = root.getBoundingClientRect()
-      if (box.left < clip.left + 30 || box.right > clip.right - 30)
-        root.scrollLeft += box.left - clip.left + (box.width - clip.width) / 2
-    }
-    align()
-    const observer = new ResizeObserver(align)
+    measure()
+    const observer = new ResizeObserver(measure)
     observer.observe(root)
-    const swaps = new MutationObserver(align)
-    swaps.observe(root, { childList: true, subtree: true })
-    return () => {
-      observer.disconnect()
-      swaps.disconnect()
-      root.removeEventListener('scroll', fade)
-    }
-  }, [value, glassActive])
+    buttons.forEach(button => observer.observe(button))
+    return () => observer.disconnect()
+  }, [options.length])
 
-  const fallback = (
-    <div
-      role="radiogroup"
-      aria-label={ariaLabel}
-      className={cn(
-        'inline-flex items-center gap-1 rounded-full bg-black/[.055] p-1 dark:bg-white/[.09]',
-        size === 'lg' ? 'h-12' : size === 'md' ? 'h-10' : 'h-9',
-        className,
-      )}
-    >
-      {options.map((opt) => {
-        const active = opt.value === value
-        return (
+  useLayoutEffect(() => { place(selected) }, [selected])
+
+  const choose = (index: number) => {
+    place(index)
+    if (index !== selected) onValueChange(options[index].value)
+    rail.current?.querySelectorAll<HTMLElement>('[role=radio]')[index]?.focus({ preventScroll: true })
+  }
+
+  function end(e: PointerEvent<HTMLDivElement>) {
+    const g = drag.current
+    if (!g || g.id !== e.pointerId) return
+    drag.current = null
+    delete e.currentTarget.dataset.tracking
+    if (!g.moving || e.type !== 'pointerup') {
+      place(selected)
+      return
+    }
+    suppressClick.current = true
+    const from = cells.current[g.from]
+    if (!from) {
+      place(selected)
+      return
+    }
+    const dx = e.clientX - g.x
+    const dy = e.clientY - g.y
+    const to = nearest(cells.current, from.x + from.width / 2 + dx, from.y + from.height / 2 + dy)
+    const swipe = to === g.from && Math.abs(dx) > 28
+    choose(swipe ? Math.max(0, Math.min(options.length - 1, to + Math.sign(dx))) : to)
+  }
+
+  return (
+    <div className="tab-rail">
+      <div
+        ref={rail}
+        role="radiogroup"
+        aria-label={ariaLabel}
+        data-count={options.length}
+        data-glass-host={glass ? '' : undefined}
+        className={cn('tab-track', className)}
+        onPointerDown={e => {
+          if (!e.isPrimary || e.button !== 0) return
+          suppressClick.current = false
+          const button = (e.target as Element).closest<HTMLElement>('[data-option]')
+          if (!button) return
+          drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, from: Number(button.dataset.option), moving: false }
+        }}
+        onPointerMove={e => {
+          const g = drag.current
+          if (!g || g.id !== e.pointerId) return
+          const dx = e.clientX - g.x
+          const dy = e.clientY - g.y
+          if (!g.moving) {
+            if (Math.hypot(dx,dy) < 7) return
+            if (Math.abs(dy) > Math.abs(dx)) {
+              drag.current = null
+              return
+            }
+            g.moving = true
+            e.currentTarget.dataset.tracking = ''
+            try {
+              e.currentTarget.setPointerCapture(e.pointerId)
+            } catch {
+              // Fast flicks can deliver pointermove after touchEnd.
+            }
+          }
+          const from = cells.current[g.from]
+          const last = cells.current[cells.current.length - 1]
+          if (!from || !last) return
+          const right = Math.max(...cells.current.map(c => c.x + c.width))
+          place(g.from, Math.max(4 - from.x, Math.min(dx, right - from.width - from.x)),
+            Math.max(4 - from.y, Math.min(dy, last.y - from.y)))
+        }}
+        onPointerUp={end}
+        onPointerCancel={end}
+        onLostPointerCapture={e => { if (e.target === e.currentTarget) end(e) }}
+        onClickCapture={e => {
+          if (suppressClick.current && e.detail) {
+            e.preventDefault()
+            e.stopPropagation()
+            suppressClick.current = false
+          }
+        }}
+      >
+        {glass && <Suspense fallback={null}><GlassLayer surface="hybrid" swell={false} backdrop="section" /></Suspense>}
+        <span className="tab-indicator" aria-hidden ref={indicator} />
+        {options.map((option,index) => (
           <button
-            key={opt.value}
+            key={option.value}
             type="button"
             disabled={!hydrated}
             role="radio"
-            aria-checked={active}
-            tabIndex={active ? 0 : -1}
-            onKeyDown={(e) => {
-              const at = options.indexOf(opt)
-              const position: Record<string, number> = {
-                ArrowLeft: at - 1,
-                ArrowRight: at + 1,
-                Home: 0,
-                End: options.length - 1,
+            data-option={index}
+            aria-checked={index === selected}
+            tabIndex={index === selected ? 0 : -1}
+            aria-label={option['aria-label']}
+            onClick={() => choose(index)}
+            onKeyDown={e => {
+              let next
+              const box = cells.current[index]
+              switch (e.key) {
+                case 'Home': next = 0; break
+                case 'End': next = options.length - 1; break
+                case 'ArrowRight': next = (index+1) % options.length; break
+                case 'ArrowLeft': next = (index+options.length-1) % options.length; break
+                case 'ArrowDown':
+                case 'ArrowUp': {
+                  const delta = e.key === 'ArrowDown' ? 1 : -1
+                  next = nearest(cells.current, box.x + box.width / 2, box.y + box.height / 2 + delta * (box.height + 4))
+                  if (next === index) next = (index+options.length+delta) % options.length
+                  break
+                }
+                default: return
               }
-              if (!Object.hasOwn(position, e.key)) return
               e.preventDefault()
-              const next = (position[e.key] + options.length) % options.length
-              onValueChange(options[next].value)
-              const radios = wrapRef.current?.querySelectorAll<HTMLElement>('[role=radio]')
-              radios?.[next]?.focus({ preventScroll: true })
+              choose(next)
             }}
-            aria-label={opt['aria-label']}
-            onClick={() => onValueChange(opt.value)}
-            className={cn(
-              'inline-flex h-full cursor-pointer items-center justify-center gap-1.5 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition-colors',
-              active
-                ? highlightClassName
-                : 'text-[#423A40] hover:text-[#171417] dark:text-[#E5D7DD] dark:hover:text-white',
-            )}
           >
-            {opt.icon}
-            {opt.label}
+            {option.icon}{option.label}
           </button>
-        )
-      })}
-    </div>
-  )
-
-  const glassOpts: GlassTabOption<string>[] = options.map((o) => ({
-    value: o.value,
-    label: o.label,
-    icon: o.icon,
-    'aria-label': o['aria-label'],
-  }))
-
-  return (
-    <div ref={wrapRef} className="tab-rail no-scrollbar">
-      {!glassActive ? (
-        fallback
-      ) : (
-        <Suspense fallback={fallback}>
-          <LazyGlassTabs
-            aria-label={ariaLabel}
-            options={glassOpts}
-            value={value}
-            onValueChange={(next) => onValueChange(next as T)}
-            size={size}
-            surface={surface}
-            highlightClassName={highlightClassName}
-            className={className}
-          />
-        </Suspense>
-      )}
+        ))}
+      </div>
     </div>
   )
 }

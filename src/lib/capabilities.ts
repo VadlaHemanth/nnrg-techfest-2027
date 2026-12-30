@@ -69,3 +69,8 @@ export function defaultMotion() {
   const mode = new URLSearchParams(location.search).get('fx')
   return mode === 'lite' || mode === 'full' || hasHardwareGlass()
 }
+
+export function graphicsSettled(): Promise<void> {
+  if (!checking || supported !== undefined) return Promise.resolve()
+  return new Promise(resolve => onGraphicsReady(resolve))
+}

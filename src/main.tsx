@@ -8,6 +8,8 @@ import { BrowserRouter } from 'react-router'
 import { GlassSurfaceProvider } from '@/components/liquid-glass/glass-surface'
 import { App } from './App'
 import { getMotionEnabled } from '@/state/motion'
+import { getFxMode } from '@/lib/fx'
+import { startCurtain } from '@/lib/startup'
 
 declare global {
   interface Window {
@@ -17,6 +19,7 @@ declare global {
 
 // Resolve the initial mode before any optional animation import.
 getMotionEnabled()
+getFxMode()
 const rootEl = document.getElementById('root')!
 const tree = (
   <StrictMode>
@@ -33,3 +36,5 @@ if (window.__PRERENDERED_PATH__ === '/' && window.location.pathname === '/') {
 } else {
   createRoot(rootEl).render(tree)
 }
+
+startCurtain()

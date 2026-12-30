@@ -174,7 +174,7 @@ test('all departments release real cards from behind and reset on reverse scroll
   }
 })
 
-test('first campus reveal waits for the photo, clears on error, and does not replay on a warm visit', async ({
+test('logo loader waits for delayed photo, does not dismiss on tap, replays on warm refresh, and falls back on error', async ({
   page,
 }) => {
   let release: () => void = () => {}
@@ -185,11 +185,14 @@ test('first campus reveal waits for the photo, clears on error, and does not rep
     await hold
     await route.continue()
   })
-  await page.goto('/', { waitUntil: 'domcontentloaded' })
-  await expect(page.locator('.campus-intro')).toBeVisible()
-  await expect(page.locator('.campus-intro')).toHaveCSS('pointer-events', 'none')
+  await page.goto('/?fx=lite', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('#campus-loader')).toBeVisible()
+  await expect(page.locator('#root')).toHaveAttribute('inert', '')
+  await page.mouse.click(120, 120)
+  await expect(page.locator('html')).toHaveAttribute('data-campus-loading', '')
   release()
-  await expect(page.locator('.campus-intro')).toBeHidden()
+  await expect(page.locator('html')).not.toHaveAttribute('data-campus-loading', '')
+  await expect(page.locator('#root')).not.toHaveAttribute('inert', '')
   await page.addInitScript(() => {
     new MutationObserver((records) => {
       if (records.some((record) => record.attributeName === 'data-campus-loading')) {
@@ -198,13 +201,100 @@ test('first campus reveal waits for the photo, clears on error, and does not rep
     }).observe(document, { attributes: true, subtree: true, attributeFilter: ['data-campus-loading'] })
   })
   await page.reload()
-  await expect(page.locator('html')).not.toHaveAttribute('data-replayed', 'true')
-  await page.evaluate(() => localStorage.removeItem('nnrg.campus-ready.v1'))
+  await expect(page.locator('html')).not.toHaveAttribute('data-campus-loading', '')
+  await expect(page.locator('html')).toHaveAttribute('data-replayed', 'true')
+  // BFCache pageshow(persisted) must not replay the loader
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })))
+  await expect(page.locator('html')).not.toHaveAttribute('data-campus-loading', '')
   await page.unrouteAll()
-  await page.route(/campus-[md]-\d+\.avif/, (route) => route.abort())
-  await page.reload()
-  await expect(page.locator('.campus-intro')).toBeHidden()
+  await page.route(/campus-[md]-\d+\.(avif|webp)/, (route) => route.abort())
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await expect(page.locator('html')).not.toHaveAttribute('data-campus-loading', '')
   await expect(page.getByRole('link', { name: 'Explore Events' })).toBeVisible()
+})
+
+test('events search keeps genuine glass without white box or overlap across Motion toggles', async ({
+  page,
+  isMobile,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'WebGL2 glass verification runs in Chromium')
+  await page.addInitScript(() => {
+    localStorage.setItem('nnrg.theme.v1', 'light')
+    localStorage.setItem('nnrg.motion.v1', 'on')
+  })
+  await page.goto('/events?fx=full')
+  await expect(page.locator('html')).not.toHaveAttribute('data-campus-loading', '', { timeout: 30000 })
+  const check = async (expectGlass: boolean) => {
+    const info = await page.evaluate(() => {
+      const s = document.querySelector('.event-search')!
+      const host = s.querySelector('.event-input')!
+      const h2 = document.getElementById('events-heading')!
+      const bm = document.querySelector('.event-saved')!
+      const tabs = document.querySelector('#departments .tab-track')!
+      const inp = s.querySelector('input')!
+      const c = s.querySelector('canvas')
+      let cornerAlpha = 0
+      if (c && c.width > 0 && c.height > 0) {
+        const ctx = c.getContext('2d')!
+        cornerAlpha = Math.max(
+          ctx.getImageData(2, 2, 1, 1).data[3],
+          ctx.getImageData(c.width - 3, c.height - 3, 1, 1).data[3],
+        )
+      }
+      const sr = s.getBoundingClientRect()
+      const hr = h2.getBoundingClientRect()
+      const br = bm.getBoundingClientRect()
+      const tr = tabs.getBoundingClientRect()
+      const inpStyle = getComputedStyle(inp)
+      return {
+        glassReady: host.hasAttribute('data-glass-ready'),
+        cornerAlpha,
+        overlap: (sr.left < hr.right - 0.5 && sr.top < hr.bottom && sr.bottom > hr.top) || sr.right > br.left + 0.5 || sr.bottom > tr.top + 0.5,
+        inpOutline: inpStyle.outlineStyle,
+      }
+    })
+    expect(info.overlap).toBe(false)
+    expect(info.inpOutline).toBe('none')
+    if (expectGlass) {
+      expect(info.glassReady).toBe(true)
+      expect(info.cornerAlpha).toBeLessThan(15)
+    }
+  }
+  await check(true)
+  const toggle = page.locator('header').getByRole(isMobile ? 'button' : 'switch', { name: /^Motion/ })
+  await (isMobile ? toggle.tap() : toggle.click())
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'off')
+  await check(false)
+  await (isMobile ? toggle.tap() : toggle.click())
+  await expect(page.locator('.event-search [data-glass-ready]')).toBeVisible({ timeout: 25000 })
+  await check(true)
+})
+
+test('mobile tabs wrap cleanly into 2 balanced rows without clipping and support keyboard navigation', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'Two-row mobile Tabs layout check')
+  await page.goto('/?fx=lite#departments')
+  await expect(page.locator('html')).not.toHaveAttribute('data-campus-loading', '')
+  for (const id of ['departments', 'team']) {
+    const rail = page.locator(`#${id} [role=radiogroup]`)
+    await rail.scrollIntoViewIfNeeded()
+    const metrics = await rail.evaluate((el) => {
+      const btns = Array.from(el.querySelectorAll('button'))
+      const boxes = btns.map((b) => {
+        const r = b.getBoundingClientRect()
+        return { y: Math.round(r.top), h: r.height, w: r.width, clip: b.scrollWidth - b.clientWidth, oob: r.left < 0 || r.right > innerWidth }
+      })
+      return {
+        rows: new Set(boxes.map((b) => b.y)).size,
+        bad: boxes.filter((b) => b.h < 44 || b.w < 44 || b.clip > 1 || b.oob).length,
+      }
+    })
+    expect(metrics.rows).toBe(2)
+    expect(metrics.bad).toBe(0)
+  }
 })
 
 test('static mode avoids enhanced dialog downloads and preserves the light theme and keyboard controls', async ({

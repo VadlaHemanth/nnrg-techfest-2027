@@ -30,40 +30,39 @@
   </head>
   <body>
     <script>
-      // The hashed entry identifies the current release. Only remember a successful decode.
+      // This runs only on a new document. BFCache restores the existing one.
       (() => {
-        if (location.pathname !== '/' || location.hash) return
         const root = document.documentElement
-        const build = document.querySelector('script[type="module"][src]')?.src
-        const key = 'nnrg.campus-ready.v1'
-        try {
-          if (build && localStorage.getItem(key) === build) return
-        } catch { /* Cache-disabled browsers can still open the page. */ }
-        const controller = new AbortController()
-        const options = { capture: true, passive: true, signal: controller.signal }
-        const dismiss = () => {
+        const clear = () => {
+          clearTimeout(limit)
           root.removeAttribute('data-campus-loading')
-          controller.abort()
-          clearTimeout(timeout)
+          document.getElementById('root')?.removeAttribute('inert')
         }
-        const timeout = setTimeout(dismiss, 4000)
-        for (const type of ['pointerdown', 'keydown', 'wheel', 'touchstart', 'pagehide'])
-          window.addEventListener(type, dismiss, options)
-        document.addEventListener('error', e => {
-          if (e.target instanceof HTMLImageElement && e.target.hasAttribute('data-campus-photo')) dismiss()
-        }, options)
-        document.addEventListener('load', e => {
-          const image = e.target
-          if (!(image instanceof HTMLImageElement) || !image.hasAttribute('data-campus-photo')) return
-          image.decode().then(() => {
-            dismiss()
-            try { if (build) localStorage.setItem(key, build) } catch { /* No storage. */ }
-          }, dismiss)
-        }, options)
+        const forced = new URLSearchParams(location.search).get('fx') === 'full'
+        const limit = setTimeout(() => {
+          window.dispatchEvent(new Event('campus:timeout'))
+          clear()
+        }, forced ? 30000 : 15000)
+        window.addEventListener('campus:ready', clear, { once: true })
+        window.addEventListener('pagehide', clear, { once: true })
         root.setAttribute('data-campus-loading', '')
       })()
     </script>
+    <div id="campus-loader" data-glass-skip="" class="campus-intro" role="status" aria-label="Opening NNRG Tech Fest 2027">
+      <div class="campus-intro-mark">
+        <div class="campus-emblem">
+          <img src="/media/nnrg-logo-384.webp" width="192" height="149" alt="NNRG Integrated Campus" fetchpriority="high" />
+        </div>
+        <strong>TECH FEST <span>2027</span></strong>
+        <span class="campus-light" aria-hidden="true"></span>
+      </div>
+    </div>
     <div id="root"><!--app-html--></div>
+    <script>
+      if (document.documentElement.hasAttribute('data-campus-loading')) {
+        document.getElementById('root').inert = true
+      }
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -4,7 +4,7 @@ import { useGlassActive } from '@/lib/glassReady'
 // One pair of real lenses for the reading position, never two contexts per card.
 // The links themselves stay mounted when the active card or surface changes.
 export function useCardGlass(root: RefObject<HTMLElement | null>, first: string) {
-  const enabled = useGlassActive({ deferUntilVisible: true, targetRef: root })
+  const enabled = useGlassActive()
   const [active, setActive] = useState<string | null>(null)
 
   useEffect(() => {
@@ -12,6 +12,8 @@ export function useCardGlass(root: RefObject<HTMLElement | null>, first: string)
     if (!enabled || !deck || !('IntersectionObserver' in window)) return
     const visible = new Set<HTMLElement>()
     let timer = 0
+    let frame = 0
+    let chosen: string | null = null
     function select() {
       let best = Infinity
       let id: string | null = null
@@ -29,10 +31,20 @@ export function useCardGlass(root: RefObject<HTMLElement | null>, first: string)
           best = distance
         }
       }
+      chosen = id
       setActive(id)
     }
     const schedule = () => {
       window.clearTimeout(timer)
+      if (!chosen && visible.size) {
+        if (!frame) {
+          frame = requestAnimationFrame(() => {
+            frame = 0
+            select()
+          })
+        }
+        return
+      }
       timer = window.setTimeout(select, 140)
     }
     const observer = new IntersectionObserver(
@@ -51,6 +63,7 @@ export function useCardGlass(root: RefObject<HTMLElement | null>, first: string)
     window.addEventListener('resize', schedule)
     return () => {
       window.clearTimeout(timer)
+      cancelAnimationFrame(frame)
       observer.disconnect()
       window.removeEventListener('scroll', schedule)
       window.removeEventListener('resize', schedule)

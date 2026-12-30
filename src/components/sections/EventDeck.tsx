@@ -99,7 +99,7 @@ export const EventDeck = memo(function EventDeck({ title, events, filtered }: De
       <h3 className="deck-title">{title}</h3>
       {dealing && (
         <div className="deck-pager">
-          <ButtonGroup aria-label="Browse event stack" deferUntilVisible>
+          <ButtonGroup aria-label="Browse event stack">
             <ButtonGroupItem aria-label="Previous event" onClick={() => turn(-1)}>
               <ArrowLeft />
             </ButtonGroupItem>
@@ -205,7 +205,7 @@ export const EventDeck = memo(function EventDeck({ title, events, filtered }: De
                   </p>
                   <div className="event-actions">
                     <Link {...details} data-glass-host={glass ? '' : undefined}>
-                      {glass && <Suspense fallback={null}><GlassLayer material="clear" surface="hybrid" /></Suspense>}
+                      {glass && <Suspense fallback={null}><GlassLayer material="clear" surface="hybrid" backdrop=".event-card" /></Suspense>}
                       Details
                     </Link>
                     <a href={ev.registerUrl} target="_blank" rel="noopener noreferrer" data-glass-host={glass ? '' : undefined}>
