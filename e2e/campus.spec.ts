@@ -324,7 +324,8 @@ test('static mode avoids enhanced dialog downloads and preserves the light theme
   await page.keyboard.press('Escape')
   await expect(link).toBeFocused()
   await page.goto('/saved')
-  await expect(page.getByRole('heading', { name: 'Saved Events', exact: true })).toBeVisible()
+  await expect(page).toHaveURL(/view=saved#departments/)
+  await expect(page.getByRole('button', { name: 'Saved (0)' })).toHaveAttribute('aria-pressed', 'true')
   expect(heavy).toEqual([])
 })
 

@@ -7,6 +7,8 @@ export function useScrollMemory() {
   const location = useLocation()
   const navType = useNavigationType()
   const previous = useRef<HTMLElement | null>(null)
+  const wasModal = useRef(false)
+  const modalScrollY = useRef<number | null>(null)
 
   useLayoutEffect(() => {
     const mode = history.scrollRestoration
@@ -19,9 +21,37 @@ export function useScrollMemory() {
   useLayoutEffect(() => {
     const modal = Boolean(location.state?.background)
     if (modal) {
+      if (!wasModal.current) {
+        wasModal.current = true
+        modalScrollY.current = window.scrollY
+      }
       const trigger = document.activeElement
       if (trigger instanceof HTMLElement && trigger.closest('main')) previous.current = trigger
       return
+    }
+    if (wasModal.current) {
+      wasModal.current = false
+      const targetY = modalScrollY.current
+      modalScrollY.current = null
+      const hold = () => {
+        if (targetY !== null && Math.abs(window.scrollY - targetY) > 1) {
+          window.scrollTo({ top: targetY, behavior: 'instant' })
+        }
+      }
+      hold()
+      let f2 = 0
+      const f1 = requestAnimationFrame(() => {
+        hold()
+        f2 = requestAnimationFrame(() => {
+          hold()
+          if (previous.current?.isConnected) previous.current.focus({ preventScroll: true })
+          previous.current = null
+        })
+      })
+      return () => {
+        cancelAnimationFrame(f1)
+        cancelAnimationFrame(f2)
+      }
     }
     const key = PREFIX + location.pathname + location.key
     let y: string | null = null
@@ -32,7 +62,7 @@ export function useScrollMemory() {
     }
     const restore = navType === 'POP' && y !== null && Number.isFinite(+y)
     const filtering = navType === 'REPLACE' && location.state?.filterChange
-    const hash = location.hash.slice(1)
+    const hash = location.hash.slice(1).split('?')[0]
     const id = hash === 'events' ? 'departments' : hash
     const save = () => {
       try {

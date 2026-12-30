@@ -106,7 +106,7 @@ test('journey 2: returning visitor saves from homepage explorer, opens Saved, an
   await expect(page.getByRole('heading', { name: 'Saved Events' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Speak Sphere', exact: true })).toBeVisible()
 
-  await page.getByRole('button', { name: /Register Saved/i }).click()
+  await page.getByRole('link', { name: /Register Saved/i }).click()
   await expect(page).toHaveURL(/\/register\?mode=saved/)
   await expect(page.getByText(/Queue item 1 of 2/i)).toBeVisible()
 

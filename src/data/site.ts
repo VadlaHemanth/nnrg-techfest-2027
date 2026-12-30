@@ -98,7 +98,7 @@ export const SITE = {
         links: [
           { label: 'Pick an event', to: '/register' },
           { label: 'Contact a coordinator', to: '/#team' },
-          { label: 'Saved events', to: '/saved' },
+          { label: 'Saved events', to: '/#departments?view=saved' },
         ],
       },
     ],

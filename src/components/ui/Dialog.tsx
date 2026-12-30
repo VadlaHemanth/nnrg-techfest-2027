@@ -15,37 +15,59 @@ import { cn } from '@/lib/utils'
 type GlassModule = typeof import('@/components/liquid-glass/glass-dialog')
 const DialogGlassContext = createContext<GlassModule | null>(null)
 
+let cachedGlassDialog: GlassModule | null = null
+let glassDialogPromise: Promise<GlassModule> | null = null
+
+export function getLoadedGlassDialog(): GlassModule | null {
+  return cachedGlassDialog
+}
+
+export function loadGlassDialog(): Promise<GlassModule> {
+  if (cachedGlassDialog) return Promise.resolve(cachedGlassDialog)
+  glassDialogPromise ??= import('@/components/liquid-glass/glass-dialog').then((glass) => {
+    cachedGlassDialog = glass
+    return glass
+  })
+  return glassDialogPromise
+}
+
+function GlassDialogSurface({
+  glass,
+  open,
+  onOpenChange,
+  alert,
+  title,
+  description,
+  children,
+  footer,
+  className,
+}: DialogProps & { glass: GlassModule }) {
+  return (
+    <DialogGlassContext.Provider value={glass}>
+      <glass.GlassDialog open={open} onOpenChange={onOpenChange} alert={alert}>
+        <glass.GlassDialogContent className={cn('max-w-lg', className)}>
+          <glass.GlassDialogTitle>{title}</glass.GlassDialogTitle>
+          {description && <glass.GlassDialogDescription>{description}</glass.GlassDialogDescription>}
+          {children && (
+            <div className="mt-2 max-h-[68svh] min-h-0 overflow-y-auto overscroll-contain pr-1">
+              {children}
+            </div>
+          )}
+          {footer && <glass.GlassDialogFooter>{footer}</glass.GlassDialogFooter>}
+        </glass.GlassDialogContent>
+      </glass.GlassDialog>
+    </DialogGlassContext.Provider>
+  )
+}
+
 // Keep the WebGL dialog and its dependencies off the static route.
 const EnhancedDialog = lazy(async () => {
-  const glass = await import('@/components/liquid-glass/glass-dialog')
-  function Surface({
-    open,
-    onOpenChange,
-    alert,
-    title,
-    description,
-    children,
-    footer,
-    className,
-  }: DialogProps) {
-    return (
-      <DialogGlassContext.Provider value={glass}>
-        <glass.GlassDialog open={open} onOpenChange={onOpenChange} alert={alert}>
-          <glass.GlassDialogContent className={cn('max-w-lg', className)}>
-            <glass.GlassDialogTitle>{title}</glass.GlassDialogTitle>
-            {description && <glass.GlassDialogDescription>{description}</glass.GlassDialogDescription>}
-            {children && (
-              <div className="mt-2 max-h-[68svh] min-h-0 overflow-y-auto overscroll-contain pr-1">
-                {children}
-              </div>
-            )}
-            {footer && <glass.GlassDialogFooter>{footer}</glass.GlassDialogFooter>}
-          </glass.GlassDialogContent>
-        </glass.GlassDialog>
-      </DialogGlassContext.Provider>
-    )
+  const glass = await loadGlassDialog()
+  return {
+    default: function Surface(props: DialogProps) {
+      return <GlassDialogSurface glass={glass} {...props} />
+    },
   }
-  return { default: Surface }
 })
 
 export interface DialogProps {
@@ -138,6 +160,24 @@ export function Dialog({
 
   if (!glassActive) {
     return fallback
+  }
+
+  const loadedGlass = getLoadedGlassDialog()
+  if (loadedGlass) {
+    return (
+      <GlassDialogSurface
+        glass={loadedGlass}
+        open={open}
+        onOpenChange={onOpenChange}
+        alert={alert}
+        className={className}
+        title={title}
+        description={description}
+        footer={footer}
+      >
+        {children}
+      </GlassDialogSurface>
+    )
   }
 
   return (

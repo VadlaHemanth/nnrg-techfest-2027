@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { EventPoster } from '@/components/ui/EventPoster'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ArrowLeft, Bookmark, Calendar, IndianRupee, MapPin, Users } from 'lucide-react'
@@ -142,6 +143,7 @@ function EventDetailBody({ eventId, inModal = false }: EventDetailContentProps) 
         <div className="flex flex-wrap items-center gap-2">
           <Button
             asChild
+            plain={inModal}
             size="lg"
             tone="cherry"
             className="flex-1"
@@ -151,6 +153,7 @@ function EventDetailBody({ eventId, inModal = false }: EventDetailContentProps) 
             </a>
           </Button>
           <Button
+            plain={inModal}
             size="lg"
             onClick={() => {
               const saved = toggleSavedEvent(ev.id)
@@ -171,8 +174,11 @@ export function EventDetailModal() {
   const { eventId } = useParams()
   const navigate = useNavigate()
   const ev = getEventById(eventId)
+  const closing = useRef(false)
 
   const handleClose = () => {
+    if (closing.current) return
+    closing.current = true
     navigate(-1)
   }
 

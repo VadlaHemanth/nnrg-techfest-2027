@@ -1,13 +1,16 @@
 import { lazy, Suspense, useRef, useState } from 'react'
-import { useLocation, useNavigate, useParams } from 'react-router'
-import { Bookmark, Search, X } from 'lucide-react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { ArrowRight, Bookmark, Search, Trash2, X } from 'lucide-react'
 import { DeptIcon } from '@/components/icons/DeptIcons'
+import { Dialog, DialogCloseButton } from '@/components/ui/Dialog'
 import { Tabs, type TabOption } from '@/components/ui/Tabs'
 import { DEPARTMENTS, DEPARTMENT_BY_ID, getDepartment } from '@/data/departments'
 import { EVENTS } from '@/data/events'
 import type { DeptId } from '@/data/types'
 import { useGlassActive, useHydrated } from '@/lib/glassReady'
-import { useSaved } from '@/state/saved'
+import { startQueue } from '@/state/queue'
+import { clearAllSaved, restoreSavedIds, useSaved } from '@/state/saved'
+import { showToast } from '@/state/toast'
 import { EventDeck } from './EventDeck'
 
 const GlassLayer = lazy(() =>
@@ -42,8 +45,8 @@ function EventFilter({ query, change }: { query: string; change: (q: string) => 
     <div
       ref={ref}
       className="event-search"
-      onPointerDownCapture={event => event.currentTarget.setAttribute('data-pointer', '')}
-      onBlurCapture={event => event.currentTarget.removeAttribute('data-pointer')}
+      onPointerDownCapture={(event) => event.currentTarget.setAttribute('data-pointer', '')}
+      onBlurCapture={(event) => event.currentTarget.removeAttribute('data-pointer')}
     >
       <div
         data-glass-host={active ? '' : undefined}
@@ -92,22 +95,35 @@ export function EventsExplorer({ standalone = false }: { standalone?: boolean })
   const { deptId } = useParams()
   const { ids } = useSaved()
   const hydrated = useHydrated()
-  const params = new URLSearchParams(hydrated ? location.search : '')
+  const [confirmClear, setConfirmClear] = useState(false)
   const [fieldKey, resetField] = useState(0)
+
+  // Support both `/?view=saved#departments` and `/#departments?view=saved` seamlessly.
+  const params = new URLSearchParams(hydrated ? location.search : '')
+  if (hydrated && location.hash.includes('?')) {
+    const hashParams = new URLSearchParams(location.hash.split('?')[1])
+    for (const [k, v] of hashParams) {
+      if (!params.has(k)) params.set(k, v)
+    }
+  }
+
   const dept = getDepartment(params.get('dept') || deptId)
   const query = params.get('q') ?? ''
   const savedOnly = params.get('view') === 'saved'
   const q = query.trim().toLowerCase()
-  const filtered = !dept && !savedOnly && !q ? EVENTS : EVENTS.filter((event) => {
-    if (dept && dept.id !== event.dept) return false
-    if (savedOnly && !ids.includes(event.id)) return false
-    if (!q) return true
-    const d = DEPARTMENT_BY_ID[event.dept]
-    return [event.name, d.name, d.fullName, event.fee, event.team, event.date]
-      .join(' ')
-      .toLowerCase()
-      .includes(q)
-  })
+  const filtered =
+    !dept && !savedOnly && !q
+      ? EVENTS
+      : EVENTS.filter((event) => {
+          if (dept && dept.id !== event.dept) return false
+          if (savedOnly && !ids.includes(event.id)) return false
+          if (!q) return true
+          const d = DEPARTMENT_BY_ID[event.dept]
+          return [event.name, d.name, d.fullName, event.fee, event.team, event.date]
+            .join(' ')
+            .toLowerCase()
+            .includes(q)
+        })
 
   function update(values: { dept?: DeptFilter; q?: string; view?: 'saved' | 'all' }) {
     let pathname = location.pathname
@@ -121,6 +137,20 @@ export function EventsExplorer({ standalone = false }: { standalone?: boolean })
     navigate(
       { pathname, search: params.toString(), hash: standalone ? '' : '#departments' },
       { replace: true, preventScrollReset: true, state: { filterChange: true } },
+    )
+  }
+
+  const handleClearSaved = () => {
+    const snapshot = [...ids]
+    clearAllSaved()
+    setConfirmClear(false)
+    showToast(
+      {
+        title: `Cleared ${snapshot.length} saved ${snapshot.length === 1 ? 'event' : 'events'}`,
+        undoLabel: 'Undo',
+        onUndo: () => restoreSavedIds(snapshot),
+      },
+      6500,
     )
   }
 
@@ -139,13 +169,14 @@ export function EventsExplorer({ standalone = false }: { standalone?: boolean })
           <button
             type="button"
             disabled={!hydrated}
-            aria-label="Saved only"
+            aria-label={`Saved (${ids.length})`}
             aria-pressed={savedOnly}
             onClick={() => update({ view: savedOnly ? 'all' : 'saved' })}
             className="event-saved"
           >
-            <Bookmark aria-hidden className="size-4" fill={savedOnly ? 'currentColor' : 'none'} />
-            <span className="hidden sm:inline">Saved only</span>
+            <Bookmark aria-hidden className="size-4 shrink-0" fill={savedOnly ? 'currentColor' : 'none'} />
+            <span className="hidden sm:inline">Saved</span>
+            <span className="event-saved-count tabular-nums">({ids.length})</span>
           </button>
         </div>
         <Tabs
@@ -156,26 +187,50 @@ export function EventsExplorer({ standalone = false }: { standalone?: boolean })
         />
         <div className="event-results">
           <p aria-live="polite">
-            Showing {filtered.length} {filtered.length === 1 ? 'event' : 'events'}
+            {savedOnly
+              ? `Showing ${filtered.length} saved ${filtered.length === 1 ? 'event' : 'events'}`
+              : `Showing ${filtered.length} ${filtered.length === 1 ? 'event' : 'events'}`}
           </p>
-          {(q || savedOnly || dept) && (
-            <button
-              type="button"
-              className="event-reset"
-              onClick={() => {
-                resetField((k) => k + 1)
-                update({ dept: 'all', q: '', view: 'all' })
-              }}
-            >
-              Clear filters
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-3">
+            {savedOnly && ids.length > 0 && (
+              <>
+                <Link
+                  to="/register?mode=saved"
+                  onClick={() => startQueue(ids)}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#A6192E] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#8e1427] sm:text-sm"
+                >
+                  <span>Register Saved ({ids.length})</span>
+                  <ArrowRight aria-hidden className="size-3.5" />
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setConfirmClear(true)}
+                  className="inline-flex min-h-[38px] cursor-pointer items-center gap-1 rounded-full border border-[var(--border)] px-3 text-xs font-medium text-[var(--muted-foreground)] transition-colors hover:text-[var(--foreground)] sm:text-sm"
+                >
+                  <Trash2 aria-hidden className="size-3.5" />
+                  <span>Clear saved</span>
+                </button>
+              </>
+            )}
+            {(q || savedOnly || dept) && (
+              <button
+                type="button"
+                className="event-reset"
+                onClick={() => {
+                  resetField((k) => k + 1)
+                  update({ dept: 'all', q: '', view: 'all' })
+                }}
+              >
+                Clear filters
+              </button>
+            )}
+          </div>
         </div>
         {filtered.length ? (
           <EventDeck
             key={`${dept?.id}:${q}:${savedOnly}`}
             events={filtered}
-            title={dept?.fullName ?? 'All Events'}
+            title={savedOnly ? 'Saved Events' : dept?.fullName ?? 'All Events'}
             filtered={Boolean(q || savedOnly)}
           />
         ) : (
@@ -189,6 +244,24 @@ export function EventsExplorer({ standalone = false }: { standalone?: boolean })
           </div>
         )}
       </div>
+
+      {confirmClear && (
+        <Dialog
+          open={confirmClear}
+          onOpenChange={setConfirmClear}
+          alert
+          title="Clear all saved events?"
+          description="This removes every bookmarked event from this browser profile. You can undo right after."
+          footer={
+            <>
+              <DialogCloseButton onClick={() => setConfirmClear(false)}>Cancel</DialogCloseButton>
+              <DialogCloseButton variant="solid" onClick={handleClearSaved}>
+                Clear All
+              </DialogCloseButton>
+            </>
+          }
+        />
+      )}
     </section>
   )
 }

@@ -1,10 +1,32 @@
-import { lazy, Suspense, useLayoutEffect, useRef, type ReactNode, type PointerEvent } from 'react'
-import { useGlassActive, useHydrated } from '@/lib/glassReady'
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+  type ReactNode,
+} from 'react'
+import { useGlassActive, useHydrated, useMediaQuery } from '@/lib/glassReady'
 import { cn } from '@/lib/utils'
 
 const GlassLayer = lazy(() =>
-  import('@/components/liquid-glass/glass-layer').then(module => ({ default: module.GlassLayer })),
+  import('@/components/liquid-glass/glass-layer').then((module) => ({ default: module.GlassLayer })),
 )
+
+type GlassTabsModule = typeof import('@/components/liquid-glass/glass-tabs')
+let cachedGlassTabs: GlassTabsModule | null = null
+let glassTabsPromise: Promise<GlassTabsModule> | null = null
+
+export function loadGlassTabs(): Promise<GlassTabsModule> {
+  if (cachedGlassTabs) return Promise.resolve(cachedGlassTabs)
+  glassTabsPromise ??= import('@/components/liquid-glass/glass-tabs').then((mod) => {
+    cachedGlassTabs = mod
+    return mod
+  })
+  return glassTabsPromise
+}
 
 export interface TabOption<T extends string> {
   value: T
@@ -44,6 +66,7 @@ export function Tabs<T extends string>({
   value,
   onValueChange,
   'aria-label': ariaLabel,
+  size = 'lg',
   deferUntilVisible = false,
   className = '',
 }: TabsProps<T>) {
@@ -53,36 +76,80 @@ export function Tabs<T extends string>({
   const drag = useRef<Drag | null>(null)
   const suppressClick = useRef(false)
   const hydrated = useHydrated()
+  const isWide = useMediaQuery('(min-width: 720px)', true)
   const glass = useGlassActive({ deferUntilVisible, targetRef: rail })
-  const selected = options.findIndex(option => option.value === value)
+  const [glassTabsMod, setGlassTabsMod] = useState<GlassTabsModule | null>(() => cachedGlassTabs)
+  const selected = options.findIndex((option) => option.value === value)
+  const useDesktopGlassLens = Boolean(glass && hydrated && isWide && glassTabsMod)
+
+  useEffect(() => {
+    if (!glass || !isWide || glassTabsMod) return
+    let cancelled = false
+    loadGlassTabs().then(
+      (mod) => {
+        if (!cancelled) setGlassTabsMod(mod)
+      },
+      () => {},
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [glass, isWide, glassTabsMod])
 
   // Keep the same native controls mounted when the optical layer becomes ready.
   // A single selection plane can move between rows as well as along a row.
-  function place(index: number, dx = 0, dy = 0) {
+  function place(index: number, dx = 0, dy = 0, lifted = false) {
     const box = cells.current[index]
     const lens = indicator.current
     if (!box || !lens) return
-    lens.style.transform = `translate3d(${box.x + dx}px,${box.y + dy}px,0) scaleX(${box.width / 100})`
+    const scaleY = lifted ? 1.12 : 1
+    lens.style.transform = `translate3d(${box.x + dx}px,${box.y + dy}px,0) scale(${box.width / 100},${scaleY})`
   }
 
   useLayoutEffect(() => {
-    const root = rail.current!
+    if (useDesktopGlassLens) return
+    const root = rail.current
+    if (!root) return
     const buttons = Array.from(root.querySelectorAll<HTMLElement>('[role=radio]'))
     const measure = () => {
-      cells.current = buttons.map(button => ({
-        x: button.offsetLeft, y: button.offsetTop, width: button.offsetWidth, height: button.offsetHeight,
+      cells.current = buttons.map((button) => ({
+        x: button.offsetLeft,
+        y: button.offsetTop,
+        width: button.offsetWidth,
+        height: button.offsetHeight,
       }))
-      if (!drag.current) place(buttons.findIndex(button => button.getAttribute('aria-checked') === 'true'))
+      if (!drag.current) {
+        place(buttons.findIndex((button) => button.getAttribute('aria-checked') === 'true'))
+      }
       root.dataset.measured = ''
     }
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(root)
-    buttons.forEach(button => observer.observe(button))
+    buttons.forEach((button) => observer.observe(button))
     return () => observer.disconnect()
-  }, [options.length])
+  }, [options.length, useDesktopGlassLens])
 
-  useLayoutEffect(() => { place(selected) }, [selected])
+  useLayoutEffect(() => {
+    if (!useDesktopGlassLens) place(selected)
+  }, [selected, useDesktopGlassLens])
+
+  if (useDesktopGlassLens && glassTabsMod) {
+    const { GlassTabs } = glassTabsMod
+    return (
+      <div className="tab-rail" ref={rail}>
+        <GlassTabs
+          aria-label={ariaLabel}
+          value={value}
+          onValueChange={onValueChange}
+          options={options}
+          size={size}
+          surface="hybrid"
+          className={cn('tab-track tab-track-glass', className)}
+        />
+      </div>
+    )
+  }
 
   const choose = (index: number) => {
     place(index)
@@ -121,20 +188,26 @@ export function Tabs<T extends string>({
         data-count={options.length}
         data-glass-host={glass ? '' : undefined}
         className={cn('tab-track', className)}
-        onPointerDown={e => {
+        onPointerDown={(e) => {
           if (!e.isPrimary || e.button !== 0) return
           suppressClick.current = false
           const button = (e.target as Element).closest<HTMLElement>('[data-option]')
           if (!button) return
-          drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, from: Number(button.dataset.option), moving: false }
+          drag.current = {
+            id: e.pointerId,
+            x: e.clientX,
+            y: e.clientY,
+            from: Number(button.dataset.option),
+            moving: false,
+          }
         }}
-        onPointerMove={e => {
+        onPointerMove={(e) => {
           const g = drag.current
           if (!g || g.id !== e.pointerId) return
           const dx = e.clientX - g.x
           const dy = e.clientY - g.y
           if (!g.moving) {
-            if (Math.hypot(dx,dy) < 7) return
+            if (Math.hypot(dx, dy) < 7) return
             if (Math.abs(dy) > Math.abs(dx)) {
               drag.current = null
               return
@@ -150,14 +223,20 @@ export function Tabs<T extends string>({
           const from = cells.current[g.from]
           const last = cells.current[cells.current.length - 1]
           if (!from || !last) return
-          const right = Math.max(...cells.current.map(c => c.x + c.width))
-          place(g.from, Math.max(4 - from.x, Math.min(dx, right - from.width - from.x)),
-            Math.max(4 - from.y, Math.min(dy, last.y - from.y)))
+          const right = Math.max(...cells.current.map((c) => c.x + c.width))
+          place(
+            g.from,
+            Math.max(4 - from.x, Math.min(dx, right - from.width - from.x)),
+            Math.max(4 - from.y, Math.min(dy, last.y - from.y)),
+            true,
+          )
         }}
         onPointerUp={end}
         onPointerCancel={end}
-        onLostPointerCapture={e => { if (e.target === e.currentTarget) end(e) }}
-        onClickCapture={e => {
+        onLostPointerCapture={(e) => {
+          if (e.target === e.currentTarget) end(e)
+        }}
+        onClickCapture={(e) => {
           if (suppressClick.current && e.detail) {
             e.preventDefault()
             e.stopPropagation()
@@ -165,9 +244,13 @@ export function Tabs<T extends string>({
           }
         }}
       >
-        {glass && <Suspense fallback={null}><GlassLayer surface="hybrid" swell={false} backdrop="section" /></Suspense>}
+        {glass && (
+          <Suspense fallback={null}>
+            <GlassLayer surface="hybrid" swell={false} backdrop="section" />
+          </Suspense>
+        )}
         <span className="tab-indicator" aria-hidden ref={indicator} />
-        {options.map((option,index) => (
+        {options.map((option, index) => (
           <button
             key={option.value}
             type="button"
@@ -178,28 +261,42 @@ export function Tabs<T extends string>({
             tabIndex={index === selected ? 0 : -1}
             aria-label={option['aria-label']}
             onClick={() => choose(index)}
-            onKeyDown={e => {
+            onKeyDown={(e) => {
               let next
               const box = cells.current[index]
               switch (e.key) {
-                case 'Home': next = 0; break
-                case 'End': next = options.length - 1; break
-                case 'ArrowRight': next = (index+1) % options.length; break
-                case 'ArrowLeft': next = (index+options.length-1) % options.length; break
+                case 'Home':
+                  next = 0
+                  break
+                case 'End':
+                  next = options.length - 1
+                  break
+                case 'ArrowRight':
+                  next = (index + 1) % options.length
+                  break
+                case 'ArrowLeft':
+                  next = (index + options.length - 1) % options.length
+                  break
                 case 'ArrowDown':
                 case 'ArrowUp': {
                   const delta = e.key === 'ArrowDown' ? 1 : -1
-                  next = nearest(cells.current, box.x + box.width / 2, box.y + box.height / 2 + delta * (box.height + 4))
-                  if (next === index) next = (index+options.length+delta) % options.length
+                  next = nearest(
+                    cells.current,
+                    box.x + box.width / 2,
+                    box.y + box.height / 2 + delta * (box.height + 4),
+                  )
+                  if (next === index) next = (index + options.length + delta) % options.length
                   break
                 }
-                default: return
+                default:
+                  return
               }
               e.preventDefault()
               choose(next)
             }}
           >
-            {option.icon}{option.label}
+            {option.icon}
+            {option.label}
           </button>
         ))}
       </div>

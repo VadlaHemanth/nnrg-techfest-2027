@@ -153,7 +153,13 @@ export const EventDeck = memo(function EventDeck({ title, events, filtered }: De
                   <Link {...details} data-glass-host={glass ? '' : undefined}>
                     {glass && (
                       <Suspense fallback={null}>
-                        <GlassLayer material="clear" surface="hybrid" backdrop=".event-card" />
+                        <GlassLayer
+                          material="clear"
+                          surface="hybrid"
+                          swell={false}
+                          pull={false}
+                          backdrop=".event-card"
+                        />
                       </Suspense>
                     )}
                     Details
@@ -166,7 +172,7 @@ export const EventDeck = memo(function EventDeck({ title, events, filtered }: De
                   >
                     {glass && (
                       <Suspense fallback={null}>
-                        <GlassLayer material="tinted" surface="hybrid" />
+                        <GlassLayer material="tinted" surface="hybrid" swell={false} pull={false} />
                       </Suspense>
                     )}
                     Register

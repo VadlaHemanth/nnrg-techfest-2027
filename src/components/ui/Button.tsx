@@ -25,6 +25,8 @@ export interface ButtonProps {
   icon?: ReactNode
   iconPosition?: 'start' | 'end'
   asChild?: boolean
+  /** Render crisp pill styling without a nested WebGL layer (e.g. inside a GlassDialog pane). */
+  plain?: boolean
   tone?: 'default' | 'dark' | 'cherry'
   className?: string
   type?: 'button' | 'submit' | 'reset'
@@ -48,12 +50,13 @@ export function Button({
   icon,
   iconPosition = 'start',
   asChild = false,
+  plain = false,
   tone = 'default',
   className = '',
   type = 'button',
   ...rest
 }: ButtonProps) {
-  const glassActive = useGlassActive()
+  const glassActive = useGlassActive() && !plain
   const resolvedMaterial = tone === 'cherry' ? 'tinted' : material
   const toneClass = tone === 'cherry' ? 'btn-cherry' : tone === 'dark' ? 'text-white' : undefined
 

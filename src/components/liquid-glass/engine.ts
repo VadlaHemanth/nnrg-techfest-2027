@@ -4312,6 +4312,8 @@ function createEngine(): GlassEngine | null {
     set('uBezel', bezel ? bezel.depth / unit : 0, bezel ? bezel.bend / unit : 0, bezel ? clamp(bezel.zoom ?? 1, 0.25, 8) : 1, bezel ? Math.max(0, bezel.split ?? 0) : 0)
     set('uBezelShine', bezel ? clamp(bezel.shine ?? 0) : 0)
     const face = m.face
+    if (!m.cursorLight && !face?.follow && m.pointerLight === false) staticLight.add(v)
+    else staticLight.delete(v)
     if (face || r?.tab || m.frame) {
       const frame = m.frame
       set('uFrame', frame?.shine ?? 0, frame?.sheen ?? 0, frame?.hairline ?? 0, frame?.hairlineCap ?? 0)
@@ -4580,6 +4582,7 @@ function createEngine(): GlassEngine | null {
     v.drawn?.()
   }
   const broken = new WeakSet<GlassView>()
+  const staticLight = new WeakSet<GlassView>()
   /**
    * Draws a glass, and lets an error in it stop none of the others: they share one frame. It is
    * said once a glass, and that glass stays as it was last drawn. The canvases they all paint
@@ -4709,7 +4712,7 @@ function createEngine(): GlassEngine | null {
         }
       }
       const spared = slid && !relight && untouched(v)
-      const light = relight || (slid && !spared)
+      const light = !staticLight.has(v) && (relight || (slid && !spared))
       // (A button is measured against the others all the same: one of them may have been moved.)
       if (spared && melts) regroup = true
       if (moving || glowing || v.dirty || again || light || fading) {

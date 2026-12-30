@@ -92,7 +92,7 @@ export function GlassTabs<T extends string>({
       className={`relative isolate inline-flex ${vertical ? 'flex-col items-stretch' : 'items-center'} gap-1 ${corners} ${frosted ? 'bg-white/70 backdrop-blur-md dark:bg-neutral-800/70' : `bg-black/[0.05] dark:bg-white/[0.08] ${/(^|\s)!?bg-/.test(className) ? '' : COVERED}`} p-1 ${className}`}
     >
       {/* The glass layer must be the host's first child. */}
-      {frosted && <GlassLayer surface={glass} swell={false} optics={TRACK} />}
+      {frosted && <GlassLayer surface={glass} swell={false} optics={TRACK} backdrop="section" />}
       <GlassLens value={value} orientation={orientation} surface={glass} />
       {options.map((o) => {
         const selected = o.value === value

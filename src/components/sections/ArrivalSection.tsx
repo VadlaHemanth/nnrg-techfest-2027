@@ -1,33 +1,77 @@
 import { useEffect, useRef, useState } from 'react'
 import { ExternalLink, MapPin, Navigation } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { Tabs, type TabOption } from '@/components/ui/Tabs'
 import { buildDirectionsUrl, SITE } from '@/data/site'
-import { useMotionEnabled } from '@/state/motion'
+
+type MapSpotId = 'campus' | 'gate'
+
+const MAP_SPOTS: Record<
+  MapSpotId,
+  {
+    title: string
+    subtitle: string
+    embedUrl: string
+    mapsUrl: string
+  }
+> = {
+  campus: {
+    title: 'NNRG Integrated Campus — Chowdariguda',
+    subtitle: 'Integrated Campus, Chowdariguda (Vill), Ghatkesar, Hyderabad',
+    embedUrl:
+      'https://maps.google.com/maps?q=Nalla+Narasimha+Reddy+Group+of+Institutions,+Chowdariguda,+Hyderabad&t=&z=16&ie=UTF8&iwloc=&output=embed',
+    mapsUrl: SITE.mapsUrl,
+  },
+  gate: {
+    title: 'NNRG Main Gate — Korremula X Road',
+    subtitle: "Korremula 'X' Road, Via Narapally, Hyderabad — 500088",
+    embedUrl:
+      'https://maps.google.com/maps?q=Korremula+X+Road,+Narapally,+Hyderabad,+Telangana+500088&t=&z=16&ie=UTF8&iwloc=&output=embed',
+    mapsUrl:
+      'https://www.google.com/maps/search/?api=1&query=Korremula+X+Road+Narapally+Hyderabad+500088',
+  },
+}
+
+const SPOT_OPTIONS: TabOption<MapSpotId>[] = [
+  {
+    value: 'campus',
+    label: 'Integrated Campus',
+    'aria-label': 'NNRG Integrated Campus — Chowdariguda',
+  },
+  {
+    value: 'gate',
+    label: 'Main Gate',
+    'aria-label': 'NNRG Main Gate — Korremula X Road',
+  },
+]
 
 export function ArrivalSection() {
-  const motionOn = useMotionEnabled()
-  const svgRef = useRef<SVGSVGElement>(null)
-  const [seen, setSeen] = useState(false)
-  const drawn = !motionOn || seen
+  const mapHostRef = useRef<HTMLDivElement>(null)
+  const [spot, setSpot] = useState<MapSpotId>('campus')
+  const [shouldLoadMap, setShouldLoadMap] = useState(false)
   const [locStatus, setLocStatus] = useState<string | null>(null)
   const [locBusy, setLocBusy] = useState(false)
+  const activeSpot = MAP_SPOTS[spot]
 
   useEffect(() => {
-    if (!motionOn || seen) return
-    const el = svgRef.current
-    if (!el || typeof IntersectionObserver === 'undefined') return
+    if (shouldLoadMap) return
+    const el = mapHostRef.current
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setShouldLoadMap(true)
+      return
+    }
     const io = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) {
-          setSeen(true)
+          setShouldLoadMap(true)
           io.disconnect()
         }
       },
-      { threshold: 0.35 },
+      { rootMargin: '420px 0px' },
     )
     io.observe(el)
     return () => io.disconnect()
-  }, [motionOn, seen])
+  }, [shouldLoadMap])
 
   const handleUseLocation = () => {
     if (!('geolocation' in navigator)) {
@@ -57,103 +101,44 @@ export function ArrivalSection() {
       aria-labelledby="arrive-heading"
       className="nnrg-defer-paint nnrg-section-glass border-t border-[#E5DDDF] px-4 py-20 sm:px-6 md:py-24 lg:px-8 dark:border-white/10"
     >
-      <div className="mx-auto grid max-w-[1280px] items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-14">
-        {/* Quiet frosted glass schematic route line toward NNRG campus pin */}
-        <div className="nnrg-glass-panel rounded-[28px] p-6 sm:p-8">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-[#625960] dark:text-[#C7B7BE]">
-            <span>Hyderabad → Narapally → Chowdariguda</span>
-            <span className="rounded-full bg-white/80 px-2.5 py-0.5 ring-1 ring-[#E5DDDF] dark:bg-white/10 dark:text-[#F0E3E8] dark:ring-white/15">
-              Schematic — not to scale
-            </span>
+      <div className="mx-auto grid max-w-[1280px] items-center gap-10 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:gap-14">
+        {/* Lazy-loaded, theme-matched embedded Google Map inside rounded Liquid Glass frame */}
+        <div
+          ref={mapHostRef}
+          className="nnrg-glass-panel flex flex-col gap-3 rounded-[28px] p-3.5 sm:p-5"
+        >
+          <div className="flex flex-col gap-1.5">
+            <Tabs
+              aria-label="Choose NNRG campus map pin"
+              value={spot}
+              options={SPOT_OPTIONS}
+              onValueChange={setSpot}
+              size="sm"
+              deferUntilVisible
+            />
+            <p className="px-1 text-xs font-medium text-[#625960] dark:text-[#C7B7BE]">
+              {activeSpot.title}
+            </p>
           </div>
 
-          <svg
-            ref={svgRef}
-            viewBox="0 0 560 220"
-            className="mt-4 h-auto w-full"
-            role="img"
-            aria-label="Schematic route diagram leading to NNRG Integrated Campus pin"
-          >
-            {/* Faint background grid */}
-            <path
-              d="M40 190h480M40 110h480M40 30h480"
-              stroke="currentColor"
-              className="text-[#E5DDDF] dark:text-white/12"
-              strokeWidth="1"
-              strokeDasharray="4 6"
-            />
-            {/* Origin dot */}
-            <circle cx="56" cy="176" r="7" fill="currentColor" className="text-[#625960] dark:text-[#C7B7BE]" />
-            <text
-              x="56"
-              y="204"
-              textAnchor="middle"
-              fill="currentColor"
-              className="fill-[#625960] dark:fill-[#C7B7BE]"
-              fontSize="12"
-              fontFamily="Inter, sans-serif"
-            >
-              Hyderabad
-            </text>
-
-            {/* Animated route path */}
-            <path
-              d="M56 176 C 145 172, 175 110, 265 112 S 390 132, 476 74"
-              fill="none"
-              stroke="currentColor"
-              className="text-[#A6192E] dark:text-[#FF5367]"
-              strokeWidth="3.5"
-              strokeLinecap="round"
-              pathLength={1}
-              strokeDasharray={1}
-              strokeDashoffset={drawn ? 0 : 1}
-              style={{
-                transition: motionOn
-                  ? 'stroke-dashoffset 1100ms cubic-bezier(0.23, 1, 0.32, 1)'
-                  : 'none',
-              }}
-            />
-
-            {/* Intermediate milestone */}
-            <circle
-              cx="265"
-              cy="112"
-              r="5"
-              fill="currentColor"
-              className="fill-[#FAF8F5] stroke-[#450D20] dark:fill-[#1A0E14] dark:stroke-[#FF8C9A]"
-              strokeWidth="2.5"
-            />
-            <text
-              x="265"
-              y="140"
-              textAnchor="middle"
-              fill="currentColor"
-              className="fill-[#423A40] dark:fill-[#E8DCE1]"
-              fontSize="12"
-              fontFamily="Inter, sans-serif"
-            >
-              Narapally / Korremula X
-            </text>
-
-            {/* Campus pin */}
-            <g transform="translate(476, 74)">
-              <circle cx="0" cy="0" r="18" className="fill-[#F7E9EC] dark:fill-[#FF5367]/25" />
-              <circle cx="0" cy="0" r="8" className="fill-[#A6192E] dark:fill-[#FF5367]" />
-              <circle cx="0" cy="0" r="3" fill="#FFFFFF" />
-            </g>
-            <text
-              x="476"
-              y="42"
-              textAnchor="middle"
-              fill="currentColor"
-              className="fill-[#171417] dark:fill-[#F8F3F5]"
-              fontWeight="700"
-              fontSize="13"
-              fontFamily="Inter, sans-serif"
-            >
-              NNRG Campus
-            </text>
-          </svg>
+          <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[20px] border border-[#E5DDDF] bg-[#f4eff1] dark:border-white/14 dark:bg-[#140c11]">
+            {shouldLoadMap ? (
+              <iframe
+                key={spot}
+                src={activeSpot.embedUrl}
+                title={`Google Map — ${activeSpot.title}`}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                allowFullScreen
+                className="nnrg-map-frame h-full w-full border-0"
+              />
+            ) : (
+              <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-xs text-[#625960] dark:text-[#C7B7BE]">
+                <MapPin aria-hidden="true" className="size-5 text-[#A6192E] dark:text-[#FF5367]" />
+                <span>{activeSpot.subtitle}</span>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Verified address & directions actions */}
@@ -194,7 +179,7 @@ export function ArrivalSection() {
               icon={<ExternalLink className="size-4" />}
               iconPosition="end"
             >
-              <a href={SITE.mapsUrl} target="_blank" rel="noopener noreferrer">
+              <a href={activeSpot.mapsUrl} target="_blank" rel="noopener noreferrer">
                 Open in Google Maps
               </a>
             </Button>

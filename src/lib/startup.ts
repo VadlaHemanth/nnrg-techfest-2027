@@ -1,6 +1,8 @@
 import { graphicsSettled } from './capabilities'
 import { getFxMode, setFxDegraded } from './fx'
 import { loadMotionDeck } from '@/components/sections/deal'
+import { loadGlassDialog } from '@/components/ui/Dialog'
+import { loadGlassTabs } from '@/components/ui/Tabs'
 import { getMotionEnabled, pauseForPerformance } from '@/state/motion'
 
 const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
@@ -55,6 +57,7 @@ async function prepare(signal: AbortSignal) {
     import('@/components/liquid-glass/glass-layer'),
     import('@/components/liquid-glass/glass-button'),
     import('@/components/liquid-glass/glass-button-group'),
+    matchMedia('(min-width: 720px)').matches ? loadGlassTabs() : null,
     matchMedia('(min-width: 1024px)').matches ? import('@/components/liquid-glass/controls/Switch') : null,
     matchMedia('(min-width: 1024px)').matches ? import('@/components/liquid-glass/controls/glass/runtime') : null,
   ]) : null
@@ -92,6 +95,15 @@ export function startCurtain() {
     if (signal.aborted) return
     controller.abort()
     window.dispatchEvent(new Event('campus:ready'))
+    // Pre-warm modal chunks on idle only when full Liquid Glass is active (0 KB in static/lite mode).
+    if (getFxMode() === 'full' && getMotionEnabled()) {
+      const warm = () => {
+        if (getFxMode() !== 'full' || !getMotionEnabled()) return
+        void import('@/pages/EventDetailPage').catch(() => {})
+        void loadGlassDialog().catch(() => {})
+      }
+      setTimeout(warm, 50)
+    }
   }
   function revealIfReady() {
     if (!decoded || signal.aborted) return

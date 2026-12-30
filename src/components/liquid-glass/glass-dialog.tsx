@@ -59,7 +59,7 @@ const DIM = 0.3
  */
 const TINT = 0.6
 const BLUR = 10.25
-const PANE: GlassOptics = { frame: true, borderColor: '#000000', borderAlpha: 0, frostMix: 0.89, frostEdge: 1.15, bendDepth: 0.7, bendCurve: 12 }
+const PANE: GlassOptics = { frame: true, borderColor: '#000000', borderAlpha: 0, frostMix: 0.89, frostEdge: 1.15, bendDepth: 0.7, bendCurve: 12, pointerLight: false }
 const PANE_DARK = { borderColor: '#ffffff', borderAlpha: 0 }
 /**
  * The pane's way in and out. It only fades and grows about its own middle, so the page the glass
@@ -67,9 +67,9 @@ const PANE_DARK = { borderColor: '#ffffff', borderAlpha: 0 }
  * (omega 16, zeta 0.6, sampled over 0.6 s), so it lands a little past its size and settles,
  * while it fades up. Out: it sinks to 97% and goes, in a quarter of the time.
  */
-// (One literal: Tailwind reads class names from the source as they are written.)
+// Keep the pane visible on frame 0 (no starting-style opacity trap) and fade cleanly on exit.
 const MOTION =
-  '[transition:opacity_.2s_ease-out,scale_.6s_linear(0,0.094,0.303,0.54,0.752,0.914,1.02,1.076,1.094,1.089,1.07,1.048,1.027,1.011,1,0.993,0.991,0.991,0.993,0.995,1)] data-[starting-style]:scale-[0.92] data-[starting-style]:opacity-0 data-[ending-style]:scale-[0.97] data-[ending-style]:opacity-0 data-[ending-style]:[transition:opacity_.15s_cubic-bezier(0.23,1,0.32,1),scale_.15s_cubic-bezier(0.23,1,0.32,1)] motion-reduce:scale-100!'
+  '[transition:opacity_.14s_ease-out] data-[ending-style]:opacity-0 data-[ending-style]:[transition:opacity_.14s_ease-in]'
 /**
  * The pane's layout, measured on Apple's alert: the title and message 22 px in from the edge,
  * the buttons 14 px, 48 px tall capsules 10 px apart, and corners of 14 + 24 = 38 px. An alert
@@ -247,9 +247,8 @@ export function GlassDialogFooter({ className = '', stack, children, ...rest }: 
 export function GlassDialogClose({ variant = 'quiet', className = '', type, action, ...rest }: GlassDialogCloseProps) {
   const { Close: DialogClose } = useContext(Parts)
   const look = `${ACTION} ${LOOK[variant]} ${className}`
-  // A press lights the pane where it lands, as a choice in a menu does.
-  if (type === 'submit') return <button data-glass-pick="" type="submit" className={look} {...(rest as ButtonHTMLAttributes<HTMLButtonElement>)} />
-  return <DialogClose data-glass-pick="" action={action} className={look} {...rest} />
+  if (type === 'submit') return <button type="submit" className={look} {...(rest as ButtonHTMLAttributes<HTMLButtonElement>)} />
+  return <DialogClose action={action} className={look} {...rest} />
 }
 
 export default GlassDialog

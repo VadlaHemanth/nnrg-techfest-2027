@@ -168,7 +168,7 @@ export function Header() {
               aria-label={`Saved ${savedIds.length} ${savedIds.length === 1 ? 'event' : 'events'}`}
               icon={<Bookmark className="size-4" />}
             >
-              <Link to="/saved">
+              <Link to="/#departments?view=saved">
                 <span>Saved</span>
                 <span className="ml-0.5 inline-flex min-w-[20px] items-center justify-center rounded-full bg-[#A6192E]/20 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-current">
                   {savedIds.length}
@@ -222,7 +222,7 @@ export function Header() {
               className="min-w-[44px] !px-2"
               aria-label={`${savedIds.length} saved ${savedIds.length === 1 ? 'event' : 'events'}`}
             >
-              <Link to="/saved" className="inline-flex items-center !gap-1">
+              <Link to="/#departments?view=saved" className="inline-flex items-center !gap-1">
                 <Bookmark aria-hidden="true" className="size-4" />
                 <span className="text-xs font-semibold tabular-nums">{savedIds.length}</span>
               </Link>
