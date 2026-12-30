@@ -1016,6 +1016,18 @@ export const MENU = {
 }
 
 export const lerp =(a: number, b: number, t: number) => a + (b - a) * t
+export function glassDpr(): number {
+  if (typeof window === 'undefined') return 1
+  const raw = window.devicePixelRatio || 1
+  const coarse = window.matchMedia?.('(pointer: coarse)').matches || window.innerWidth < 768
+  if (!coarse) return Math.min(raw, 2)
+  const nav = navigator as Navigator & { deviceMemory?: number }
+  const cores = nav.hardwareConcurrency ?? 8
+  const mem = nav.deviceMemory ?? 8
+  const cap = cores <= 6 || mem <= 4 ? 1.25 : 1.5
+  return Math.min(raw, cap)
+}
+
 export const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v))
 export const smooth = (a: number, b: number, v: number) => {
   const t = clamp((v - a) / (b - a))
@@ -3841,7 +3853,7 @@ function createEngine(): GlassEngine | null {
       // (One that waits for its first drawing waits for a program that has this too.)
       const e = found.length ? early.get(a.v) : undefined
       if (e) {
-        e.need = needOf(a.m, true, passOf(a.m, Math.min(window.devicePixelRatio || 1, 2)) > 0)
+        e.need = needOf(a.m, true, passOf(a.m, glassDpr()) > 0)
         if (!awaited(e.need) && start(e.need)) gl.flush()
       }
       const values: number[] = []
@@ -4080,7 +4092,7 @@ function createEngine(): GlassEngine | null {
       hurried = v.dirty = true
       return wake()
     }
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const dpr = glassDpr()
     if (released.has(v) && waitsOn(v, needOf(m, v.button === true && !!nears.get(v)?.length, passOf(m, dpr) > 0))) return
     // The canvas's box is written only when it changes.
     const box = `${m.left}|${m.top}|${m.width}|${m.height}`
@@ -4778,7 +4790,10 @@ function createEngine(): GlassEngine | null {
     if (!raf && !dead) raf = requestAnimationFrame(frame)
   }
   const invalidateAll = () => {
-    for (const v of views) v.dirty = true
+    for (const v of views) {
+      v.dirty = true
+      v.around = 'changed'
+    }
     wake()
   }
 

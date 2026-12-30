@@ -54,6 +54,7 @@ import {
   clamp,
   cohesionSoftness,
   getGlassEngine,
+  glassDpr,
   lerp,
   mixRgb,
   rgbCss,
@@ -1467,20 +1468,35 @@ export function GlassLayer({
     target.addEventListener('pointercancel', onUp)
     target.addEventListener('pointerenter', onEnter)
     target.addEventListener('pointerleave', onLeave)
-    const io = new IntersectionObserver((entries) => {
-      // One call can carry several changes, oldest first: the last one is where the glass is now.
-      const entry = entries[entries.length - 1]
-      view.visible = entry.isIntersecting
-      // Glass this large has its frost worked out beforehand (FROST_PASS in the engine): it says so before it is first drawn.
-      const { width, height } = entry.boundingClientRect
-      if (clear && view.parts && !view.parts.includes('pass') && width * height * Math.min(window.devicePixelRatio || 1, 2) ** 2 >= 120_000) engine.prepare((view.parts = [...view.parts, 'pass']))
-      dirty()
-    })
+    const io = new IntersectionObserver(
+      (entries) => {
+        // One call can carry several changes, oldest first: the last one is where the glass is now.
+        const entry = entries[entries.length - 1]
+        view.visible = entry.isIntersecting
+        if (!entry.isIntersecting) return
+        // Glass this large has its frost worked out beforehand (FROST_PASS in the engine): it says so before it is first drawn.
+        const { width, height } = entry.boundingClientRect
+        const dpr = glassDpr()
+        if (clear && view.parts && !view.parts.includes('pass') && width * height * dpr * dpr >= 160_000) {
+          engine.prepare((view.parts = [...view.parts, 'pass']))
+        }
+        dirty()
+      },
+      { rootMargin: '120px 0px' },
+    )
     io.observe(host)
     const ro = new ResizeObserver(dirty)
     ro.observe(host)
-    // The host's owner resized it by hand and says so (see the top of this file).
-    host.addEventListener('glass-measure', dirty)
+    const remeasure = () => {
+      page.stale = true
+      page.fill = ''
+      page.key = ''
+      view.around = 'changed'
+      dirty()
+    }
+    // The host's owner resized it by hand or changed theme and says so.
+    host.addEventListener('glass-measure', remeasure)
+    window.addEventListener('nnrg-theme-changed', remeasure)
     // Content changes (label, selected state) re-check the droplet and colours.
     const mo = new MutationObserver(dirty)
     mo.observe(host, {
@@ -1542,7 +1558,8 @@ export function GlassLayer({
       ctx.clearRect(0, 0, canvas.width, canvas.height)
       io.disconnect()
       ro.disconnect()
-      host.removeEventListener('glass-measure', dirty)
+      host.removeEventListener('glass-measure', remeasure)
+      window.removeEventListener('nnrg-theme-changed', remeasure)
       mo.disconnect()
       removeEventListener('scroll', onScroll, { capture: true })
       target.removeEventListener('pointerdown', onDown)

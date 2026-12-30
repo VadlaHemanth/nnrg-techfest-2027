@@ -20,7 +20,7 @@ const LazyGlassMenuBundle = lazy(() =>
       onSelect: (item: NavMenuItemSpec) => void
     }) {
       return (
-        <m.GlassMenu open={open} onOpenChange={onOpenChange}>
+        <m.GlassMenu tempo="quick" open={open} onOpenChange={onOpenChange}>
           <m.GlassMenuTrigger
             aria-label="Open navigation menu"
             className={cn('w-11 !px-0', dark ? 'text-white' : 'text-[#171417]')}

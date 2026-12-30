@@ -8,6 +8,7 @@ import { Dialog, DialogCloseButton } from '@/components/ui/Dialog'
 import { DEPARTMENT_BY_ID } from '@/data/departments'
 import { EVENT_DETAILS_FALLBACK_NOTE, getEventById } from '@/data/events'
 import { SITE } from '@/data/site'
+import { startRegisterRedirect } from '@/state/registerRedirect'
 import { toggleSavedEvent, useSaved } from '@/state/saved'
 import { notifyBookmark } from '@/state/toast'
 import { cn } from '@/lib/utils'
@@ -148,7 +149,16 @@ function EventDetailBody({ eventId, inModal = false }: EventDetailContentProps) 
             tone="cherry"
             className="flex-1"
           >
-            <a href={ev.registerUrl} target="_blank" rel="noopener noreferrer">
+            <a
+              href={ev.registerUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
+                e.preventDefault()
+                startRegisterRedirect(ev, e.currentTarget)
+              }}
+            >
               Open Registration Form
             </a>
           </Button>

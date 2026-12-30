@@ -3,6 +3,7 @@ import { getFxMode, setFxDegraded } from './fx'
 import { loadMotionDeck } from '@/components/sections/deal'
 import { loadGlassDialog } from '@/components/ui/Dialog'
 import { loadGlassTabs } from '@/components/ui/Tabs'
+import { loadGlassSweep, runLoaderRevealSweep, warmPageSweep } from '@/lib/glassSweep'
 import { getMotionEnabled, pauseForPerformance } from '@/state/motion'
 
 const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
@@ -57,7 +58,8 @@ async function prepare(signal: AbortSignal) {
     import('@/components/liquid-glass/glass-layer'),
     import('@/components/liquid-glass/glass-button'),
     import('@/components/liquid-glass/glass-button-group'),
-    matchMedia('(min-width: 720px)').matches ? loadGlassTabs() : null,
+    loadGlassTabs(),
+    loadGlassSweep().catch(() => null),
     matchMedia('(min-width: 1024px)').matches ? import('@/components/liquid-glass/controls/Switch') : null,
     matchMedia('(min-width: 1024px)').matches ? import('@/components/liquid-glass/controls/glass/runtime') : null,
   ]) : null
@@ -94,15 +96,27 @@ export function startCurtain() {
   function finish() {
     if (signal.aborted) return
     controller.abort()
-    window.dispatchEvent(new Event('campus:ready'))
-    // Pre-warm modal chunks on idle only when full Liquid Glass is active (0 KB in static/lite mode).
-    if (getFxMode() === 'full' && getMotionEnabled()) {
-      const warm = () => {
-        if (getFxMode() !== 'full' || !getMotionEnabled()) return
-        void import('@/pages/EventDetailPage').catch(() => {})
-        void loadGlassDialog().catch(() => {})
+    const reveal = () => {
+      window.dispatchEvent(new Event('campus:ready'))
+      // Pre-warm modal chunks on idle only when full Liquid Glass is active (0 KB in static/lite mode).
+      if (getFxMode() === 'full' && getMotionEnabled()) {
+        const warm = () => {
+          if (getFxMode() !== 'full' || !getMotionEnabled()) return
+          void import('@/pages/EventDetailPage').catch(() => {})
+          void loadGlassDialog().catch(() => {})
+        }
+        setTimeout(warm, 50)
+        // Warm sweep shaders well after the 1.24s hero entrance settles so they never contend with first-second frames.
+        setTimeout(() => {
+          if (getFxMode() !== 'full' || !getMotionEnabled()) return
+          warmPageSweep(document.querySelector('header'), 'center')
+        }, 2200)
       }
-      setTimeout(warm, 50)
+    }
+    if (getFxMode() === 'full' && getMotionEnabled() && document.getElementById('home')) {
+      runLoaderRevealSweep(reveal)
+    } else {
+      reveal()
     }
   }
   function revealIfReady() {

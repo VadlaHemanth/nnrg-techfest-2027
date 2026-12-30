@@ -88,6 +88,7 @@ export function GlassTabs<T extends string>({
       }}
       orientation={orientation}
       name={name}
+      data-count={options.length}
       data-glass-host=""
       className={`relative isolate inline-flex ${vertical ? 'flex-col items-stretch' : 'items-center'} gap-1 ${corners} ${frosted ? 'bg-white/70 backdrop-blur-md dark:bg-neutral-800/70' : `bg-black/[0.05] dark:bg-white/[0.08] ${/(^|\s)!?bg-/.test(className) ? '' : COVERED}`} p-1 ${className}`}
     >

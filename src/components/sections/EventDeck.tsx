@@ -7,6 +7,7 @@ import { DEPARTMENT_BY_ID } from '@/data/departments'
 import type { FestEvent } from '@/data/types'
 import { useHydrated } from '@/lib/glassReady'
 import { getMotionEnabled, useMotionEnabled } from '@/state/motion'
+import { startRegisterRedirect } from '@/state/registerRedirect'
 import { toggleSavedEvent, useSaved } from '@/state/saved'
 import { notifyBookmark } from '@/state/toast'
 import { getLoadedMotionDeck, loadMotionDeck, supportsViewTimeline } from './deal'
@@ -169,6 +170,11 @@ export const EventDeck = memo(function EventDeck({ title, events, filtered }: De
                     target="_blank"
                     rel="noopener noreferrer"
                     data-glass-host={glass ? '' : undefined}
+                    onClick={(e) => {
+                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
+                      e.preventDefault()
+                      startRegisterRedirect(ev, e.currentTarget)
+                    }}
                   >
                     {glass && (
                       <Suspense fallback={null}>

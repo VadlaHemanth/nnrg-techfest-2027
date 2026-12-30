@@ -80,10 +80,11 @@ export function Tabs<T extends string>({
   const glass = useGlassActive({ deferUntilVisible, targetRef: rail })
   const [glassTabsMod, setGlassTabsMod] = useState<GlassTabsModule | null>(() => cachedGlassTabs)
   const selected = options.findIndex((option) => option.value === value)
-  const useDesktopGlassLens = Boolean(glass && hydrated && isWide && glassTabsMod)
+  const singleRowGlass = isWide || options.length <= 3
+  const useGlassLensTabs = Boolean(glass && hydrated && singleRowGlass && glassTabsMod)
 
   useEffect(() => {
-    if (!glass || !isWide || glassTabsMod) return
+    if (!glass || !singleRowGlass || glassTabsMod) return
     let cancelled = false
     loadGlassTabs().then(
       (mod) => {
@@ -94,7 +95,7 @@ export function Tabs<T extends string>({
     return () => {
       cancelled = true
     }
-  }, [glass, isWide, glassTabsMod])
+  }, [glass, singleRowGlass, glassTabsMod])
 
   // Keep the same native controls mounted when the optical layer becomes ready.
   // A single selection plane can move between rows as well as along a row.
@@ -102,12 +103,17 @@ export function Tabs<T extends string>({
     const box = cells.current[index]
     const lens = indicator.current
     if (!box || !lens) return
+    const nextWidth = `${box.width}px`
+    const widthChanged = lens.style.width !== nextWidth
+    if (widthChanged) lens.style.width = nextWidth
+    const scaleX = lifted ? 1.04 : 1
     const scaleY = lifted ? 1.12 : 1
-    lens.style.transform = `translate3d(${box.x + dx}px,${box.y + dy}px,0) scale(${box.width / 100},${scaleY})`
+    lens.style.transform = `translate3d(${box.x + dx}px,${box.y + dy}px,0) scale(${scaleX},${scaleY})`
+    if (widthChanged) lens.dispatchEvent(new Event('glass-measure'))
   }
 
   useLayoutEffect(() => {
-    if (useDesktopGlassLens) return
+    if (useGlassLensTabs) return
     const root = rail.current
     if (!root) return
     const buttons = Array.from(root.querySelectorAll<HTMLElement>('[role=radio]'))
@@ -128,13 +134,13 @@ export function Tabs<T extends string>({
     observer.observe(root)
     buttons.forEach((button) => observer.observe(button))
     return () => observer.disconnect()
-  }, [options.length, useDesktopGlassLens])
+  }, [options.length, useGlassLensTabs])
 
   useLayoutEffect(() => {
-    if (!useDesktopGlassLens) place(selected)
-  }, [selected, useDesktopGlassLens])
+    if (!useGlassLensTabs) place(selected)
+  }, [selected, useGlassLensTabs])
 
-  if (useDesktopGlassLens && glassTabsMod) {
+  if (useGlassLensTabs && glassTabsMod) {
     const { GlassTabs } = glassTabsMod
     return (
       <div className="tab-rail" ref={rail}>
@@ -249,7 +255,18 @@ export function Tabs<T extends string>({
             <GlassLayer surface="hybrid" swell={false} backdrop="section" />
           </Suspense>
         )}
-        <span className="tab-indicator" aria-hidden ref={indicator} />
+        <span
+          className="tab-indicator"
+          aria-hidden
+          ref={indicator}
+          data-glass-host={glass ? '' : undefined}
+        >
+          {glass && (
+            <Suspense fallback={null}>
+              <GlassLayer material="clear" surface="hybrid" swell={false} pull={false} backdrop="section" />
+            </Suspense>
+          )}
+        </span>
         {options.map((option, index) => (
           <button
             key={option.value}

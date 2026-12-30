@@ -7,7 +7,7 @@ import { MotionSwitch } from '@/components/ui/MotionSwitch'
 import { NavMenu, type NavMenuItemSpec } from '@/components/ui/NavMenu'
 import { useSaved } from '@/state/saved'
 import { setMotionEnabled, useMotionEnabled } from '@/state/motion'
-import { toggleTheme, useTheme } from '@/state/theme'
+import { toggleThemeWithSweep, useTheme } from '@/state/theme'
 import { getSceneProgress, subscribeSceneProgress } from '@/scene/sceneStore'
 import { useHydrated, useMediaQuery } from '@/lib/glassReady'
 import { cn } from '@/lib/utils'
@@ -95,14 +95,27 @@ export function Header() {
       label: `Theme: ${isDark ? 'Dark Glass' : 'Light Glass'}`,
       to: '#theme',
       separatorBefore: true,
-      onAction: () => toggleTheme(),
+      onAction: () => {
+        const start = performance.now()
+        const trigger = () => {
+          const closing =
+            document.querySelector('[data-glass-morphing]') ||
+            document.querySelector('[role="menu"]')
+          if (!closing || performance.now() - start >= 900) {
+            toggleThemeWithSweep(null)
+            return
+          }
+          requestAnimationFrame(trigger)
+        }
+        requestAnimationFrame(() => requestAnimationFrame(trigger))
+      },
     },
   ]
 
   return (
     <header
       className={cn(
-        'fixed inset-x-0 top-0 z-50 transition-colors duration-200',
+        'fixed inset-x-0 top-0 z-50',
         darkOverSky ? 'hero-sky-scrim' : 'hero-nav-solid',
       )}
     >
@@ -180,7 +193,7 @@ export function Header() {
               size="md"
               tone={useDarkControls ? 'dark' : 'default'}
               aria-label={isDark ? 'Switch to light glass theme' : 'Switch to dark glass theme'}
-              onClick={() => toggleTheme()}
+              onClick={(e) => toggleThemeWithSweep(e.currentTarget)}
               className="w-10 !px-0"
             >
               {isDark ? (

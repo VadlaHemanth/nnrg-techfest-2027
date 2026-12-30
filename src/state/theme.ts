@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { refreshAllGlass, runThemeSweep } from '@/lib/glassSweep'
 
 export type ThemeMode = 'dark' | 'light'
 
@@ -48,12 +49,19 @@ export function setTheme(mode: ThemeMode): void {
     // ignore storage restrictions
   }
   for (const listener of listeners) listener()
+  refreshAllGlass()
 }
 
 export function toggleTheme(): ThemeMode {
   const next: ThemeMode = currentTheme === 'dark' ? 'light' : 'dark'
   setTheme(next)
   return next
+}
+
+export function toggleThemeWithSweep(originEl?: Element | null): void {
+  runThemeSweep(originEl, () => {
+    toggleTheme()
+  })
 }
 
 function subscribe(listener: () => void): () => void {

@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { Route, Routes, useLocation } from 'react-router'
 import { Header } from '@/components/layout/Header'
+import { RegisterRedirectOverlay } from '@/components/ui/RegisterRedirectOverlay'
 import { ToastRegion } from '@/components/ui/ToastRegion'
 import { useScrollMemory } from '@/hooks/useScrollMemory'
 import { EventsPage } from '@/pages/EventsPage'
@@ -63,6 +64,7 @@ export function App() {
       )}
       <div aria-hidden="true" data-glass-skip="" className="nnrg-page-vignette" />
       <ToastRegion />
+      <RegisterRedirectOverlay />
     </>
   )
 }
