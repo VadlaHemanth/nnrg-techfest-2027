@@ -1,3 +1,5 @@
+import { constrainedDevice, hasHardwareGlass } from './capabilities'
+import { getMotionEnabled, pauseForPerformance, subscribeMotion } from '@/state/motion'
 import { useSyncExternalStore } from 'react'
 
 export type FxMode = 'full' | 'lite'
@@ -24,36 +26,11 @@ function getQueryOverride(): FxMode | null {
   return null
 }
 
-function probeWebGL2(): boolean {
-  if (typeof document === 'undefined') return true
-  try {
-    const canvas = document.createElement('canvas')
-    const gl = canvas.getContext('webgl2', {
-      alpha: true,
-      antialias: false,
-      powerPreference: 'default',
-      failIfMajorPerformanceCaveat: true,
-    })
-    if (!gl) return false
-    // CPU implementations can accept even a major-caveat probe, then block input
-    // while compiling the glass programs. Do not retain or send a renderer string.
-    const info = gl.getExtension('WEBGL_debug_renderer_info')
-    const software = info && /swiftshader|llvmpipe|softpipe|software rasterizer/i.test(
-      gl.getParameter(info.UNMASKED_RENDERER_WEBGL),
-    )
-    const ext = gl.getExtension('WEBGL_lose_context')
-    if (ext) ext.loseContext()
-    return !software
-  } catch {
-    return false
-  }
-}
-
 function computeInitialMode(): FxMode {
   if (typeof window === 'undefined') return 'full'
+  if (!getMotionEnabled() || degradedByPerf || constrainedDevice(navigator)) return 'lite'
   const override = getQueryOverride()
   if (override) return override
-  if (degradedByPerf) return 'lite'
 
   try {
     if (window.matchMedia('(prefers-reduced-transparency: reduce)').matches) {
@@ -63,22 +40,21 @@ function computeInitialMode(): FxMode {
     // ignore unsupported media query
   }
 
-  const nav = navigator as Navigator & { deviceMemory?: number }
-  if (typeof nav.deviceMemory === 'number' && nav.deviceMemory < 2) {
-    return 'lite'
-  }
-
-  if (!probeWebGL2()) {
-    return 'lite'
-  }
-
-  return 'full'
+  return hasHardwareGlass() ? 'full' : 'lite'
 }
 
 function ensureInit() {
   if (initialized || typeof window === 'undefined') return
   initialized = true
   currentMode = computeInitialMode()
+
+  subscribeMotion(() => {
+    const next = computeInitialMode()
+    if (next !== currentMode) {
+      currentMode = next
+      notify()
+    }
+  })
 
   // Downgrade gracefully if any WebGL canvas loses its context
   window.addEventListener(
@@ -88,6 +64,7 @@ function ensureInit() {
       if (currentMode !== 'lite') {
         currentMode = 'lite'
         degradedByPerf = true
+        pauseForPerformance()
         notify()
       }
     },
@@ -120,8 +97,7 @@ export function setFxDegraded(degraded: boolean): void {
   degradedByPerf = degraded
   if (typeof window === 'undefined') return
   ensureInit()
-  const override = getQueryOverride()
-  const next: FxMode = override ?? (degraded ? 'lite' : computeInitialMode())
+  const next = computeInitialMode()
   if (next !== currentMode) {
     currentMode = next
     notify()

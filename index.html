@@ -4,7 +4,22 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#0B070A" />
-    <script>try{var t=localStorage.getItem('nnrg.theme.v1');if(t==='light'){document.documentElement.classList.remove('dark');document.documentElement.dataset.theme='light';var mc=document.querySelector('meta[name="theme-color"]');if(mc)mc.setAttribute('content','#FAF8F5')}else{document.documentElement.classList.add('dark');document.documentElement.dataset.theme='dark'}var m=localStorage.getItem('nnrg.motion.v1');if(m==='off'||(matchMedia('(prefers-reduced-motion:reduce)').matches))document.documentElement.classList.add('motion-off')}catch(e){}</script>
+    <script>
+      (() => {
+        const root = document.documentElement
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+        let motion
+        try {
+          if (localStorage.getItem('nnrg.theme.v1') === 'light') {
+            root.classList.remove('dark')
+            root.dataset.theme = 'light'
+            document.querySelector('meta[name="theme-color"]').content = '#FAF8F5'
+          } else root.dataset.theme = 'dark'
+          motion = localStorage.getItem('nnrg.motion.v1')
+        } catch { /* Storage is optional. */ }
+        if (motion === 'off' || reduced) root.classList.add('motion-off')
+      })()
+    </script>
     <link rel="icon" type="image/webp" href="/media/nnrg-logo-96.webp" />
     <!--app-head-->
     <title>NNRG Tech Fest 2027</title>
@@ -14,6 +29,40 @@
     />
   </head>
   <body>
+    <script>
+      // The hashed entry identifies the current release. Only remember a successful decode.
+      (() => {
+        if (location.pathname !== '/' || location.hash) return
+        const root = document.documentElement
+        const build = document.querySelector('script[type="module"][src]')?.src
+        const key = 'nnrg.campus-ready.v1'
+        try {
+          if (build && localStorage.getItem(key) === build) return
+        } catch { /* Cache-disabled browsers can still open the page. */ }
+        const controller = new AbortController()
+        const options = { capture: true, passive: true, signal: controller.signal }
+        const dismiss = () => {
+          root.removeAttribute('data-campus-loading')
+          controller.abort()
+          clearTimeout(timeout)
+        }
+        const timeout = setTimeout(dismiss, 4000)
+        for (const type of ['pointerdown', 'keydown', 'wheel', 'touchstart', 'pagehide'])
+          window.addEventListener(type, dismiss, options)
+        document.addEventListener('error', e => {
+          if (e.target instanceof HTMLImageElement && e.target.hasAttribute('data-campus-photo')) dismiss()
+        }, options)
+        document.addEventListener('load', e => {
+          const image = e.target
+          if (!(image instanceof HTMLImageElement) || !image.hasAttribute('data-campus-photo')) return
+          image.decode().then(() => {
+            dismiss()
+            try { if (build) localStorage.setItem(key, build) } catch { /* No storage. */ }
+          }, dismiss)
+        }, options)
+        root.setAttribute('data-campus-loading', '')
+      })()
+    </script>
     <div id="root"><!--app-html--></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

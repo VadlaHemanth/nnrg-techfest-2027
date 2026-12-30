@@ -3,7 +3,10 @@ import { Link } from 'react-router'
 import { Button } from '@/components/ui/Button'
 import { SITE } from '@/data/site'
 
-export function HeroOverlay({ overlayRef }: { overlayRef: React.RefObject<HTMLDivElement | null> }) {
+export function HeroOverlay({ overlayRef, onExplore }: {
+  overlayRef: React.RefObject<HTMLDivElement | null>
+  onExplore: React.MouseEventHandler<HTMLElement>
+}) {
   return (
     <div ref={overlayRef} className="pointer-events-none absolute inset-0 z-40 flex items-end">
       <div aria-hidden className="hero-edge-vignette absolute inset-0" />
@@ -13,6 +16,7 @@ export function HeroOverlay({ overlayRef }: { overlayRef: React.RefObject<HTMLDi
           asChild
           size="lg"
           tone="cherry"
+          onClick={onExplore}
           icon={<ArrowRight />}
           iconPosition="end"
           className="pointer-events-auto"

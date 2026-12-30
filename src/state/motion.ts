@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { defaultMotion } from '@/lib/capabilities'
 
 export type MotionChoice = 'on' | 'off'
 
@@ -8,7 +9,18 @@ type Listener = () => void
 let initialized = false
 let userChoice: MotionChoice | null = null
 let osReduced = false
-let effective: boolean = true
+let effective = true
+let pausedForPerformance = false
+
+function shouldMove() {
+  return !osReduced && !pausedForPerformance && (userChoice ? userChoice === 'on' : defaultMotion())
+}
+
+export function pauseForPerformance() {
+  ensureInit()
+  pausedForPerformance = true
+  recompute()
+}
 const listeners = new Set<Listener>()
 
 function syncHtmlClass(on: boolean) {
@@ -57,7 +69,7 @@ function capturePosition() {
 }
 
 function recompute() {
-  const next = !osReduced && userChoice !== 'off'
+  const next = shouldMove()
   if (next !== effective) {
     const restore = capturePosition()
     effective = next
@@ -92,7 +104,7 @@ function ensureInit() {
     }
   })
 
-  effective = !osReduced && userChoice !== 'off'
+  effective = shouldMove()
   syncHtmlClass(effective)
 }
 
@@ -106,6 +118,7 @@ export function setMotionEnabled(enabled: boolean): void {
   if (typeof window === 'undefined') return
   ensureInit()
   const val: MotionChoice = enabled ? 'on' : 'off'
+  pausedForPerformance = false
   userChoice = val
   try {
     window.localStorage.setItem(STORAGE_KEY, val)

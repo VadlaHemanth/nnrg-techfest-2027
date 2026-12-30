@@ -773,3 +773,32 @@ html.dark .hero-nav-solid { background: rgb(11 7 10 / 92%); }
     .hero-type-position { top: calc(44% - 14.7vw); }
   }
 }
+
+/* Cold-load campus reveal. The live navigation stays above this decorative layer. */
+.campus-intro { display: none; }
+html[data-campus-loading] .campus-intro {
+  position: absolute;
+  z-index: 32;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  color: #fff5ee;
+  background: radial-gradient(ellipse at 50% 46%, #721930 0%, #370d1d 42%, #100a10 86%);
+}
+.campus-intro-mark { display: grid; justify-items: center; gap: 10px; }
+.campus-intro-mark strong {
+  font: 900 clamp(64px, 14vw, 112px)/.96 var(--font-display);
+  letter-spacing: -.06em;
+}
+.campus-intro-mark span { font-size: 12px; font-weight: 700; letter-spacing: .33em; padding-left: .33em; }
+.campus-intro-mark svg { width: clamp(136px, 28vw, 205px); color: #ffc0bc; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.motion-off) .campus-intro-mark { animation: campus-arrive .55s ease-out both; }
+  html:not(.motion-off) .campus-intro-mark svg path {
+    stroke-dasharray: 840;
+    animation: campus-draw 1.1s ease-out both;
+  }
+}
+@keyframes campus-draw { from { stroke-dashoffset: 840; } to { stroke-dashoffset: 0; } }
+@keyframes campus-arrive { from { transform: translateY(8px); opacity: .6; } to { transform: none; opacity: 1; } }

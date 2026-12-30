@@ -7,6 +7,7 @@ import { createRoot, hydrateRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
 import { GlassSurfaceProvider } from '@/components/liquid-glass/glass-surface'
 import { App } from './App'
+import { getMotionEnabled } from '@/state/motion'
 
 declare global {
   interface Window {
@@ -14,6 +15,8 @@ declare global {
   }
 }
 
+// Resolve the initial mode before any optional animation import.
+getMotionEnabled()
 const rootEl = document.getElementById('root')!
 const tree = (
   <StrictMode>

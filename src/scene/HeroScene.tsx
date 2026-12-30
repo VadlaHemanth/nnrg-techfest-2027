@@ -1,9 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import gsap from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { useGSAP } from '@gsap/react'
 import anchorsData from './anchors.json'
 import { HeroOverlay } from './HeroOverlay'
+import { useExploreEvents } from './useExploreEvents'
 import {
   getSceneProgress,
   SCENE_BANDS,
@@ -12,11 +10,9 @@ import {
   subscribeSceneProgress,
 } from './sceneStore'
 import { createTitleGlow, type TitleGlowController } from './titleGlow'
-import { useMotionEnabled } from '@/state/motion'
+import { getMotionEnabled, pauseForPerformance, useMotionEnabled } from '@/state/motion'
 import { setFxDegraded, useFxMode } from '@/lib/fx'
 import { cn } from '@/lib/utils'
-
-gsap.registerPlugin(ScrollTrigger, useGSAP)
 
 const DESKTOP_AR = anchorsData.desktop.master.w / anchorsData.desktop.master.h
 const MOBILE_AR = anchorsData.mobile.master.w / anchorsData.mobile.master.h
@@ -94,6 +90,8 @@ function frameImageRectToViewport(
 export function HeroScene() {
   const motionOn = useMotionEnabled()
   const fx = useFxMode()
+  const [runtime, setRuntime] = useState<typeof import('./cameraRuntime') | null>(null)
+  const cameraReady = useRef(false)
   const sectionRef = useRef<HTMLElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const world1Ref = useRef<HTMLDivElement>(null)
@@ -121,10 +119,21 @@ export function HeroScene() {
   const [world2Ready, setWorld2Ready] = useState(false)
   const [porticoLoaded, setPorticoLoaded] = useState(false)
   const [showBackup, setShowBackup] = useState(false)
+  const explore = useExploreEvents(cameraReady, () => setWorld2Ready(true), Boolean(sceneError))
+
+  useEffect(() => {
+    if (!motionOn || !getMotionEnabled() || sceneError || runtime) return
+    let cancelled = false
+    import('./cameraRuntime').then(
+      module => { if (!cancelled) setRuntime(module) },
+      () => { if (!cancelled) pauseForPerformance() },
+    )
+    return () => { cancelled = true }
+  }, [motionOn, runtime, sceneError])
 
   // Defer portico & gate media until first scroll or 1s idle so mobile LCP gets 100% bandwidth
   useEffect(() => {
-    if (!motionOn || world2Ready || sceneError) return
+    if (!motionOn || !getMotionEnabled() || world2Ready || sceneError) return
     let done = false
     const activate = () => {
       if (done) return
@@ -251,7 +260,7 @@ export function HeroScene() {
     }
     const onResize = () => {
       measure()
-      ScrollTrigger.refresh()
+      runtime?.ScrollTrigger.refresh()
     }
     window.addEventListener('resize', onResize, { passive: true })
     window.addEventListener('orientationchange', onResize, { passive: true })
@@ -260,12 +269,12 @@ export function HeroScene() {
       window.removeEventListener('resize', onResize)
       window.removeEventListener('orientationchange', onResize)
     }
-  }, [sceneKey, isMobile, narrowMobile])
+  }, [sceneKey, isMobile, narrowMobile, runtime])
 
   // Pointer-only ink glint controller (desktop fine pointer only, deferred past LCP)
   useEffect(() => {
     if (typeof window === 'undefined') return
-    if (!motionOn || sceneError || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return
+    if (!motionOn || !getMotionEnabled() || sceneError || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return
     const container = titleMoveRef.current
     const canvas = glowCanvasRef.current
     const titleEl = titleElRef.current
@@ -312,329 +321,319 @@ export function HeroScene() {
   }, [isMobile, narrowMobile, tlReadyTick, sceneKey, motionOn, sceneError])
 
   // Single scoped, reversible GSAP ScrollTrigger campus timeline
-  useGSAP(
-    () => {
-      const section = sectionRef.current
-      const stage = stageRef.current
-      const world1 = world1Ref.current
-      const world2 = world2Ref.current
-      const fg = fgRef.current
-      const titleMove = titleMoveRef.current
-      const overlay = overlayRef.current
-      const gateLeft = gateLeftRef.current
-      const gateRight = gateRightRef.current
-      const gateVoid = gateVoidRef.current
-      const thresholdVeil = thresholdVeilRef.current
+  useLayoutEffect(() => {
+    const section = sectionRef.current
+    const stage = stageRef.current
+    const world1 = world1Ref.current
+    const world2 = world2Ref.current
+    const fg = fgRef.current
+    const titleMove = titleMoveRef.current
+    const overlay = overlayRef.current
+    const gateLeft = gateLeftRef.current
+    const gateRight = gateRightRef.current
+    const gateVoid = gateVoidRef.current
+    const thresholdVeil = thresholdVeilRef.current
 
-      // The layout effect above supplies the actual title offset. Building before
-      // the first measurement would immediately revert and rebuild this timeline.
-      if (!tlReadyTick || !section || !stage || !world1 || !world2 || !titleMove) return
+    // The layout effect above supplies the actual title offset. Building before
+    // the first measurement would immediately revert and rebuild this timeline.
+    if (!tlReadyTick || !section || !stage || !world1 || !world2 || !titleMove) return
 
-      ScrollTrigger.config({ ignoreMobileResize: true })
+    cameraReady.current = false
+    if (!motionOn || !getMotionEnabled() || sceneError || !runtime) {
+      setHeroPinned(false)
+      setSceneProgress(motionOn && !sceneError ? 0 : 0.42)
+      return
+    }
+    const { gsap, ScrollTrigger } = runtime
+    ScrollTrigger.config({ ignoreMobileResize: true })
+    const mm = gsap.matchMedia()
+    mm.add(
+      {
+        isDesktop: '(min-aspect-ratio: 4/5)',
+        isMob: '(max-aspect-ratio: 4/5)',
+        reduce: '(prefers-reduced-motion: reduce)',
+      },
+      (context) => {
+        const { isMob, reduce } = context.conditions ?? {}
+        if (reduce) {
+          setHeroPinned(false)
+          setSceneProgress(0.42)
+          return
+        }
 
-      if (!motionOn || sceneError) {
-        setHeroPinned(false)
-        setSceneProgress(0.42)
-        gsap.set([world1, fg, titleMove, overlay].filter(Boolean), {
-          clearProps: 'transform,opacity,visibility,display,filter,willChange',
-        })
-        gsap.set(world2, { opacity: 0, pointerEvents: 'none', clearProps: 'transform' })
-        if (thresholdVeil) gsap.set(thresholdVeil, { opacity: 0, pointerEvents: 'none' })
-        return
-      }
+        setHeroPinned(true)
+        setSceneProgress(0)
+        const vw = window.innerWidth
+        const vh = window.innerHeight
+        const ar1 = isMob ? MOBILE_AR : DESKTOP_AR
+        const ar2 = isMob ? MOBILE_AR : DESKTOP_AR
+        const w1 = computeCoverSize(vw, vh, ar1)
+        const w2 = computeCoverSize(vw, vh, ar2)
+        const a = isMob ? anchorsData.mobile : anchorsData.desktop
 
-      const mm = gsap.matchMedia()
-      mm.add(
-        {
-          isDesktop: '(min-aspect-ratio: 4/5)',
-          isMob: '(max-aspect-ratio: 4/5)',
-          reduce: '(prefers-reduced-motion: reduce)',
-        },
-        (context) => {
-          const { isMob, reduce } = context.conditions ?? {}
-          if (reduce) {
-            setHeroPinned(false)
-            setSceneProgress(0.42)
-            return
+        // Medium framing (03_in_01 / 04_in_02)
+        const medFrame = frameImageRectToViewport(vw, vh, w1.w, w1.h, a.mediumRect, a.master, 'cover')
+
+        // Portico tight framing inside World 1 (aligns pillars/canopy/steps to viewport)
+        const p1Box = {
+          x: a.portico.colLeftOuter - (a.portico.colRightOuter - a.portico.colLeftOuter) * 0.48,
+          y: a.portico.canopyTop - (a.portico.stepsBottom - a.portico.canopyTop) * 0.16,
+          w: (a.portico.colRightOuter - a.portico.colLeftOuter) * 1.96,
+          h: (a.portico.stepsBottom - a.portico.canopyTop) * 1.38,
+        }
+        const portico1Frame = frameImageRectToViewport(
+          vw,
+          vh,
+          w1.w,
+          w1.h,
+          p1Box,
+          a.master,
+          isMob ? 'contain-pad' : 'cover',
+          isMob ? 0.96 : 1,
+        )
+
+        const clampFrame = (f: { scale: number; x: number; y: number }, wW: number, wH: number) => {
+          const scale = Math.max(1, f.scale)
+          const maxX = Math.max(0, (scale * wW - vw) / 2)
+          const maxY = Math.max(0, (scale * wH - vh) / 2)
+          return {
+            scale,
+            x: Math.max(-maxX, Math.min(maxX, f.x)),
+            y: Math.max(-maxY, Math.min(maxY, f.y)),
           }
+        }
 
-          setHeroPinned(true)
-          setSceneProgress(0)
-          const vw = window.innerWidth
-          const vh = window.innerHeight
-          const ar1 = isMob ? MOBILE_AR : DESKTOP_AR
-          const ar2 = isMob ? MOBILE_AR : DESKTOP_AR
-          const w1 = computeCoverSize(vw, vh, ar1)
-          const w2 = computeCoverSize(vw, vh, ar2)
-          const a = isMob ? anchorsData.mobile : anchorsData.desktop
-
-          // Medium framing (03_in_01 / 04_in_02)
-          const medFrame = frameImageRectToViewport(vw, vh, w1.w, w1.h, a.mediumRect, a.master, 'cover')
-
-          // Portico tight framing inside World 1 (aligns pillars/canopy/steps to viewport)
-          const p1Box = {
-            x: a.portico.colLeftOuter - (a.portico.colRightOuter - a.portico.colLeftOuter) * 0.48,
-            y: a.portico.canopyTop - (a.portico.stepsBottom - a.portico.canopyTop) * 0.16,
-            w: (a.portico.colRightOuter - a.portico.colLeftOuter) * 1.96,
-            h: (a.portico.stepsBottom - a.portico.canopyTop) * 1.38,
-          }
-          const portico1Frame = frameImageRectToViewport(
+        // Matched World 2 initial framing (using same pillar/canopy/steps box in portico master!)
+        const p2Box = {
+          x:
+            a.porticoCloseup.colLeftOuter -
+            (a.porticoCloseup.colRightOuter - a.porticoCloseup.colLeftOuter) * 0.48,
+          y:
+            a.porticoCloseup.canopyTop -
+            (a.porticoCloseup.stepsBottom - a.porticoCloseup.canopyTop) * 0.16,
+          w: (a.porticoCloseup.colRightOuter - a.porticoCloseup.colLeftOuter) * 1.96,
+          h: (a.porticoCloseup.stepsBottom - a.porticoCloseup.canopyTop) * 1.38,
+        }
+        const portico2Match = clampFrame(
+          frameImageRectToViewport(
             vw,
             vh,
-            w1.w,
-            w1.h,
-            p1Box,
-            a.master,
+            w2.w,
+            w2.h,
+            p2Box,
+            a.porticoMaster,
             isMob ? 'contain-pad' : 'cover',
             isMob ? 0.96 : 1,
-          )
+          ),
+          w2.w,
+          w2.h,
+        )
 
-          const clampFrame = (f: { scale: number; x: number; y: number }, wW: number, wH: number) => {
-            const scale = Math.max(1, f.scale)
-            const maxX = Math.max(0, (scale * wW - vw) / 2)
-            const maxY = Math.max(0, (scale * wH - vh) / 2)
-            return {
-              scale,
-              x: Math.max(-maxX, Math.min(maxX, f.x)),
-              y: Math.max(-maxY, Math.min(maxY, f.y)),
-            }
-          }
+        // Settled World 2 hold: ensure ALL 4 pillars & steps fit edge-to-edge with ZERO seams!
+        // On mobile (9:16), master 06 already frames all 4 pillars + stairs + NNRG sign at scale 1.
+        // On desktop (16:9), cover scale 1.03 of Closeup 05c frames all 4 pillars + full stairs cleanly.
+        const portico2Hold = isMob
+          ? { scale: 1, x: 0, y: 0 }
+          : (() => {
+              const p2HoldBox = {
+                x:
+                  a.porticoCloseup.colLeftOuter -
+                  (a.porticoCloseup.colRightOuter - a.porticoCloseup.colLeftOuter) * 0.44,
+                y:
+                  a.porticoCloseup.canopyTop -
+                  (a.porticoCloseup.stepsBottom - a.porticoCloseup.canopyTop) * 0.12,
+                w: (a.porticoCloseup.colRightOuter - a.porticoCloseup.colLeftOuter) * 1.88,
+                h: (a.porticoCloseup.stepsBottom - a.porticoCloseup.canopyTop) * 1.32,
+              }
+              const f = frameImageRectToViewport(vw, vh, w2.w, w2.h, p2HoldBox, a.porticoMaster, 'cover')
+              return clampFrame(f, w2.w, w2.h)
+            })()
 
-          // Matched World 2 initial framing (using same pillar/canopy/steps box in portico master!)
-          const p2Box = {
-            x:
-              a.porticoCloseup.colLeftOuter -
-              (a.porticoCloseup.colRightOuter - a.porticoCloseup.colLeftOuter) * 0.48,
-            y:
-              a.porticoCloseup.canopyTop -
-              (a.porticoCloseup.stepsBottom - a.porticoCloseup.canopyTop) * 0.16,
-            w: (a.porticoCloseup.colRightOuter - a.porticoCloseup.colLeftOuter) * 1.96,
-            h: (a.porticoCloseup.stepsBottom - a.porticoCloseup.canopyTop) * 1.38,
-          }
-          const portico2Match = clampFrame(
-            frameImageRectToViewport(
-              vw,
-              vh,
-              w2.w,
-              w2.h,
-              p2Box,
-              a.porticoMaster,
-              isMob ? 'contain-pad' : 'cover',
-              isMob ? 0.96 : 1,
-            ),
-            w2.w,
-            w2.h,
-          )
+        // Final approach into the black metal gate
+        const gateZoomRaw = frameImageRectToViewport(
+          vw,
+          vh,
+          w2.w,
+          w2.h,
+          a.porticoCloseup.gate,
+          a.porticoMaster,
+          'cover',
+        )
+        gateZoomRaw.scale = Math.min(gateZoomRaw.scale * 1.15, 3.6)
+        const gx = ((a.porticoCloseup.gate.x + a.porticoCloseup.gate.w / 2) / a.porticoMaster.w) * w2.w
+        const gy = ((a.porticoCloseup.gate.y + a.porticoCloseup.gate.h / 2) / a.porticoMaster.h) * w2.h
+        gateZoomRaw.x = -(gx - w2.w / 2) * gateZoomRaw.scale
+        gateZoomRaw.y = -(gy - w2.h / 2) * gateZoomRaw.scale
+        const gateZoom = clampFrame(gateZoomRaw, w2.w, w2.h)
 
-          // Settled World 2 hold: ensure ALL 4 pillars & steps fit edge-to-edge with ZERO seams!
-          // On mobile (9:16), master 06 already frames all 4 pillars + stairs + NNRG sign at scale 1.
-          // On desktop (16:9), cover scale 1.03 of Closeup 05c frames all 4 pillars + full stairs cleanly.
-          const portico2Hold = isMob
-            ? { scale: 1, x: 0, y: 0 }
-            : (() => {
-                const p2HoldBox = {
-                  x:
-                    a.porticoCloseup.colLeftOuter -
-                    (a.porticoCloseup.colRightOuter - a.porticoCloseup.colLeftOuter) * 0.44,
-                  y:
-                    a.porticoCloseup.canopyTop -
-                    (a.porticoCloseup.stepsBottom - a.porticoCloseup.canopyTop) * 0.12,
-                  w: (a.porticoCloseup.colRightOuter - a.porticoCloseup.colLeftOuter) * 1.88,
-                  h: (a.porticoCloseup.stepsBottom - a.porticoCloseup.canopyTop) * 1.32,
-                }
-                const f = frameImageRectToViewport(vw, vh, w2.w, w2.h, p2HoldBox, a.porticoMaster, 'cover')
-                return clampFrame(f, w2.w, w2.h)
-              })()
+        const scrollDistance = Math.round(vh * (isMob ? 4.2 : 5.0))
+        const hiddenDelta = titleHiddenDeltaRef.current
+        const focalShiftPct = parseFloat(world1.style.getPropertyValue('--focal-shift')) || 0
 
-          // Final approach into the black metal gate
-          const gateZoomRaw = frameImageRectToViewport(
-            vw,
-            vh,
-            w2.w,
-            w2.h,
-            a.porticoCloseup.gate,
-            a.porticoMaster,
-            'cover',
-          )
-          gateZoomRaw.scale = Math.min(gateZoomRaw.scale * 1.15, 3.6)
-          const gx = ((a.porticoCloseup.gate.x + a.porticoCloseup.gate.w / 2) / a.porticoMaster.w) * w2.w
-          const gy = ((a.porticoCloseup.gate.y + a.porticoCloseup.gate.h / 2) / a.porticoMaster.h) * w2.h
-          gateZoomRaw.x = -(gx - w2.w / 2) * gateZoomRaw.scale
-          gateZoomRaw.y = -(gy - w2.h / 2) * gateZoomRaw.scale
-          const gateZoom = clampFrame(gateZoomRaw, w2.w, w2.h)
+        // Ensure section height reserves exact scroll track for CSS sticky stage (zero pin-spacer DOM mutations!)
+        section.style.height = `${scrollDistance + vh}px`
 
-          const scrollDistance = Math.round(vh * (isMob ? 4.2 : 5.0))
-          const hiddenDelta = titleHiddenDeltaRef.current
-          const focalShiftPct = parseFloat(world1.style.getPropertyValue('--focal-shift')) || 0
+        // Initial assembled-start states (explicitly preserve -50% centering!)
+        gsap.set(world1, {
+          xPercent: -50,
+          yPercent: -50 + focalShiftPct,
+          scale: 1,
+          x: 0,
+          y: 0,
+          force3D: true,
+        })
+        gsap.set(world2, {
+          opacity: 0,
+          xPercent: -50,
+          yPercent: -50,
+          scale: portico2Match.scale,
+          x: portico2Match.x,
+          y: portico2Match.y,
+          width: w2.w,
+          height: w2.h,
+          force3D: true,
+        })
+        gsap.set(fg, { scale: 1.035, yPercent: 1.1, force3D: true })
+        gsap.set(titleMove, { y: hiddenDelta, opacity: 0, force3D: true })
+        if (overlay) gsap.set(overlay, { autoAlpha: 1, display: 'flex' })
+        if (gateLeft) gsap.set(gateLeft, { rotateY: 0, opacity: 1, transformOrigin: 'left center' })
+        if (gateRight) gsap.set(gateRight, { rotateY: 0, opacity: 1, transformOrigin: 'right center' })
+        if (gateVoid) gsap.set(gateVoid, { opacity: 0 })
+        if (thresholdVeil) gsap.set(thresholdVeil, { opacity: 0 })
 
-          // Ensure section height reserves exact scroll track for CSS sticky stage (zero pin-spacer DOM mutations!)
-          section.style.height = `${scrollDistance + vh}px`
+        const tl = gsap.timeline({
+          defaults: { ease: 'none' },
+          onUpdate: () => {
+            setSceneProgress(tl.progress())
+          },
+          scrollTrigger: {
+            trigger: section,
+            start: 'top top',
+            end: 'bottom bottom',
+            scrub: 0.28,
+            invalidateOnRefresh: true,
+          },
+        })
 
-          // Initial assembled-start states (explicitly preserve -50% centering!)
-          gsap.set(world1, {
-            xPercent: -50,
-            yPercent: -50 + focalShiftPct,
-            scale: 1,
-            x: 0,
-            y: 0,
-            force3D: true,
-          })
-          gsap.set(world2, {
-            opacity: 0,
+        // Segment 1: 0.00 -> assembleEnd (0.18) Assembly
+        const riseDur = SCENE_BANDS.riseEnd - SCENE_BANDS.assembleEnd
+        const holdDur = SCENE_BANDS.holdEnd - SCENE_BANDS.riseEnd
+        const medDur = SCENE_BANDS.mediumEnd - SCENE_BANDS.holdEnd
+        const portDur = SCENE_BANDS.porticoEnd - SCENE_BANDS.mediumEnd
+
+        tl.to(fg, { scale: 1, yPercent: 0, duration: SCENE_BANDS.assembleEnd, ease: 'power2.out' }, 0)
+
+        // Segment 2: assembleEnd -> riseEnd Title slow rise behind real roof
+        tl.to(titleMove, { opacity: 1, duration: 0.01 }, SCENE_BANDS.assembleEnd - 0.01)
+        tl.to(titleMove, { y: 0, duration: riseDur, ease: 'power2.out' }, SCENE_BANDS.assembleEnd)
+
+        // Segment 3: riseEnd -> holdEnd Hold window (completely still; hover-only ink glint arms here)
+        tl.to({}, { duration: holdDur }, SCENE_BANDS.riseEnd)
+
+        // Segment 4: holdEnd -> mediumEnd Move to medium framing centring gate
+        if (overlay) {
+          tl.to(overlay, { autoAlpha: 0, duration: 0.07, ease: 'power1.out' }, SCENE_BANDS.holdEnd)
+          tl.set(overlay, { display: 'none' }, SCENE_BANDS.holdEnd + 0.071)
+        }
+        tl.to(
+          world1,
+          {
             xPercent: -50,
             yPercent: -50,
-            scale: portico2Match.scale,
-            x: portico2Match.x,
-            y: portico2Match.y,
-            width: w2.w,
-            height: w2.h,
-            force3D: true,
-          })
-          gsap.set(fg, { scale: 1.035, yPercent: 1.1, force3D: true })
-          gsap.set(titleMove, { y: hiddenDelta, opacity: 0, force3D: true })
-          if (overlay) gsap.set(overlay, { autoAlpha: 1, display: 'flex' })
-          if (gateLeft) gsap.set(gateLeft, { rotateY: 0, opacity: 1, transformOrigin: 'left center' })
-          if (gateRight) gsap.set(gateRight, { rotateY: 0, opacity: 1, transformOrigin: 'right center' })
-          if (gateVoid) gsap.set(gateVoid, { opacity: 0 })
-          if (thresholdVeil) gsap.set(thresholdVeil, { opacity: 0 })
+            scale: medFrame.scale,
+            x: medFrame.x,
+            y: medFrame.y,
+            duration: medDur,
+            ease: 'power2.inOut',
+          },
+          SCENE_BANDS.holdEnd,
+        ).to(
+          titleMove,
+          { y: hiddenDelta * 1.18, duration: medDur * 0.45, ease: 'power2.in' },
+          SCENE_BANDS.holdEnd,
+        )
 
-          const tl = gsap.timeline({
-            defaults: { ease: 'none' },
-            onUpdate: () => {
-              setSceneProgress(tl.progress())
-            },
-            scrollTrigger: {
-              trigger: section,
-              start: 'top top',
-              end: 'bottom bottom',
-              scrub: 0.28,
-              invalidateOnRefresh: true,
-            },
-          })
-
-          // Segment 1: 0.00 -> assembleEnd (0.18) Assembly
-          const riseDur = SCENE_BANDS.riseEnd - SCENE_BANDS.assembleEnd
-          const holdDur = SCENE_BANDS.holdEnd - SCENE_BANDS.riseEnd
-          const medDur = SCENE_BANDS.mediumEnd - SCENE_BANDS.holdEnd
-          const portDur = SCENE_BANDS.porticoEnd - SCENE_BANDS.mediumEnd
-
-          tl.to(fg, { scale: 1, yPercent: 0, duration: SCENE_BANDS.assembleEnd, ease: 'power2.out' }, 0)
-
-          // Segment 2: assembleEnd -> riseEnd Title slow rise behind real roof
-          tl.to(titleMove, { opacity: 1, duration: 0.01 }, SCENE_BANDS.assembleEnd - 0.01)
-          tl.to(titleMove, { y: 0, duration: riseDur, ease: 'power2.out' }, SCENE_BANDS.assembleEnd)
-
-          // Segment 3: riseEnd -> holdEnd Hold window (completely still; hover-only ink glint arms here)
-          tl.to({}, { duration: holdDur }, SCENE_BANDS.riseEnd)
-
-          // Segment 4: holdEnd -> mediumEnd Move to medium framing centring gate
-          if (overlay) {
-            tl.to(overlay, { autoAlpha: 0, duration: 0.07, ease: 'power1.out' }, SCENE_BANDS.holdEnd)
-            tl.set(overlay, { display: 'none' }, SCENE_BANDS.holdEnd + 0.071)
-          }
-          tl.to(
-            world1,
-            {
-              xPercent: -50,
-              yPercent: -50,
-              scale: medFrame.scale,
-              x: medFrame.x,
-              y: medFrame.y,
-              duration: medDur,
-              ease: 'power2.inOut',
-            },
-            SCENE_BANDS.holdEnd,
-          ).to(
-            titleMove,
-            { y: hiddenDelta * 1.18, duration: medDur * 0.45, ease: 'power2.in' },
-            SCENE_BANDS.holdEnd,
-          )
-
-          // Segment 5: mediumEnd -> porticoEnd Approach portico + matched dissolve into portico closeup
-          tl.to(
-            world1,
-            {
-              xPercent: -50,
-              yPercent: -50,
-              scale: portico1Frame.scale,
-              x: portico1Frame.x,
-              y: portico1Frame.y,
-              duration: portDur * 0.68,
-              ease: 'power2.inOut',
-            },
-            SCENE_BANDS.mediumEnd,
-          )
-            .to(world2, { opacity: 1, duration: 0.07, ease: 'power1.inOut' }, SCENE_BANDS.mediumEnd + 0.07)
-            .to(
-              world2,
-              {
-                xPercent: -50,
-                yPercent: -50,
-                scale: portico2Hold.scale,
-                x: portico2Hold.x,
-                y: portico2Hold.y,
-                duration: 0.08,
-                ease: 'power2.out',
-              },
-              SCENE_BANDS.mediumEnd + 0.11,
-            )
-
-          // Segment 6: porticoEnd -> 1.00 Zoom toward gate, swing open both leaves, expand threshold
-          tl.to(
+        // Segment 5: mediumEnd -> porticoEnd Approach portico + matched dissolve into portico closeup
+        tl.to(
+          world1,
+          {
+            xPercent: -50,
+            yPercent: -50,
+            scale: portico1Frame.scale,
+            x: portico1Frame.x,
+            y: portico1Frame.y,
+            duration: portDur * 0.68,
+            ease: 'power2.inOut',
+          },
+          SCENE_BANDS.mediumEnd,
+        )
+          .to(world2, { opacity: 1, duration: 0.07, ease: 'power1.inOut' }, SCENE_BANDS.mediumEnd + 0.07)
+          .to(
             world2,
             {
               xPercent: -50,
               yPercent: -50,
-              scale: gateZoom.scale,
-              x: gateZoom.x,
-              y: gateZoom.y,
-              duration: 1 - SCENE_BANDS.porticoEnd - 0.02,
-              ease: 'power2.in',
+              scale: portico2Hold.scale,
+              x: portico2Hold.x,
+              y: portico2Hold.y,
+              duration: 0.08,
+              ease: 'power2.out',
             },
-            SCENE_BANDS.porticoEnd,
+            SCENE_BANDS.mediumEnd + 0.11,
           )
-          if (gateVoid) {
-            tl.to(gateVoid, { opacity: 1, duration: 0.03 }, SCENE_BANDS.gateOpenStart - 0.005)
-          }
-          if (gateLeft) {
-            tl.to(
-              gateLeft,
-              { rotateY: -84, duration: 0.07, ease: 'power2.inOut' },
-              SCENE_BANDS.gateOpenStart,
-            )
-          }
-          if (gateRight) {
-            tl.to(
-              gateRight,
-              { rotateY: 84, duration: 0.07, ease: 'power2.inOut' },
-              SCENE_BANDS.gateOpenStart,
-            )
-          }
-          if (thresholdVeil) {
-            tl.to(
-              thresholdVeil,
-              { opacity: 1, duration: 1 - SCENE_BANDS.thresholdExpandStart, ease: 'power2.out' },
-              SCENE_BANDS.thresholdExpandStart,
-            )
-          }
 
-          return () => {
-            setHeroPinned(false)
-            section.style.height = ''
-          }
-        },
-      )
+        // Segment 6: porticoEnd -> 1.00 Zoom toward gate, swing open both leaves, expand threshold
+        tl.to(
+          world2,
+          {
+            xPercent: -50,
+            yPercent: -50,
+            scale: gateZoom.scale,
+            x: gateZoom.x,
+            y: gateZoom.y,
+            duration: 1 - SCENE_BANDS.porticoEnd - 0.02,
+            ease: 'power2.in',
+          },
+          SCENE_BANDS.porticoEnd,
+        )
+        if (gateVoid) {
+          tl.to(gateVoid, { opacity: 1, duration: 0.03 }, SCENE_BANDS.gateOpenStart - 0.005)
+        }
+        if (gateLeft) {
+          tl.to(
+            gateLeft,
+            { rotateY: -84, duration: 0.07, ease: 'power2.inOut' },
+            SCENE_BANDS.gateOpenStart,
+          )
+        }
+        if (gateRight) {
+          tl.to(
+            gateRight,
+            { rotateY: 84, duration: 0.07, ease: 'power2.inOut' },
+            SCENE_BANDS.gateOpenStart,
+          )
+        }
+        if (thresholdVeil) {
+          tl.to(
+            thresholdVeil,
+            { opacity: 1, duration: 1 - SCENE_BANDS.thresholdExpandStart, ease: 'power2.out' },
+            SCENE_BANDS.thresholdExpandStart,
+          )
+        }
 
-      return () => {
-        mm.revert()
-      }
-    },
-    {
-      scope: sectionRef,
-      dependencies: [motionOn, tlReadyTick, sceneError, sceneKey],
-      revertOnUpdate: true,
-    },
-  )
+        return () => {
+          setHeroPinned(false)
+          section.style.height = ''
+        }
+      },
+    )
+
+    cameraReady.current = true
+    return () => {
+      cameraReady.current = false
+      mm.revert()
+    }
+  }, [motionOn, runtime, tlReadyTick, sceneError, sceneKey])
 
   // Light PerfGuard during scroll only
   useEffect(() => {
@@ -659,7 +658,7 @@ export function HeroScene() {
               return
             }
             if (badWindows >= 2) {
-              setSceneError('Animation performance degraded. Switched to calm static view.')
+              pauseForPerformance()
               return
             }
           } else {
@@ -692,6 +691,7 @@ export function HeroScene() {
     }
   }, [motionOn, sceneKey, fx])
 
+  const entranceReady = motionOn && world2Ready && !sceneError
   const gate = isMobile ? MOBILE_GATE : DESKTOP_GATE
   const lines = isMobile && narrowMobile ? ['NNRG', 'TECH FEST', '2027'] : ['NNRG', 'TECH FEST 2027']
 
@@ -737,6 +737,7 @@ export function HeroScene() {
                     type="image/avif"
                   />
                   <img
+                    data-campus-photo=""
                     src="/media/campus-d-1672.webp"
                     srcSet="/media/campus-d-1280.webp 1280w, /media/campus-d-1672.webp 1672w"
                     sizes="100vw"
@@ -798,7 +799,7 @@ export function HeroScene() {
             style={{ visibility: porticoLoaded ? 'visible' : 'hidden' }}
           >
             <picture className="block h-full w-full">
-              {world2Ready && (
+              {entranceReady && (
                 <>
                   <source
                     media="(max-aspect-ratio: 4/5)"
@@ -820,7 +821,7 @@ export function HeroScene() {
                 </>
               )}
               <img
-                src={world2Ready ? '/media/portico-d-1920.webp' : undefined}
+                src={entranceReady ? '/media/portico-d-1920.webp' : undefined}
                 key={sceneKey}
                 onLoad={() => setPorticoLoaded(true)}
                 onError={() => setSceneError('The campus entrance could not load.')}
@@ -857,7 +858,7 @@ export function HeroScene() {
               }}
             >
               <picture className="block">
-                {world2Ready && (
+                {entranceReady && (
                   <source
                     media="(max-aspect-ratio: 4/5)"
                     srcSet="/media/gate-m-left.webp"
@@ -866,7 +867,7 @@ export function HeroScene() {
                 )}
                 <img
                   ref={gateLeftRef}
-                  src={world2Ready ? '/media/gate-d-left.webp' : undefined}
+                  src={entranceReady ? '/media/gate-d-left.webp' : undefined}
                   alt=""
                   fetchPriority="low"
                   decoding="async"
@@ -879,7 +880,7 @@ export function HeroScene() {
                 />
               </picture>
               <picture className="block">
-                {world2Ready && (
+                {entranceReady && (
                   <source
                     media="(max-aspect-ratio: 4/5)"
                     srcSet="/media/gate-m-right.webp"
@@ -888,7 +889,7 @@ export function HeroScene() {
                 )}
                 <img
                   ref={gateRightRef}
-                  src={world2Ready ? '/media/gate-d-right.webp' : undefined}
+                  src={entranceReady ? '/media/gate-d-right.webp' : undefined}
                   alt=""
                   fetchPriority="low"
                   decoding="async"
@@ -913,7 +914,16 @@ export function HeroScene() {
             }}
           />
 
-          <HeroOverlay overlayRef={overlayRef} />
+          <div className="campus-intro" aria-hidden="true">
+            <div className="campus-intro-mark">
+              <svg viewBox="0 0 220 78" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M2 76h216M8 76V42h45V30h30V16h54v14h30v12h45v34M53 76V43h114v33M83 30h54M65 52v24m12-24v24m66-24v24m12-24v24M93 76V55h34v21M21 53h19m-19 9h19m140-9h19m-19 9h19" />
+              </svg>
+              <strong>NNRG</strong>
+              <span>TECH FEST 2027</span>
+            </div>
+          </div>
+          <HeroOverlay overlayRef={overlayRef} onExplore={explore} />
 
           {/* Skip intro link (visible on focus for keyboard/hurried visitors) */}
           <a
