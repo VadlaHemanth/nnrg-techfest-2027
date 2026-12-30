@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 const open = async (page: Page) => {
   await page.goto('/?fx=lite&qa=1')
+  await expect(page.locator('html')).not.toHaveAttribute('data-campus-loading', '')
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'on')
   await expect(page.locator('.event-deck')).toHaveAttribute('data-stack', 'true')
 }
@@ -86,7 +87,9 @@ test('static devices skip camera, glass, gate and entrance requests, with workin
   )
   expect(
     requests.filter((u) =>
-      /vendor-gsap|cameraRuntime|glass-layer|glass-button|MotionDeck|portico-|gate-(d|m)-/.test(u),
+      /vendor-gsap|cameraRuntime|glass-layer|glass-button|MotionDeck|portico-|gate-(d|m)-|sky-(d|m)-|trees-(d|m)-|campus-(d|m)-fg-/.test(
+        u,
+      ),
     ),
   ).toEqual([])
   await expect(page.locator('#team [aria-pressed]')).toHaveCount(0)

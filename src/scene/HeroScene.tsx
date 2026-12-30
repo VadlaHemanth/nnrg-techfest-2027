@@ -3,11 +3,10 @@ import anchorsData from './anchors.json'
 import { HeroOverlay } from './HeroOverlay'
 import { useExploreEvents } from './useExploreEvents'
 import {
-  getSceneProgress,
   SCENE_BANDS,
   setHeroPinned,
   setSceneProgress,
-  subscribeSceneProgress,
+  setTitleRevealed,
 } from './sceneStore'
 import { createTitleGlow, type TitleGlowController } from './titleGlow'
 import { useHydrated } from '@/lib/glassReady'
@@ -59,6 +58,30 @@ function computeCoverSize(vw: number, vh: number, ar: number) {
   return { w, h }
 }
 
+function clampToCover(
+  vw: number,
+  vh: number,
+  worldW: number,
+  worldH: number,
+  scale: number,
+  x: number,
+  y: number,
+) {
+  const s = Math.max(1, scale)
+  const maxX = Math.max(0, (s * worldW - vw) / 2)
+  const maxY = Math.max(0, (s * worldH - vh) / 2)
+  return {
+    scale: s,
+    x: Math.max(-maxX, Math.min(maxX, x)),
+    y: Math.max(-maxY, Math.min(maxY, y)),
+  }
+}
+
+function smoothstep(edge0: number, edge1: number, value: number) {
+  const t = Math.max(0, Math.min(1, (value - edge0) / Math.max(0.0001, edge1 - edge0)))
+  return t * t * (3 - 2 * t)
+}
+
 /**
  * Compute world transform (scale, tx, ty in px) that maps a given normalized
  * rect/point in the image so a target viewport rect fits centered cleanly.
@@ -82,7 +105,6 @@ function frameImageRectToViewport(
   const scale = mode === 'cover' ? Math.max(sx, sy) : Math.min(sx, sy) * pad
   const cx = rx + rw / 2
   const cy = ry + rh / 2
-  // World origin is centered at (worldW/2, worldH/2) and placed at (vw/2, vh/2)
   const tx = -(cx - worldW / 2) * scale
   const ty = -(cy - worldH / 2) * scale
   return { scale, x: tx, y: ty }
@@ -98,6 +120,10 @@ export function HeroScene() {
   const world1Ref = useRef<HTMLDivElement>(null)
   const world2Ref = useRef<HTMLDivElement>(null)
   const fgRef = useRef<HTMLDivElement>(null)
+  const entranceStackRef = useRef<HTMLDivElement>(null)
+  const skyLayerRef = useRef<HTMLDivElement>(null)
+  const buildingLayerRef = useRef<HTMLDivElement>(null)
+  const treesLayerRef = useRef<HTMLDivElement>(null)
   const titleWrapRef = useRef<HTMLDivElement>(null)
   const titleMoveRef = useRef<HTMLDivElement>(null)
   const titleElRef = useRef<HTMLHeadingElement>(null)
@@ -109,6 +135,7 @@ export function HeroScene() {
   const thresholdVeilRef = useRef<HTMLDivElement>(null)
   const glowCtrlRef = useRef<TitleGlowController | null>(null)
   const viewportRef = useRef('')
+  const entrancePlayedRef = useRef(false)
 
   const [isMobile, setIsMobile] = useState(false)
   const [narrowMobile, setNarrowMobile] = useState(false)
@@ -125,10 +152,16 @@ export function HeroScene() {
     if (!motionOn || !getMotionEnabled() || sceneError || runtime) return
     let cancelled = false
     import('./cameraRuntime').then(
-      module => { if (!cancelled) setRuntime(module) },
-      () => { if (!cancelled) pauseForPerformance() },
+      (module) => {
+        if (!cancelled) setRuntime(module)
+      },
+      () => {
+        if (!cancelled) pauseForPerformance()
+      },
     )
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+    }
   }, [motionOn, runtime, sceneError])
 
   // Measure viewport orientation and font metrics safely on client
@@ -159,7 +192,7 @@ export function HeroScene() {
       world.style.height = `${worldH}px`
       world.style.setProperty('--ar', String(ar))
 
-      // Subtle ultrawide vertical bias so roof sits ~40–44% down and road stays visible
+      // Subtle ultrawide vertical bias on desktop only; strictly 0 on mobile to prevent pre-scroll jump.
       const aspectRatio = vw / vh
       const focalShiftPct =
         !mob && aspectRatio > ar + 0.15 ? 100 * Math.min(0.09, (worldH - vh) / (2 * worldH)) : 0
@@ -200,15 +233,13 @@ export function HeroScene() {
       const fontSize = Math.min(targetW / emRatio, Math.max(22, available / (lines.length * 0.84 - 0.12)))
       const capPx = fontSize * capRatio
       titleEl.style.fontSize = `${fontSize}px`
-      // The inline baseline marker shares Archivo's real line box, including after font swap.
       const last = titleEl.querySelector<HTMLElement>('[data-title-line]:last-child')
       const marker = last?.lastElementChild as HTMLElement | null
       const baseline = (lines.length - 1) * fontSize * 0.84 + (marker?.offsetTop ?? capPx)
       const restTop = roofYWorld + capPx * (mob ? 0.13 : 0.14) - baseline
       titleWrap.style.setProperty('--title-top', `${restTop}px`)
       if (mob && vw < 600) {
-        // Calibrated across all four glyphs against the sky mask. The raised
-        // sign covers more of the two middle digits than the lower wings.
+        // Calibrated across all four glyphs against the sky mask (~19-21% tucked behind roof).
         titleEl.style.setProperty('--year-offset', `${0.32 * yearCap * fontSize}px`)
       }
 
@@ -235,8 +266,6 @@ export function HeroScene() {
     if (document.fonts && !document.fonts.check(headline)) {
       document.fonts.load(headline).then(measure).catch(() => {})
     }
-    // Browser chrome only changes the visible overlay. Rebuild the camera
-    // when the stable stage itself changes size (rotation, split view, etc.).
     const observer = new ResizeObserver(([entry]) => {
       const { width: w, height: h } = entry.contentRect
       if (Math.round(w) !== width || Math.round(h) !== height) measure()
@@ -248,62 +277,42 @@ export function HeroScene() {
     }
   }, [sceneKey, isMobile, narrowMobile, motionOn])
 
-  // Pointer-only ink glint controller (desktop fine pointer only, deferred past LCP)
+  // Living moving gradient glow + delicate pinpoint falling shooting stars inside title ink (desktop & mobile)
   useEffect(() => {
     if (typeof window === 'undefined') return
-    if (!motionOn || !getMotionEnabled() || sceneError || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return
+    if (!motionOn || !getMotionEnabled() || sceneError) return
     const container = titleMoveRef.current
     const canvas = glowCanvasRef.current
     const titleEl = titleElRef.current
     const worldEl = world1Ref.current
     if (!container || !canvas || !titleEl || !worldEl || tlReadyTick === 0) return
 
-    let destroyed = false
-    let started = false
-    let timer = 0
-    let unsubProgress: (() => void) | null = null
-
-    const start = () => {
-      if (destroyed || started) return
-      started = true
-      if (timer) window.clearTimeout(timer)
-      unsubProgress?.()
-      unsubProgress = null
-      const ctrl = createTitleGlow({
-        container,
-        visualCanvas: canvas,
-        titleEl,
-        maskUrl: isMobile ? '/media/campus-m-sky-mask.png' : '/media/campus-d-sky-mask.png',
-        getWorldRect: () => worldEl.getBoundingClientRect(),
-      })
-      glowCtrlRef.current = ctrl
-    }
-
-    if (getSceneProgress() >= 0.15) {
-      start()
-    } else {
-      unsubProgress = subscribeSceneProgress((p) => {
-        if (p >= 0.15) start()
-      })
-      timer = window.setTimeout(start, 600)
-    }
+    const ctrl = createTitleGlow({
+      container,
+      visualCanvas: canvas,
+      titleEl,
+      maskUrl: isMobile ? '/media/campus-m-sky-mask.png' : '/media/campus-d-sky-mask.png',
+      getWorldRect: () => worldEl.getBoundingClientRect(),
+    })
+    glowCtrlRef.current = ctrl
 
     return () => {
-      destroyed = true
-      if (timer) window.clearTimeout(timer)
-      unsubProgress?.()
-      glowCtrlRef.current?.destroy()
+      ctrl.destroy()
       glowCtrlRef.current = null
     }
   }, [isMobile, narrowMobile, tlReadyTick, sceneKey, motionOn, sceneError])
 
-  // Single scoped, reversible GSAP ScrollTrigger campus timeline
+  // Single continuous smooth zoom ScrollTrigger + post-loader 4-layer hero entrance
   useLayoutEffect(() => {
     const section = sectionRef.current
     const stage = stageRef.current
     const world1 = world1Ref.current
     const world2 = world2Ref.current
     const fg = fgRef.current
+    const entranceStack = entranceStackRef.current
+    const skyLayer = skyLayerRef.current
+    const buildingLayer = buildingLayerRef.current
+    const treesLayer = treesLayerRef.current
     const titleMove = titleMoveRef.current
     const overlay = overlayRef.current
     const gateLeft = gateLeftRef.current
@@ -311,14 +320,16 @@ export function HeroScene() {
     const gateVoid = gateVoidRef.current
     const thresholdVeil = thresholdVeilRef.current
 
-    // The layout effect above supplies the actual title offset. Building before
-    // the first measurement would immediately revert and rebuild this timeline.
     if (!tlReadyTick || !section || !stage || !world1 || !world2 || !titleMove) return
 
     cameraReady.current = false
     if (!motionOn || !getMotionEnabled() || sceneError || !runtime) {
       setHeroPinned(false)
-      setSceneProgress(motionOn && !sceneError ? 0 : 0.42)
+      setTitleRevealed(true)
+      setSceneProgress(0)
+      if (fg) fg.style.opacity = '1'
+      if (entranceStack) entranceStack.style.visibility = 'hidden'
+      section.dataset.heroEntrance = 'settled'
       return
     }
     const { gsap, ScrollTrigger } = runtime
@@ -334,12 +345,17 @@ export function HeroScene() {
         const { isMob, reduce } = context.conditions ?? {}
         if (reduce) {
           setHeroPinned(false)
-          setSceneProgress(0.42)
+          setTitleRevealed(true)
+          setSceneProgress(0)
+          if (fg) gsap.set(fg, { opacity: 1, scale: 1, yPercent: 0 })
+          if (entranceStack) gsap.set(entranceStack, { autoAlpha: 0 })
+          gsap.set(titleMove, { y: 0, opacity: 1 })
+          if (overlay) gsap.set(overlay, { autoAlpha: 1, display: 'flex' })
+          section.dataset.heroEntrance = 'settled'
           return
         }
 
         setHeroPinned(true)
-        setSceneProgress(0)
         const vw = stage.clientWidth
         const vh = stage.clientHeight
         const ar1 = isMob ? MOBILE_AR : DESKTOP_AR
@@ -348,83 +364,43 @@ export function HeroScene() {
         const w2 = computeCoverSize(vw, vh, ar2)
         const a = isMob ? anchorsData.mobile : anchorsData.desktop
 
-        // Medium framing (03_in_01 / 04_in_02)
-        const medFrame = frameImageRectToViewport(vw, vh, w1.w, w1.h, a.mediumRect, a.master, 'cover')
-
-        // Portico tight framing inside World 1 (aligns pillars/canopy/steps to viewport)
+        // Matched portico framing box across World 1 (wide master) & World 2 (high-res portico closeup)
+        const widthMult = isMob ? 1.32 : 1.72
+        const heightMult = isMob ? 1.28 : 1.24
+        const xPad = (widthMult - 1) / 2
+        const yPad = (heightMult - 1) / 2
+        const p1ColW = a.portico.colRightOuter - a.portico.colLeftOuter
+        const p1ColH = a.portico.stepsBottom - a.portico.canopyTop
         const p1Box = {
-          x: a.portico.colLeftOuter - (a.portico.colRightOuter - a.portico.colLeftOuter) * 0.48,
-          y: a.portico.canopyTop - (a.portico.stepsBottom - a.portico.canopyTop) * 0.16,
-          w: (a.portico.colRightOuter - a.portico.colLeftOuter) * 1.96,
-          h: (a.portico.stepsBottom - a.portico.canopyTop) * 1.38,
+          x: a.portico.colLeftOuter - p1ColW * xPad,
+          y: a.portico.canopyTop - p1ColH * yPad,
+          w: p1ColW * widthMult,
+          h: p1ColH * heightMult,
         }
-        const portico1Frame = frameImageRectToViewport(
+        const p2ColW = a.porticoCloseup.colRightOuter - a.porticoCloseup.colLeftOuter
+        const p2ColH = a.porticoCloseup.stepsBottom - a.porticoCloseup.canopyTop
+        const p2Box = {
+          x: a.porticoCloseup.colLeftOuter - p2ColW * xPad,
+          y: a.porticoCloseup.canopyTop - p2ColH * yPad,
+          w: p2ColW * widthMult,
+          h: p2ColH * heightMult,
+        }
+
+        const frameMode = isMob ? 'contain-pad' : 'cover'
+        const portico1Raw = frameImageRectToViewport(vw, vh, w1.w, w1.h, p1Box, a.master, frameMode, 1)
+        const portico1Frame = clampToCover(vw, vh, w1.w, w1.h, portico1Raw.scale, portico1Raw.x, portico1Raw.y)
+
+        const portico2Raw = frameImageRectToViewport(
           vw,
           vh,
-          w1.w,
-          w1.h,
-          p1Box,
-          a.master,
-          isMob ? 'contain-pad' : 'cover',
-          isMob ? 0.96 : 1,
-        )
-
-        const clampFrame = (f: { scale: number; x: number; y: number }, wW: number, wH: number) => {
-          const scale = Math.max(1, f.scale)
-          const maxX = Math.max(0, (scale * wW - vw) / 2)
-          const maxY = Math.max(0, (scale * wH - vh) / 2)
-          return {
-            scale,
-            x: Math.max(-maxX, Math.min(maxX, f.x)),
-            y: Math.max(-maxY, Math.min(maxY, f.y)),
-          }
-        }
-
-        // Matched World 2 initial framing (using same pillar/canopy/steps box in portico master!)
-        const p2Box = {
-          x:
-            a.porticoCloseup.colLeftOuter -
-            (a.porticoCloseup.colRightOuter - a.porticoCloseup.colLeftOuter) * 0.48,
-          y:
-            a.porticoCloseup.canopyTop -
-            (a.porticoCloseup.stepsBottom - a.porticoCloseup.canopyTop) * 0.16,
-          w: (a.porticoCloseup.colRightOuter - a.porticoCloseup.colLeftOuter) * 1.96,
-          h: (a.porticoCloseup.stepsBottom - a.porticoCloseup.canopyTop) * 1.38,
-        }
-        const portico2Match = clampFrame(
-          frameImageRectToViewport(
-            vw,
-            vh,
-            w2.w,
-            w2.h,
-            p2Box,
-            a.porticoMaster,
-            isMob ? 'contain-pad' : 'cover',
-            isMob ? 0.96 : 1,
-          ),
           w2.w,
           w2.h,
+          p2Box,
+          a.porticoMaster,
+          frameMode,
+          1,
         )
-
-        // Settled World 2 hold: ensure ALL 4 pillars & steps fit edge-to-edge with ZERO seams!
-        // On mobile (9:16), master 06 already frames all 4 pillars + stairs + NNRG sign at scale 1.
-        // On desktop (16:9), cover scale 1.03 of Closeup 05c frames all 4 pillars + full stairs cleanly.
-        const portico2Hold = isMob
-          ? { scale: 1, x: 0, y: 0 }
-          : (() => {
-              const p2HoldBox = {
-                x:
-                  a.porticoCloseup.colLeftOuter -
-                  (a.porticoCloseup.colRightOuter - a.porticoCloseup.colLeftOuter) * 0.44,
-                y:
-                  a.porticoCloseup.canopyTop -
-                  (a.porticoCloseup.stepsBottom - a.porticoCloseup.canopyTop) * 0.12,
-                w: (a.porticoCloseup.colRightOuter - a.porticoCloseup.colLeftOuter) * 1.88,
-                h: (a.porticoCloseup.stepsBottom - a.porticoCloseup.canopyTop) * 1.32,
-              }
-              const f = frameImageRectToViewport(vw, vh, w2.w, w2.h, p2HoldBox, a.porticoMaster, 'cover')
-              return clampFrame(f, w2.w, w2.h)
-            })()
+        const portico2Match = clampToCover(vw, vh, w2.w, w2.h, Math.max(1.06, portico2Raw.scale), portico2Raw.x, portico2Raw.y)
 
         // Final approach into the black metal gate
         const gateZoomRaw = frameImageRectToViewport(
@@ -436,21 +412,28 @@ export function HeroScene() {
           a.porticoMaster,
           'cover',
         )
-        gateZoomRaw.scale = Math.min(gateZoomRaw.scale * 1.15, 3.6)
+        gateZoomRaw.scale = Math.min(Math.max(portico2Match.scale * 1.85, gateZoomRaw.scale * 1.15), 3.6)
         const gx = ((a.porticoCloseup.gate.x + a.porticoCloseup.gate.w / 2) / a.porticoMaster.w) * w2.w
         const gy = ((a.porticoCloseup.gate.y + a.porticoCloseup.gate.h / 2) / a.porticoMaster.h) * w2.h
         gateZoomRaw.x = -(gx - w2.w / 2) * gateZoomRaw.scale
         gateZoomRaw.y = -(gy - w2.h / 2) * gateZoomRaw.scale
-        const gateZoom = clampFrame(gateZoomRaw, w2.w, w2.h)
+        const gateZoom = clampToCover(vw, vh, w2.w, w2.h, gateZoomRaw.scale, gateZoomRaw.x, gateZoomRaw.y)
 
-        const scrollDistance = Math.round(vh * (isMob ? 4.2 : 5.0))
+        // Continuous exponential zoom invariants: World 1 and World 2 move at identical angular velocity
+        const rMatch = portico1Frame.scale / portico2Match.scale
+        const sTotal = Math.max(portico1Frame.scale * 1.35, rMatch * gateZoom.scale)
+        const logTotal = Math.log(sTotal)
+        const uScale2One = Math.max(0.32, Math.min(0.62, Math.log(rMatch) / logTotal))
+        const blendSpan = 0.11
+
+        const scrollDistance = Math.round(vh * (isMob ? 3.4 : 4.0))
         const hiddenDelta = titleHiddenDeltaRef.current
-        const focalShiftPct = parseFloat(world1.style.getPropertyValue('--focal-shift')) || 0
+        const focalShiftPct = isMob ? 0 : parseFloat(world1.style.getPropertyValue('--focal-shift')) || 0
 
-        // Ensure section height reserves exact scroll track for CSS sticky stage (zero pin-spacer DOM mutations!)
         section.style.height = `${scrollDistance + vh}px`
 
-        // Initial assembled-start states (explicitly preserve -50% centering!)
+        // Zero pre-scroll photo shift on mobile & desktop: fg is always scale 1, yPercent 0!
+        gsap.set(fg, { scale: 1, yPercent: 0, force3D: true })
         gsap.set(world1, {
           xPercent: -50,
           yPercent: -50 + focalShiftPct,
@@ -463,142 +446,228 @@ export function HeroScene() {
           opacity: 0,
           xPercent: -50,
           yPercent: -50,
-          scale: portico2Match.scale,
-          x: portico2Match.x,
-          y: portico2Match.y,
+          scale: 1,
+          x: 0,
+          y: 0,
           width: w2.w,
           height: w2.h,
           force3D: true,
         })
-        gsap.set(fg, { scale: 1.035, yPercent: 1.1, force3D: true })
-        gsap.set(titleMove, { y: hiddenDelta, opacity: 0, force3D: true })
-        if (overlay) gsap.set(overlay, { autoAlpha: 1, display: 'flex' })
         if (gateLeft) gsap.set(gateLeft, { rotateY: 0, opacity: 1, transformOrigin: 'left center' })
         if (gateRight) gsap.set(gateRight, { rotateY: 0, opacity: 1, transformOrigin: 'right center' })
         if (gateVoid) gsap.set(gateVoid, { opacity: 0 })
         if (thresholdVeil) gsap.set(thresholdVeil, { opacity: 0 })
 
-        const tl = gsap.timeline({
-          defaults: { ease: 'none' },
-          onUpdate: () => {
-            setSceneProgress(tl.progress())
-          },
-          scrollTrigger: {
-            trigger: section,
-            start: 'top top',
-            end: () => '+=' + scrollDistance,
-            scrub: isMob ? 0.14 : 0.28,
-            invalidateOnRefresh: true,
+        let cancelled = false
+        let entranceRaf = 0
+        let entranceTl: gsap.core.Timeline | null = null
+        let entranceDone = entrancePlayedRef.current || window.scrollY > 16
+
+        const settleEntrance = () => {
+          if (entranceRaf) {
+            cancelAnimationFrame(entranceRaf)
+            entranceRaf = 0
+          }
+          if (entranceTl) {
+            entranceTl.kill()
+            entranceTl = null
+          }
+          entranceDone = true
+          entrancePlayedRef.current = true
+          section.dataset.heroEntrance = 'settled'
+          if (fg) gsap.set(fg, { opacity: 1, scale: 1, yPercent: 0 })
+          if (entranceStack) gsap.set(entranceStack, { autoAlpha: 0 })
+          gsap.set(titleMove, { y: 0, opacity: 1 })
+          if (overlay) gsap.set(overlay, { autoAlpha: 1, display: 'flex' })
+          setTitleRevealed(true)
+          requestAnimationFrame(() => glowCtrlRef.current?.rebuildGeometry())
+        }
+
+        const applyZoomProgress = (p: number) => {
+          if (!entranceDone && p > 0.004) {
+            settleEntrance()
+          }
+
+          // 1. Single unbroken optical dolly from p=0.00 -> 0.92 (zero pauses, zero upward jump)
+          const u = Math.min(1, p / 0.92)
+          const S = Math.pow(sTotal, u)
+
+          // World 1 scales smoothly from 1 -> portico1Frame.scale and beyond during handoff
+          const pan1 = Math.min(1.15, (S - 1) / Math.max(0.001, portico1Frame.scale - 1))
+          const w1Clamped = clampToCover(
+            vw,
+            vh,
+            w1.w,
+            w1.h,
+            S,
+            portico1Frame.x * pan1,
+            portico1Frame.y * pan1,
+          )
+          const focalDecay = focalShiftPct * Math.max(0, 1 - Math.min(1, pan1))
+          gsap.set(world1, {
+            xPercent: -50,
+            yPercent: -50 + focalDecay,
+            scale: w1Clamped.scale,
+            x: w1Clamped.x,
+            y: w1Clamped.y,
+            force3D: true,
+          })
+
+          // World 2 (high-detail portico closeup) takes over seamlessly at identical optical velocity
+          const s2 = S / rMatch
+          const w2Opacity = smoothstep(uScale2One, uScale2One + blendSpan, u)
+          if (w2Opacity > 0.001) {
+            const pan2 = Math.max(
+              0,
+              Math.min(1, (s2 - portico2Match.scale) / Math.max(0.001, gateZoom.scale - portico2Match.scale)),
+            )
+            const x2Target =
+              s2 <= portico2Match.scale
+                ? (portico2Match.x / portico2Match.scale) * s2
+                : portico2Match.x + (gateZoom.x - portico2Match.x) * pan2
+            const y2Target =
+              s2 <= portico2Match.scale
+                ? (portico2Match.y / portico2Match.scale) * s2
+                : portico2Match.y + (gateZoom.y - portico2Match.y) * pan2
+            const w2Clamped = clampToCover(vw, vh, w2.w, w2.h, s2, x2Target, y2Target)
+            gsap.set(world2, {
+              opacity: w2Opacity,
+              xPercent: -50,
+              yPercent: -50,
+              scale: w2Clamped.scale,
+              x: w2Clamped.x,
+              y: w2Clamped.y,
+              force3D: true,
+            })
+          } else {
+            gsap.set(world2, { opacity: 0 })
+          }
+
+          // 2. Title & overlay exit cleanly as camera advances from the very first scroll
+          if (entranceDone) {
+            const titleOut = smoothstep(0.01, SCENE_BANDS.titleExitEnd, p)
+            gsap.set(titleMove, {
+              y: hiddenDelta * 0.92 * titleOut,
+              opacity: 1 - smoothstep(0.11, SCENE_BANDS.titleExitEnd, p),
+              force3D: true,
+            })
+            if (overlay) {
+              const ovAlpha = 1 - smoothstep(0.36, 0.48, p)
+              gsap.set(overlay, {
+                autoAlpha: ovAlpha,
+                display: ovAlpha <= 0.01 ? 'none' : 'flex',
+              })
+            }
+          }
+
+          // 3. Portico gate void + hinged gate leaves swing open + luminous/dark veil into Events
+          if (gateVoid) {
+            gsap.set(gateVoid, { opacity: smoothstep(0.76, 0.79, p) })
+          }
+          const gateSwing = smoothstep(SCENE_BANDS.gateOpenStart, SCENE_BANDS.gateOpenEnd, p)
+          if (gateLeft) gsap.set(gateLeft, { rotateY: -84 * gateSwing })
+          if (gateRight) gsap.set(gateRight, { rotateY: 84 * gateSwing })
+          if (thresholdVeil) {
+            gsap.set(thresholdVeil, { opacity: smoothstep(SCENE_BANDS.thresholdExpandStart, 1, p) })
+          }
+        }
+
+        // Post-loader 4-layer entrance at scrollY = 0:
+        // (1) Sky settles -> (2) Grass/trees foreground glides -> (3) NNRG building rises -> (4) Title rises behind roof
+        const runLayeredEntrance = () => {
+          if (cancelled || entranceDone) return
+          if (window.scrollY > 16 || !entranceStack || !skyLayer || !buildingLayer || !treesLayer) {
+            settleEntrance()
+            applyZoomProgress(st.progress)
+            return
+          }
+          section.dataset.heroEntrance = 'playing'
+          setTitleRevealed(false)
+          gsap.set(fg, { opacity: 0, scale: 1, yPercent: 0 })
+          gsap.set(entranceStack, { autoAlpha: 1 })
+          gsap.set(skyLayer, { opacity: 0.35, scale: 1.03, force3D: true })
+          gsap.set(treesLayer, { opacity: 0, yPercent: 4.5, scale: 1.045, force3D: true })
+          gsap.set(buildingLayer, { opacity: 0, yPercent: 6.5, force3D: true })
+          gsap.set(titleMove, { y: hiddenDelta, opacity: 0, force3D: true })
+          if (overlay) gsap.set(overlay, { autoAlpha: 1, display: 'flex' })
+
+          entranceTl = gsap.timeline({
+            onComplete: () => {
+              if (cancelled) return
+              entranceTl = null
+              entranceDone = true
+              entrancePlayedRef.current = true
+              section.dataset.heroEntrance = 'settled'
+              setTitleRevealed(true)
+              applyZoomProgress(st.progress)
+              requestAnimationFrame(() => glowCtrlRef.current?.rebuildGeometry())
+            },
+          })
+
+          // (1) Sky layer fades & settles in
+          entranceTl.to(skyLayer, { opacity: 1, scale: 1, duration: 0.34, ease: 'power2.out' }, 0)
+          // (2) Grass/trees/road foreground glides smoothly into place
+          entranceTl.to(
+            treesLayer,
+            { opacity: 1, yPercent: 0, scale: 1, duration: 0.48, ease: 'power2.out' },
+            0.1,
+          )
+          // (3) NNRG building rises smoothly from below behind the foreground trees
+          entranceTl.to(
+            buildingLayer,
+            { opacity: 1, yPercent: 0, duration: 0.56, ease: 'power3.out' },
+            0.22,
+          )
+          // (4) NNRG TECH FEST 2027 rises smoothly behind the settled roof to exact calibrated height
+          entranceTl.to(titleMove, { opacity: 1, duration: 0.08, ease: 'none' }, 0.62)
+          entranceTl.to(titleMove, { y: 0, duration: 0.62, ease: 'power3.out' }, 0.62)
+          // Hand off seamlessly to unified photo underneath so scroll-zoom has zero cutout edges
+          entranceTl.to(fg, { opacity: 1, duration: 0.14, ease: 'none' }, 0.78)
+          entranceTl.set(entranceStack, { autoAlpha: 0 }, 0.94)
+        }
+
+        const st = ScrollTrigger.create({
+          trigger: section,
+          start: 'top top',
+          end: () => '+=' + scrollDistance,
+          scrub: isMob ? 0.12 : 0.22,
+          invalidateOnRefresh: true,
+          onUpdate: (self) => {
+            setSceneProgress(self.progress)
+            applyZoomProgress(self.progress)
           },
         })
 
-        // Segment 1: 0.00 -> assembleEnd (0.18) Assembly
-        const riseDur = SCENE_BANDS.riseEnd - SCENE_BANDS.assembleEnd
-        const holdDur = SCENE_BANDS.holdEnd - SCENE_BANDS.riseEnd
-        const medDur = SCENE_BANDS.mediumEnd - SCENE_BANDS.holdEnd
-        const portDur = SCENE_BANDS.porticoEnd - SCENE_BANDS.mediumEnd
-
-        tl.to(fg, { scale: 1, yPercent: 0, duration: SCENE_BANDS.assembleEnd, ease: 'power2.out' }, 0)
-
-        // Segment 2: assembleEnd -> riseEnd Title slow rise behind real roof
-        tl.to(titleMove, { opacity: 1, duration: 0.01 }, SCENE_BANDS.assembleEnd - 0.01)
-        tl.to(titleMove, { y: 0, duration: riseDur, ease: 'power2.out' }, SCENE_BANDS.assembleEnd)
-
-        // Segment 3: riseEnd -> holdEnd Hold window (completely still; hover-only ink glint arms here)
-        tl.to({}, { duration: holdDur }, SCENE_BANDS.riseEnd)
-
-        // Segment 4: holdEnd -> mediumEnd Move to medium framing centring gate
-        if (overlay) {
-          tl.to(overlay, { autoAlpha: 0, duration: 0.07, ease: 'power1.out' }, SCENE_BANDS.holdEnd)
-          tl.set(overlay, { display: 'none' }, SCENE_BANDS.holdEnd + 0.071)
-        }
-        tl.to(
-          world1,
-          {
-            xPercent: -50,
-            yPercent: -50,
-            scale: medFrame.scale,
-            x: medFrame.x,
-            y: medFrame.y,
-            duration: medDur,
-            ease: 'power2.inOut',
-          },
-          SCENE_BANDS.holdEnd,
-        ).to(
-          titleMove,
-          { y: hiddenDelta * 1.18, duration: medDur * 0.45, ease: 'power2.in' },
-          SCENE_BANDS.holdEnd,
-        )
-
-        // Segment 5: mediumEnd -> porticoEnd Approach portico + matched dissolve into portico closeup
-        tl.to(
-          world1,
-          {
-            xPercent: -50,
-            yPercent: -50,
-            scale: portico1Frame.scale,
-            x: portico1Frame.x,
-            y: portico1Frame.y,
-            duration: portDur * 0.68,
-            ease: 'power2.inOut',
-          },
-          SCENE_BANDS.mediumEnd,
-        )
-          .to(world2, { opacity: 1, duration: 0.07, ease: 'power1.inOut' }, SCENE_BANDS.mediumEnd + 0.07)
-          .to(
-            world2,
-            {
-              xPercent: -50,
-              yPercent: -50,
-              scale: portico2Hold.scale,
-              x: portico2Hold.x,
-              y: portico2Hold.y,
-              duration: 0.08,
-              ease: 'power2.out',
-            },
-            SCENE_BANDS.mediumEnd + 0.11,
-          )
-
-        // Segment 6: porticoEnd -> 1.00 Zoom toward gate, swing open both leaves, expand threshold
-        tl.to(
-          world2,
-          {
-            xPercent: -50,
-            yPercent: -50,
-            scale: gateZoom.scale,
-            x: gateZoom.x,
-            y: gateZoom.y,
-            duration: 1 - SCENE_BANDS.porticoEnd - 0.02,
-            ease: 'power2.in',
-          },
-          SCENE_BANDS.porticoEnd,
-        )
-        if (gateVoid) {
-          tl.to(gateVoid, { opacity: 1, duration: 0.03 }, SCENE_BANDS.gateOpenStart - 0.005)
-        }
-        if (gateLeft) {
-          tl.to(
-            gateLeft,
-            { rotateY: -84, duration: 0.07, ease: 'power2.inOut' },
-            SCENE_BANDS.gateOpenStart,
-          )
-        }
-        if (gateRight) {
-          tl.to(
-            gateRight,
-            { rotateY: 84, duration: 0.07, ease: 'power2.inOut' },
-            SCENE_BANDS.gateOpenStart,
-          )
-        }
-        if (thresholdVeil) {
-          tl.to(
-            thresholdVeil,
-            { opacity: 1, duration: 1 - SCENE_BANDS.thresholdExpandStart, ease: 'power2.out' },
-            SCENE_BANDS.thresholdExpandStart,
-          )
+        // Initial state sync
+        let onLoaderReady: (() => void) | null = null
+        if (entranceDone) {
+          settleEntrance()
+          setSceneProgress(st.progress)
+          applyZoomProgress(st.progress)
+        } else if (document.documentElement.hasAttribute('data-campus-loading')) {
+          section.dataset.heroEntrance = 'waiting'
+          setTitleRevealed(false)
+          if (fg) gsap.set(fg, { opacity: 0 })
+          if (entranceStack) gsap.set(entranceStack, { autoAlpha: 1 })
+          if (skyLayer) gsap.set(skyLayer, { opacity: 0.35, scale: 1.03 })
+          if (treesLayer) gsap.set(treesLayer, { opacity: 0, yPercent: 4.5, scale: 1.045 })
+          if (buildingLayer) gsap.set(buildingLayer, { opacity: 0, yPercent: 6.5 })
+          gsap.set(titleMove, { y: hiddenDelta, opacity: 0 })
+          if (overlay) gsap.set(overlay, { autoAlpha: 1, display: 'flex' })
+          onLoaderReady = () => {
+            if (!cancelled) entranceRaf = requestAnimationFrame(runLayeredEntrance)
+          }
+          window.addEventListener('campus:ready', onLoaderReady, { once: true })
+        } else {
+          entranceRaf = requestAnimationFrame(runLayeredEntrance)
         }
 
         return () => {
+          cancelled = true
+          if (entranceRaf) cancelAnimationFrame(entranceRaf)
+          if (onLoaderReady) window.removeEventListener('campus:ready', onLoaderReady)
+          if (entranceTl) entranceTl.kill()
+          st.kill()
           setHeroPinned(false)
           section.style.height = ''
         }
@@ -652,7 +721,7 @@ export function HeroScene() {
     }
 
     const onScroll = () => {
-      if (window.scrollY > window.innerHeight * 6) return
+      if (window.scrollY > window.innerHeight * 5) return
       if (!rafId) rafId = requestAnimationFrame(tick)
       if (idleTimer) clearTimeout(idleTimer)
       idleTimer = setTimeout(() => {
@@ -687,7 +756,7 @@ export function HeroScene() {
       >
         <div ref={stageRef} className="campus-stage sticky top-0 w-full overflow-hidden">
           {/* The wide campus photograph and the title share one camera. */}
-          <div ref={world1Ref} className="hero-world z-10">
+          <div ref={world1Ref} className="hero-world pointer-events-none z-10">
             <div ref={fgRef} className="pointer-events-none absolute inset-0 z-10">
               {showBackup ? (
                 <img
@@ -734,6 +803,62 @@ export function HeroScene() {
               )}
             </div>
 
+            {/* Post-loader separated hero entrance layers (Motion-On only; pre-decoded by startup curtain) */}
+            {entranceReady && (
+              <div
+                ref={entranceStackRef}
+                data-entrance=""
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 z-15"
+              >
+                <div ref={skyLayerRef} data-entrance-layer="sky" className="absolute inset-0 z-10">
+                  <picture className="block h-full w-full">
+                    <source media="(max-aspect-ratio: 4/5)" srcSet="/media/sky-m-720.avif" type="image/avif" />
+                    <source media="(max-aspect-ratio: 4/5)" srcSet="/media/sky-m-720.webp" type="image/webp" />
+                    <source srcSet="/media/sky-d-960.avif" type="image/avif" />
+                    <img src="/media/sky-d-960.webp" alt="" decoding="async" className="h-full w-full object-cover" />
+                  </picture>
+                </div>
+                <div ref={buildingLayerRef} data-entrance-layer="building" className="absolute inset-0 z-20">
+                  <picture className="block h-full w-full">
+                    <source
+                      media="(max-aspect-ratio: 4/5)"
+                      srcSet="/media/campus-m-fg-828.avif 828w, /media/campus-m-fg-1242.avif 1242w, /media/campus-m-fg-2160.avif 2160w"
+                      sizes="100vw"
+                      type="image/avif"
+                    />
+                    <source
+                      media="(max-aspect-ratio: 4/5)"
+                      srcSet="/media/campus-m-fg-828.webp 828w, /media/campus-m-fg-1242.webp 1242w, /media/campus-m-fg-2160.webp 2160w"
+                      sizes="100vw"
+                      type="image/webp"
+                    />
+                    <source
+                      srcSet="/media/campus-d-fg-1280.avif 1280w, /media/campus-d-fg-1672.avif 1672w"
+                      sizes="100vw"
+                      type="image/avif"
+                    />
+                    <img
+                      src="/media/campus-d-fg-1672.webp"
+                      srcSet="/media/campus-d-fg-1280.webp 1280w, /media/campus-d-fg-1672.webp 1672w"
+                      sizes="100vw"
+                      alt=""
+                      decoding="async"
+                      className="h-full w-full object-cover"
+                    />
+                  </picture>
+                </div>
+                <div ref={treesLayerRef} data-entrance-layer="trees" className="absolute inset-0 z-30">
+                  <picture className="block h-full w-full">
+                    <source media="(max-aspect-ratio: 4/5)" srcSet="/media/trees-m-1080.avif" type="image/avif" />
+                    <source media="(max-aspect-ratio: 4/5)" srcSet="/media/trees-m-1080.webp" type="image/webp" />
+                    <source srcSet="/media/trees-d-1280.avif" type="image/avif" />
+                    <img src="/media/trees-d-1280.webp" alt="" decoding="async" className="h-full w-full object-cover" />
+                  </picture>
+                </div>
+              </div>
+            )}
+
             {/* The sky aperture hides only the typography. No RGB cutout seams on zoom. */}
             <div className="hero-sky-aperture pointer-events-none absolute inset-0 z-20">
               <div ref={titleWrapRef} className="hero-type-position absolute inset-x-0 flex justify-center">
@@ -750,15 +875,19 @@ export function HeroScene() {
                     {lines.map((line, idx) => (
                       <span key={line} data-title-line className="nnrg-title-line relative">
                         {line === 'TECH FEST 2027' ? (
-                          <>TECH FEST <span className="nnrg-inline-year">2027</span></>
-                        ) : line}
+                          <>
+                            TECH FEST <span className="nnrg-inline-year">2027</span>
+                          </>
+                        ) : (
+                          line
+                        )}
                         <i aria-hidden className="inline-block w-0" />
                         {idx < lines.length - 1 ? ' ' : ''}
                       </span>
                     ))}
                   </h1>
 
-                  {/* Pointer-only luminous glow, twinkling stars & shooting star canvas (strictly clipped inside letters, occluded by roof!) */}
+                  {/* Living moving gradient glow & delicate pinpoint falling stars (strictly clipped inside letters, occluded by roof) */}
                   <canvas
                     ref={glowCanvasRef}
                     aria-hidden="true"
@@ -769,7 +898,7 @@ export function HeroScene() {
             </div>
           </div>
 
-          {/* WORLD 2: Portico closeup + opening black metal gate leaves (always mounted so GSAP binds refs reliably) */}
+          {/* WORLD 2: High-res portico closeup + opening black metal gate leaves */}
           <div
             data-entrance=""
             ref={world2Ref}
@@ -796,6 +925,11 @@ export function HeroScene() {
                     srcSet="/media/portico-d-1920.avif 1920w, /media/portico-d-2880.avif 2880w"
                     sizes="100vw"
                     type="image/avif"
+                  />
+                  <source
+                    srcSet="/media/portico-d-1920.webp 1920w, /media/portico-d-2880.webp 2880w"
+                    sizes="100vw"
+                    type="image/webp"
                   />
                 </>
               )}
@@ -882,7 +1016,7 @@ export function HeroScene() {
             </div>
           </div>
 
-          {/* Seamless threshold veil bridging open gate into warm porcelain Departments */}
+          {/* Seamless threshold veil bridging open gate into warm porcelain/dark Departments */}
           <div
             ref={thresholdVeilRef}
             aria-hidden="true"

@@ -153,7 +153,7 @@ test('journey 3: keyboard + reduced motion searches, opens details, closes, find
   await ctx.close()
 })
 
-test('hover acceptance: zero accidental glints on idle/scroll/sky; activates on real ink move; clears on scroll/blur', async ({
+test('hover acceptance: living gradient/stars at scrollY=0; desktop hover stays clipped and pauses on scroll', async ({
   page,
   isMobile,
 }) => {
@@ -163,7 +163,6 @@ test('hover acceptance: zero accidental glints on idle/scroll/sky; activates on 
   page.on('pageerror', (e) => pageErrors.push(e.message))
   await page.goto('/?qa=1&fx=lite', { waitUntil: 'networkidle' })
   await page.evaluate(() => document.fonts.ready)
-  await page.waitForTimeout(700)
 
   await expect
     .poll(
@@ -178,28 +177,31 @@ test('hover acceptance: zero accidental glints on idle/scroll/sky; activates on 
 
   const totalPin = await page.evaluate(() => {
     const dept = document.getElementById('departments')
-    return dept ? Math.max(0, dept.getBoundingClientRect().top + window.scrollY - window.innerHeight) : 4500
+    return dept ? Math.max(0, dept.getBoundingClientRect().top + window.scrollY - window.innerHeight) : 3600
   })
 
-  // Hold mouse steady at center while scrolling -> must never activate
-  await page.mouse.move(720, 260)
-  await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), Math.round(totalPin * 0.42))
+  // Immediately at scrollY = 0 after layered entrance settles, ambient living gradient & pinpoint stars activate
   await expect
     .poll(
       async () =>
         page.evaluate(() => {
           const y = document.querySelectorAll('[data-title-line]')[1]?.getBoundingClientRect().y ?? 999
-          return Boolean(window.__nnrgQA?.armed && window.__nnrgQA?.inkReady && y < 400)
+          const qa = window.__nnrgQA
+          return Boolean(qa?.armed && qa?.inkReady && qa?.ambientActive && y < 400)
         }),
-      { timeout: 30000 },
+      { timeout: 15000 },
     )
     .toBe(true)
-  await page.waitForTimeout(450)
+
+  // Ambient pinpoint stars spawn without any mouse hover, while hover cursor glow remains 0
+  await expect
+    .poll(async () => page.evaluate(() => window.__nnrgQA?.ambientStarsSpawned ?? 0), { timeout: 5000 })
+    .toBeGreaterThanOrEqual(1)
   const qaIdle = await page.evaluate(() => window.__nnrgQA)
   expect(qaIdle?.glowActivations ?? 0).toBe(0)
-  expect(qaIdle?.rafActive).toBe(false)
+  expect(qaIdle?.hoverActive).toBe(false)
 
-  // Move to sky above title -> still zero
+  // Move to sky above title -> hover glow still zero
   const h1Box = await page.locator('h1').boundingBox()
   const span2Check = await page.locator('[data-title-line]').nth(1).boundingBox()
   expect(h1Box).not.toBeNull()
@@ -211,26 +213,28 @@ test('hover acceptance: zero accidental glints on idle/scroll/sky; activates on 
     const qaSky = await page.evaluate(() => window.__nnrgQA)
     expect(qaSky?.glowActivations ?? 0).toBe(0)
 
-    // Re-read line 2 box fresh right after sky move so scrub settle is exact
     const span2 = await page.locator('[data-title-line]').nth(1).boundingBox()
     expect(span2).not.toBeNull()
     if (span2) {
-      // Counter of the zero in 2027 and the physical raised NNRG sign.
+      // Counter of the zero in 2027 and the physical raised NNRG sign -> blocked by sky+ink mask
       await page.mouse.move(span2.x + span2.width * 0.817, span2.y + span2.height * 0.5)
       await page.mouse.move(548, 340)
       expect(await page.evaluate(() => window.__nnrgQA?.glowActivations)).toBe(0)
+
+      // Move onto visible ink on line 1 -> cursor hover glow activates, blur clears hoverActive
       const first = (await page.locator('[data-title-line]').first().boundingBox())!
       await page.mouse.move(first.x + first.width * 0.04, first.y + first.height * 0.52)
-      await expect.poll(() => page.evaluate(() => window.__nnrgQA?.rafActive)).toBe(true)
+      await expect.poll(() => page.evaluate(() => window.__nnrgQA?.hoverActive)).toBe(true)
       await page.evaluate(() => window.dispatchEvent(new Event('blur')))
-      expect(await page.evaluate(() => window.__nnrgQA?.rafActive)).toBe(false)
+      expect(await page.evaluate(() => window.__nnrgQA?.hoverActive)).toBe(false)
+
       const beforeSweep = await page.evaluate(() => window.__nnrgQA!.starsSpawned)
       // Real sweep across visible upper line 2 ink ("TECH FEST 2027")
       const sy = span2.y + span2.height * 0.25
       await page.mouse.move(span2.x + span2.width * 0.08, sy)
       for (let s = 1; s <= 12; s++) {
         await page.mouse.move(span2.x + span2.width * (0.08 + s * 0.07), sy)
-        await page.waitForTimeout(35)
+        await page.waitForTimeout(45)
       }
       await page.waitForTimeout(60)
       const qaHit = await page.evaluate(() => window.__nnrgQA)
@@ -247,8 +251,8 @@ test('hover acceptance: zero accidental glints on idle/scroll/sky; activates on 
       })
       expect(skyAlpha).toBe(0)
 
-      // Scrolling immediately clears active glow
-      await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), Math.round(totalPin * 0.5))
+      // Scrolling past titleExitEnd immediately pauses the canvas rAF loop
+      await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), Math.round(totalPin * 0.4))
       await expect
         .poll(async () => page.evaluate(() => window.__nnrgQA?.rafActive), { timeout: 3000 })
         .toBe(false)

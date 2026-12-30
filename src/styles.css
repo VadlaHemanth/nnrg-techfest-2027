@@ -217,12 +217,12 @@ html.motion-off .nnrg-title-move,
 
 /* Reserve exact hero scroll track on SSR so scroll height never jumps and below-the-fold cards defer fetches */
 .nnrg-hero-track {
-  min-height: 600lvh;
+  min-height: 500lvh;
   overflow-anchor: none;
 }
 @media (max-aspect-ratio: 4/5) {
   .nnrg-hero-track {
-    min-height: 520lvh;
+    min-height: 440lvh;
   }
 }
 html.motion-off .nnrg-hero-track {
