@@ -28,21 +28,33 @@ export function Header() {
 
   useEffect(() => {
     if (!isHome) return
+    const sections = ['team', 'about', 'departments'].map(id => document.getElementById(id))
+    let stops: number[] = []
+    let lastSection = ''
+    let lastSolid: boolean | undefined
     const update = () => {
-      const current = ['team', 'about', 'departments'].find(
-        (id) => (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) <= 100,
-      )
-      setActiveSection(current || 'home')
-      setHomeScrolled(Boolean(current) || getSceneProgress() >= 0.935)
+      const y = window.scrollY + 100
+      const current = sections[stops.findIndex(top => top <= y)]?.id ?? 'home'
+      const solid = current !== 'home' || getSceneProgress() >= 0.935
+      if (current !== lastSection) setActiveSection(current)
+      if (solid !== lastSolid) setHomeScrolled(solid)
+      lastSection = current
+      lastSolid = solid
     }
-    update()
-    const unsubProgress = subscribeSceneProgress(() => update())
+    const measure = () => {
+      const y = window.scrollY
+      stops = sections.map(el => el ? el.getBoundingClientRect().top + y : Infinity)
+      update()
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    document.querySelectorAll('main > section').forEach(el => observer.observe(el))
+    const unsubscribe = subscribeSceneProgress(update)
     window.addEventListener('scroll', update, { passive: true })
-    window.addEventListener('resize', update, { passive: true })
     return () => {
-      unsubProgress()
+      unsubscribe()
+      observer.disconnect()
       window.removeEventListener('scroll', update)
-      window.removeEventListener('resize', update)
     }
   }, [isHome, motionOn])
 

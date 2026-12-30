@@ -206,12 +206,12 @@ html.motion-off .nnrg-title-move,
 
 /* Reserve exact hero scroll track on SSR so scroll height never jumps and below-the-fold cards defer fetches */
 .nnrg-hero-track {
-  min-height: 600svh;
+  min-height: 600lvh;
   overflow-anchor: none;
 }
 @media (max-aspect-ratio: 4/5) {
   .nnrg-hero-track {
-    min-height: 520svh;
+    min-height: 520lvh;
   }
 }
 html.motion-off .nnrg-hero-track {
@@ -250,12 +250,27 @@ html.motion-off .nnrg-hero-track {
   }
 }
 
+/* Keep the photo, sky mask and pin on the same stable large viewport.
+   Only controls follow the visible edge as Android's toolbars move. */
+.campus-stage {
+  height: 100vh;
+  height: 100lvh;
+  overflow: clip;
+}
+.campus-controls, .hero-static .campus-stage, .motion-off .campus-stage {
+  height: 100vh;
+  height: 100dvh;
+}
+@media (prefers-reduced-motion: reduce), (scripting: none) {
+  .campus-stage { height: 100dvh; }
+}
+
 /* Hero cover world geometry */
 .hero-world {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: max(100vw, calc(var(--stage-h, 100svh) * var(--ar, 1.776833)));
+  width: max(100vw, calc(100lvh * var(--ar, 1.776833)));
   aspect-ratio: var(--ar, 1.776833);
   transform: translate(-50%, calc(-50% + var(--focal-shift, 0%)));
   transform-origin: 50% 50%;

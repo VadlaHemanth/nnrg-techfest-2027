@@ -49,10 +49,10 @@ function capturePosition() {
   )
   if (!section) return
   if (section.id === 'home') {
-    const track = section.offsetHeight - innerHeight
+    const track = section.offsetHeight - (section.firstElementChild?.clientHeight ?? innerHeight)
     const hold = track > 0 ? Math.min(1, scrollY / track) : 0.42
     return () =>
-      window.scrollTo({ top: Math.max(0, section.offsetHeight - innerHeight) * hold, behavior: 'instant' })
+      window.scrollTo({ top: Math.max(0, section.offsetHeight - (section.firstElementChild?.clientHeight ?? innerHeight)) * hold, behavior: 'instant' })
   }
   const browsing = section.id === 'departments' && section.getBoundingClientRect().top < -120
   const card =

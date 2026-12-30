@@ -32,7 +32,7 @@ export function useExploreEvents(camera: RefObject<boolean>, loadEntrance: () =>
     const section = document.getElementById('home')
     const events = document.getElementById('departments')
     if (!section || !events) return
-    const track = section.offsetHeight - innerHeight
+    const track = section.offsetHeight - (section.firstElementChild?.clientHeight ?? innerHeight)
     if (track <= 0) return
     event.preventDefault()
     active.current?.abort()

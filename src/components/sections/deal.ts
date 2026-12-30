@@ -74,23 +74,33 @@ export function mountDeal(root: HTMLElement) {
     const duration = Math.min(end, available)
 
     render = () => {
-      const scrolled = headerH - section.getBoundingClientRect().top - approach
+      const scrolled = headerH + window.scrollY - sectionY - approach
       const distance = duration > 0 ? clamp(scrolled / duration) * end : end
       if (distance === lastDistance) return
+      const previous = lastDistance
       lastDistance = distance
       const intro = Math.min(lead, distance)
-      const lift = ease(intro / (lead * 0.46))
-      const nameY = nameTop + (top - nameTop) * lift + intro - start
-      title.style.transform = `translate3d(0,${nameY}px,0) scale(${1 + (titleScale - 1) * lift})`
       const stacked = distance < lead * 0.22
-      if (root.dataset.stack !== String(stacked)) {
-        root.dataset.stack = String(stacked)
-        pager.inert = !stacked
+      if (previous < lead || distance < lead) {
+        const lift = ease(intro / (lead * 0.46))
+        const nameY = nameTop + (top - nameTop) * lift + intro - start
+        title.style.transform = `translate3d(0,${nameY}px,0) scale(${1 + (titleScale - 1) * lift})`
+        if (root.dataset.stack !== String(stacked)) {
+          root.dataset.stack = String(stacked)
+          pager.inert = !stacked
+        }
+        pager.style.opacity = String(1 - ease(intro / (lead * 0.22)))
+        cue.style.opacity = pager.style.opacity
       }
-      pager.style.opacity = String(1 - ease(intro / (lead * 0.22)))
-      cue.style.opacity = pager.style.opacity
+      // Only revisit rows crossed since the last frame, including on a fast
+      // reverse fling. A direct hash jump still initializes every crossed row.
+      const low = Math.min(previous, distance)
+      const high = Math.max(previous, distance)
+      const firstRow = Math.max(0, Math.floor((low - pad - start) / stride))
       let firstOffset = 0
-      for (const item of layout) {
+      for (let index = firstRow * cols; index < layout.length; index++) {
+        const item = layout[index]
+        if (previous >= 0 && item.row > 1 && item.begin > high) break
         const { el, i, col, row, rowTop, begin, span, delay, dx } = item
         const progress = clamp((distance - begin) / span)
         const p = ease((progress - delay) / (cols > 1 ? 0.42 : 1))
@@ -151,14 +161,14 @@ export function mountDeal(root: HTMLElement) {
   root.dataset.dealing = 'true'
   measure()
   const observer = new ResizeObserver(measure)
-  for (const el of [grid, title, header]) observer.observe(el)
-  window.addEventListener('resize', measure)
+  for (const el of [grid, title, header, section, document.getElementById('home')]) {
+    if (el) observer.observe(el)
+  }
   window.addEventListener('scroll', scroll, { passive: true })
   grid.addEventListener('focusin', focus)
   return () => {
     disposed = true
     observer.disconnect()
-    window.removeEventListener('resize', measure)
     window.removeEventListener('scroll', scroll)
     grid.removeEventListener('focusin', focus)
     cancelAnimationFrame(raf)

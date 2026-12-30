@@ -8,7 +8,7 @@ export function HeroOverlay({ overlayRef, onExplore }: {
   onExplore: React.MouseEventHandler<HTMLElement>
 }) {
   return (
-    <div ref={overlayRef} className="pointer-events-none absolute inset-0 z-40 flex items-end">
+    <div ref={overlayRef} className="campus-controls pointer-events-none absolute inset-x-0 top-0 z-40 flex items-end">
       <div aria-hidden className="hero-edge-vignette absolute inset-0" />
       <div aria-hidden className="hero-corner-scrim-bl absolute bottom-0 left-0 h-56 w-[min(92vw,460px)]" />
       <div className="safe-x relative mx-auto flex w-full max-w-[1440px] flex-col items-start gap-3 pb-[max(24px,env(safe-area-inset-bottom))] md:pb-10">

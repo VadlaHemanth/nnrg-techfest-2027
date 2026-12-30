@@ -111,7 +111,6 @@ export function HeroScene() {
 
   const [isMobile, setIsMobile] = useState(false)
   const [narrowMobile, setNarrowMobile] = useState(false)
-  const [sectionHeightPx, setSectionHeightPx] = useState<number | null>(null)
   const titleHiddenDeltaRef = useRef<number>(190)
   const [sceneError, setSceneError] = useState<string | null>(null)
   const [sceneKey, setSceneKey] = useState(0)
@@ -153,20 +152,18 @@ export function HeroScene() {
 
   // Measure viewport orientation and font metrics safely on client
   useLayoutEffect(() => {
+    const stage = stageRef.current
+    if (!stage) return
     let mounted = true
+    let width = 0
+    let height = 0
     const measure = () => {
       if (!mounted) return
-      const vw = window.innerWidth
-      const vh = window.innerHeight
+      const vw = width = stage.clientWidth
+      const vh = height = stage.clientHeight
       const mob = vw / vh <= 0.8
       setIsMobile(mob)
       setNarrowMobile(vw < 600)
-      setSectionHeightPx(Math.round(vh * (mob ? 5.2 : 6.0)))
-
-      const stage = stageRef.current
-      if (stage) {
-        stage.style.setProperty('--stage-h', `${vh}px`)
-      }
 
       const world = world1Ref.current
       const titleWrap = titleWrapRef.current
@@ -255,18 +252,18 @@ export function HeroScene() {
     if (document.fonts && !document.fonts.check(headline)) {
       document.fonts.load(headline).then(measure).catch(() => {})
     }
-    const onResize = () => {
-      measure()
-      runtime?.ScrollTrigger.refresh()
-    }
-    window.addEventListener('resize', onResize, { passive: true })
-    window.addEventListener('orientationchange', onResize, { passive: true })
+    // Browser chrome only changes the visible overlay. Rebuild the camera
+    // when the stable stage itself changes size (rotation, split view, etc.).
+    const observer = new ResizeObserver(([entry]) => {
+      const { width: w, height: h } = entry.contentRect
+      if (Math.round(w) !== width || Math.round(h) !== height) measure()
+    })
+    observer.observe(stage)
     return () => {
       mounted = false
-      window.removeEventListener('resize', onResize)
-      window.removeEventListener('orientationchange', onResize)
+      observer.disconnect()
     }
-  }, [sceneKey, isMobile, narrowMobile, runtime])
+  }, [sceneKey, isMobile, narrowMobile, motionOn])
 
   // Pointer-only ink glint controller (desktop fine pointer only, deferred past LCP)
   useEffect(() => {
@@ -360,8 +357,8 @@ export function HeroScene() {
 
         setHeroPinned(true)
         setSceneProgress(0)
-        const vw = window.innerWidth
-        const vh = window.innerHeight
+        const vw = stage.clientWidth
+        const vh = stage.clientHeight
         const ar1 = isMob ? MOBILE_AR : DESKTOP_AR
         const ar2 = isMob ? MOBILE_AR : DESKTOP_AR
         const w1 = computeCoverSize(vw, vh, ar1)
@@ -506,8 +503,8 @@ export function HeroScene() {
           scrollTrigger: {
             trigger: section,
             start: 'top top',
-            end: 'bottom bottom',
-            scrub: 0.28,
+            end: () => '+=' + scrollDistance,
+            scrub: isMob ? 0.14 : 0.28,
             invalidateOnRefresh: true,
           },
         })
@@ -698,13 +695,12 @@ export function HeroScene() {
         id="home"
         ref={sectionRef}
         aria-label="NNRG Tech Fest 2027 campus introduction"
-        style={motionOn && !sceneError && sectionHeightPx ? { height: `${sectionHeightPx}px` } : undefined}
         className={cn(
           'relative w-full overflow-x-clip bg-[#b0d7f9]',
           motionOn && !sceneError ? 'nnrg-hero-track' : 'hero-static',
         )}
       >
-        <div ref={stageRef} className="sticky top-0 h-[100svh] w-full overflow-hidden bg-[#b0d7f9]">
+        <div ref={stageRef} className="campus-stage sticky top-0 w-full overflow-hidden">
           {/* The wide campus photograph and the title share one camera. */}
           <div ref={world1Ref} className="hero-world z-10">
             <div ref={fgRef} className="pointer-events-none absolute inset-0 z-10">
