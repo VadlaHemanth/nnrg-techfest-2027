@@ -172,6 +172,12 @@ html.dark .nnrg-page-vignette {
     --hero-title-size: clamp(2.5rem, 16vw, 4.5rem);
   }
 }
+@media (max-aspect-ratio: 4/5) and (width < 600px) {
+  .nnrg-title-move { --year-offset: min(5px, 1.334vw); }
+  .nnrg-title-line:nth-child(3) { margin-top: var(--year-offset); }
+  /* Before hydration the year shares the second line. */
+  .nnrg-inline-year { position: relative; top: var(--year-offset); }
+}
 
 /* Pre-hide headline behind building on initial paint when motion is enabled (prevents CLS) */
 .nnrg-title-move {

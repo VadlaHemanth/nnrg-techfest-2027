@@ -757,7 +757,9 @@ export function HeroScene() {
                   >
                     {lines.map((line, idx) => (
                       <span key={line} data-title-line className="nnrg-title-line relative">
-                        {line}
+                        {line === 'TECH FEST 2027' ? (
+                          <>TECH FEST <span className="nnrg-inline-year">2027</span></>
+                        ) : line}
                         <i aria-hidden className="inline-block w-0" />
                         {idx < lines.length - 1 ? ' ' : ''}
                       </span>
