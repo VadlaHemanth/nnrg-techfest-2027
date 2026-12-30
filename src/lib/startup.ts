@@ -1,5 +1,6 @@
 import { graphicsSettled } from './capabilities'
 import { getFxMode, setFxDegraded } from './fx'
+import { loadMotionDeck } from '@/components/sections/deal'
 import { getMotionEnabled, pauseForPerformance } from '@/state/motion'
 
 const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
@@ -37,8 +38,7 @@ function controlsDrawn() {
     const card = el.closest<HTMLElement>('[data-deck-card]')
     if (!card || !inView(el)) return false
     const box = el.getBoundingClientRect()
-    return box.top >= 68 && box.bottom <= innerHeight &&
-      (card.dataset.dealt !== 'false' || (card.matches(':first-child') && card.closest('[data-stack=true]')))
+    return box.top >= 68 && box.bottom <= innerHeight
   })
   return !actions || !!document.querySelector('.event-actions [data-glass-ready]')
 }
@@ -50,6 +50,7 @@ async function prepare(signal: AbortSignal) {
   const fonts = document.fonts.ready
   // Import actual control modules in parallel with image decode so scrolling
   // into Events never hits lazy-import or white-box pop-in hitches.
+  const deckMotion = motion ? loadMotionDeck() : null
   const surfaces = full && motion ? Promise.all([
     import('@/components/liquid-glass/glass-layer'),
     import('@/components/liquid-glass/glass-button'),
@@ -71,7 +72,7 @@ async function prepare(signal: AbortSignal) {
     critical.push(mask)
   }
   const assets = Promise.all(critical.map(image => image.decode()))
-  await Promise.all([fonts, surfaces, assets])
+  await Promise.all([fonts, surfaces, deckMotion, assets])
   if (home && motion) {
     while (getMotionEnabled() && !home.hasAttribute('data-camera-ready') && !signal.aborted) await frame()
     if (!getMotionEnabled() || signal.aborted) return

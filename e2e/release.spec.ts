@@ -40,22 +40,21 @@ test('short department lists finish dealing before the end of a tall viewport', 
     await page.evaluate(() => document.fonts.ready)
     const cards = page.locator('[data-deck-card]')
     const last = cards.last()
-    await expect(last).toHaveAttribute('data-dealt', /true|false/)
+    await expect(page.locator('.event-deck')).toHaveAttribute('data-dealing', 'true')
     await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }))
-    await expect(last).toHaveAttribute('data-dealt', 'true')
-    await expect(page.locator('[data-deck-card][data-dealt=false]')).toHaveCount(0)
+    await expect.poll(() => last.evaluate((el) => Number(getComputedStyle(el).opacity))).toBeGreaterThan(0.95)
     await last.getByRole('link', { name: 'Details', exact: true }).click()
     await expect(page.getByRole('dialog')).toBeVisible()
   }
 })
 
-test('31 cards deal in successive rows and reset on reversal, resize and OS reduction', async ({
+test('31 cards deal smoothly on GPU compositor across rows, resize, and OS reduction', async ({
   page,
 }) => {
   await page.goto('/events?fx=lite')
   const list = page.locator('[data-deck-card]')
   await expect(list).toHaveCount(31)
-  await expect(list.first()).toHaveAttribute('data-dealt', 'false')
+  await expect(page.locator('.event-deck')).toHaveAttribute('data-dealing', 'true')
   await expect(page.locator('.deck-title')).toHaveText('All Events')
   await page.evaluate(async () => {
     await document.fonts.ready
@@ -65,49 +64,44 @@ test('31 cards deal in successive rows and reset on reversal, resize and OS redu
   })
   const width = page.viewportSize()!.width
   const columns = width > 1060 ? 3 : width > 700 ? 2 : 1
-  const start = (await page.locator('.deck-title').boundingBox())!
   const targets = await list.evaluateAll((elements) =>
     elements.map((el) => {
       const card = el as HTMLElement
-      return card.offsetTop + card.offsetParent!.getBoundingClientRect().top + scrollY
+      return Math.round(card.offsetTop + card.offsetParent!.getBoundingClientRect().top + scrollY)
     }),
   )
   const groups = [...new Set(targets)]
   expect(groups).toHaveLength(Math.ceil(31 / columns))
+  // Verify zero JS inline transform mutations during scroll across all rows
   for (const [row, y] of groups.entries()) {
     await page.evaluate((top) => scrollTo({ top: top - 110, behavior: 'instant' }), y)
     const last = list.nth(Math.min(31, (row + 1) * columns) - 1)
-    await expect(last).toHaveAttribute('data-dealt', 'true')
-    expect(await last.evaluate((el) => getComputedStyle(el).transform)).toBe('none')
-    if (!row) {
-      await expect(list.last()).toHaveAttribute('data-dealt', 'false')
-      const settled = (await page.locator('.deck-title').boundingBox())!
-      expect(settled.y).toBeLessThan(start.y)
-      expect(settled.width).toBeLessThan(start.width)
-    }
+    await expect.poll(() => last.evaluate((el) => Number(getComputedStyle(el).opacity))).toBeGreaterThan(0.95)
+    expect(await last.evaluate((el) => (el as HTMLElement).style.transform)).toBe('')
   }
-  await expect(page.locator('[data-dealt=true]')).toHaveCount(31)
   const heights = await list.evaluateAll((elements) =>
     elements.map((el) => el.getBoundingClientRect().height),
   )
   expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(1)
   await page.evaluate(() => scrollTo(0, 0))
-  await expect(list.first()).toHaveAttribute('data-dealt', 'false')
   await page.setViewportSize({ width: 768, height: 1024 })
   await expect(page.locator('.event-deck')).toHaveAttribute('data-stack', 'true')
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await expect(page.locator('[data-dealt]')).toHaveCount(0)
+  await expect(page.locator('.event-deck')).not.toHaveAttribute('data-dealing', 'true')
   expect(
-    await list.evaluateAll((els) => els.every((el) => getComputedStyle(el).transform === 'none')),
+    await list.evaluateAll((els) =>
+      els.every((el) => getComputedStyle(el).animationName === 'none' && getComputedStyle(el).transform === 'none'),
+    ),
   ).toBe(true)
   await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await expect(list.first()).toHaveAttribute('data-dealt', 'false')
+  await expect(page.locator('.event-deck')).toHaveAttribute('data-dealing', 'true')
 })
 
 test('front poster is ready, drag advances without opening a link, and search restores from URL', async ({
   page,
 }) => {
   await page.goto('/departments/aiml?fx=lite')
+  await expect(page.locator('html')).not.toHaveAttribute('data-campus-loading', '')
   const card = page.locator('article').first()
   await expect(card).toContainText('Speak Sphere')
   await expect
@@ -159,6 +153,7 @@ test('campus scrolling prepares all event rows before they enter view and keeps 
   isMobile,
 }) => {
   await page.goto('/?fx=lite')
+  await expect(page.locator('html')).not.toHaveAttribute('data-campus-loading', '')
   await expect(page.locator('.event-deck')).toHaveAttribute('data-stack', 'true')
   await page.evaluate(() => document.fonts.ready)
   const events = page.locator('#departments')
@@ -185,7 +180,7 @@ test('campus scrolling prepares all event rows before they enter view and keeps 
 test('cold Team link stays below the header after the event grid hydrates', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/?fx=lite#team')
-  await expect(page.locator('.event-deck')).toHaveAttribute('data-stack', 'false')
+  await expect(page.locator('.event-deck')).toHaveAttribute('data-deck-ready', '')
   await page.evaluate(() => document.fonts.ready)
   await expect.poll(() => page.evaluate(() => {
     const team = document.querySelector('#team')!.getBoundingClientRect()
@@ -200,7 +195,7 @@ test('enhanced controls, context loss and search keep the same department and ac
 }) => {
   test.skip(browserName !== 'chromium', 'SwiftShader WebGL2 context check')
   test.setTimeout(150000)
-  await page.goto('/events?qa=1&fx=full')
+  await page.goto('/events?qa=1&fx=full', { waitUntil: 'domcontentloaded' })
   const tabs = page.getByRole('radiogroup', { name: 'Filter events by department' })
   // Cold SwiftShader startup can block the first accessible tree query on high-DPR phones.
   await expect(page.locator('html')).not.toHaveAttribute('data-campus-loading', '', { timeout: 45000 })

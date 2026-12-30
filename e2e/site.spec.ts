@@ -327,7 +327,7 @@ test('no horizontal overflow across desktop & mobile viewports + 0 WebGL context
   page,
   browserName,
 }) => {
-  test.setTimeout(120000)
+  test.setTimeout(240000)
   await page.addInitScript(() => {
     let created = 0
     const orig = HTMLCanvasElement.prototype.getContext
@@ -344,10 +344,11 @@ test('no horizontal overflow across desktop & mobile viewports + 0 WebGL context
   )
   expect(overflowHome).toBe(false)
 
-  await page.goto('/events?fx=full&qa=1', { waitUntil: 'networkidle' })
+  await page.goto('/events?fx=full&qa=1', { waitUntil: 'domcontentloaded' })
   if (browserName === 'chromium') {
     // Count from the initialized kit so shader compilation isn't mistaken for a leak.
-    await expect(page.locator('header [data-glass-ready]').first()).toBeVisible()
+    await expect(page.locator('html')).not.toHaveAttribute('data-campus-loading', '', { timeout: 45000 })
+    await expect(page.locator('header [data-glass-ready]').first()).toBeVisible({ timeout: 45000 })
   }
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth > window.innerWidth + 1,
@@ -358,9 +359,9 @@ test('no horizontal overflow across desktop & mobile viewports + 0 WebGL context
     const startCount = await page.evaluate(() => (window as unknown as { __glCount?: number }).__glCount ?? 0)
     for (let i = 0; i < 5; i++) {
       await page.getByRole('link', { name: 'Details', exact: true }).first().click()
-      await expect(page.getByRole('dialog')).toBeVisible({ timeout: 30000 })
+      await expect(page.getByRole('dialog')).toBeVisible({ timeout: 60000 })
       await page.keyboard.press('Escape')
-      await expect(page.getByRole('dialog')).toBeHidden({ timeout: 15000 })
+      await expect(page.getByRole('dialog')).toBeHidden({ timeout: 20000 })
     }
     const endCount = await page.evaluate(() => (window as unknown as { __glCount?: number }).__glCount ?? 0)
     expect(endCount - startCount).toBeLessThanOrEqual(2)

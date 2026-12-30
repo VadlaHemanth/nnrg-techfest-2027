@@ -86,7 +86,7 @@ test('static devices skip camera, glass, gate and entrance requests, with workin
   )
   expect(
     requests.filter((u) =>
-      /vendor-gsap|cameraRuntime|glass-layer|glass-button|portico-|gate-(d|m)-/.test(u),
+      /vendor-gsap|cameraRuntime|glass-layer|glass-button|MotionDeck|portico-|gate-(d|m)-/.test(u),
     ),
   ).toEqual([])
   await expect(page.locator('#team [aria-pressed]')).toHaveCount(0)
@@ -146,7 +146,7 @@ test('Team turns only while visible and stops for manual browsing', async ({ pag
   await expect(team.getByRole('button', { name: 'Resume' })).toBeVisible()
 })
 
-test('all departments release real cards from behind and reset on reverse scroll', async ({
+test('all departments deal cards via GPU scroll timeline with zero JS scroll mutations', async ({
   page,
   isMobile,
 }) => {
@@ -159,14 +159,21 @@ test('all departments release real cards from behind and reset on reverse scroll
     await expect(option).toHaveAttribute('aria-checked', 'true')
     await expect(cards).toHaveCount(count)
     await expect(page.locator('.event-deck')).toHaveAttribute('data-stack', 'true')
-    const first = await cards.first().boundingBox()
-    const second = await cards.nth(1).boundingBox()
-    expect(Math.abs(first!.y - second!.y)).toBeLessThan(50)
-    expect(Math.abs(first!.x - second!.x)).toBeLessThan(65)
+    await expect(page.locator('.event-deck')).toHaveAttribute('data-dealing', 'true')
+    const dealCheck = await cards.evaluateAll((els) => {
+      const z0 = Number(getComputedStyle(els[0]).zIndex)
+      const z1 = Number(getComputedStyle(els[1]).zIndex)
+      const anim = getComputedStyle(els[1]).animationName
+      return { zDescending: z0 > z1, anim, supportsView: CSS.supports('animation-timeline: view()') }
+    })
+    expect(dealCheck.zDescending).toBe(true)
+    if (dealCheck.supportsView) expect(dealCheck.anim).toBe('deck-deal-in')
     await page.evaluate(() =>
       scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }),
     )
-    await expect(cards.last()).toHaveAttribute('data-dealt', 'true')
+    await expect
+      .poll(() => cards.last().evaluate((el) => Number(getComputedStyle(el).opacity)))
+      .toBeGreaterThan(0.95)
     const heights = await cards.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))
     expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(1)
     await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
