@@ -1,7 +1,7 @@
 import { EventPoster } from '@/components/ui/EventPoster'
-import { memo, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, memo, Suspense, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router'
-import { ArrowLeft, ArrowRight, Bookmark } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ArrowDown, Bookmark } from 'lucide-react'
 import { ButtonGroup, ButtonGroupItem, ButtonGroupSeparator } from '@/components/ui/ButtonGroup'
 import { DEPARTMENT_BY_ID } from '@/data/departments'
 import type { FestEvent } from '@/data/types'
@@ -10,6 +10,11 @@ import { useMotionEnabled } from '@/state/motion'
 import { toggleSavedEvent, useSaved } from '@/state/saved'
 import { notifyBookmark } from '@/state/toast'
 import { mountDeal } from './deal'
+import { useCardGlass } from './useCardGlass'
+
+const GlassLayer = lazy(() =>
+  import('@/components/liquid-glass/glass-layer').then(module => ({ default: module.GlassLayer })),
+)
 
 interface DeckProps {
   title: string
@@ -41,6 +46,7 @@ export const EventDeck = memo(function EventDeck({ title, events, filtered }: De
   const motion = useMotionEnabled()
   const dealing = motion && !filtered && events.length > 1
   const cards = [...events.slice(index), ...events.slice(0, index)]
+  const glassId = useCardGlass(root, cards[0]?.id)
   const turn = (delta: number) => setIndex((i) => (i + delta + events.length) % events.length)
   const drag = useRef<{ x: number; y: number; time: number; el: HTMLElement; toss: boolean } | null>(null)
   const suppressClick = useRef(false)
@@ -99,10 +105,16 @@ export const EventDeck = memo(function EventDeck({ title, events, filtered }: De
           </span>
         </div>
       )}
+      {dealing && (
+        <span className="deck-cue" aria-hidden="true">
+          <ArrowDown size={15} /> Scroll to see all {events.length} events
+        </span>
+      )}
       <ul className="deck-grid" aria-label={`${title} events`}>
         {cards.map((ev, i) => {
           const dept = DEPARTMENT_BY_ID[ev.dept]
           const saved = ids.includes(ev.id)
+          const glass = ev.id === glassId
           const details = { to: `/events/${ev.id}`, state: { background: location } }
           return (
             <li key={ev.id} data-deck-card={ev.id}>
@@ -184,8 +196,12 @@ export const EventDeck = memo(function EventDeck({ title, events, filtered }: De
                       'Details on registration form'}
                   </p>
                   <div className="event-actions">
-                    <Link {...details}>Details</Link>
-                    <a href={ev.registerUrl} target="_blank" rel="noopener noreferrer">
+                    <Link {...details} data-glass-host={glass ? '' : undefined}>
+                      {glass && <Suspense fallback={null}><GlassLayer material="clear" surface="hybrid" /></Suspense>}
+                      Details
+                    </Link>
+                    <a href={ev.registerUrl} target="_blank" rel="noopener noreferrer" data-glass-host={glass ? '' : undefined}>
+                      {glass && <Suspense fallback={null}><GlassLayer material="tinted" surface="hybrid" /></Suspense>}
                       Register
                     </a>
                   </div>

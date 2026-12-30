@@ -193,7 +193,6 @@ export function HeroScene() {
       let emRatio = widestLine === 'TECH FEST 2027' ? 8.15 : 5.6
       let capRatio = 0.72
       let yearCap = 0.72
-      let yearDescent = 0
       if (ctx) {
         ctx.letterSpacing = '-1.5px'
         ctx.font = '400 100px "Archivo Black", "Arial Black", sans-serif'
@@ -203,7 +202,6 @@ export function HeroScene() {
         const digits = ctx.measureText('2027')
         if (digits.actualBoundingBoxAscent > 20) {
           yearCap = (digits.actualBoundingBoxAscent + digits.actualBoundingBoxDescent) / 100
-          yearDescent = digits.actualBoundingBoxDescent / 100
         }
         if (hm.actualBoundingBoxAscent > 20) capRatio = hm.actualBoundingBoxAscent / 100
       }
@@ -229,10 +227,9 @@ export function HeroScene() {
       const restTop = roofYWorld + capPx * (mob ? 0.13 : 0.14) - baseline
       titleWrap.style.setProperty('--title-top', `${restTop}px`)
       if (mob && vw < 600) {
-        // Position the ink against the main roof. The sign rises above it in the real mask.
-        const roof = (anchorsData.mobile.mainRoofY / anchorsData.mobile.master.h) * worldH
-        const yearBottom = roof + 0.2 * yearCap * fontSize
-        titleEl.style.setProperty('--year-offset', `${yearBottom - restTop - baseline - yearDescent * fontSize}px`)
+        // Calibrated across all four glyphs against the sky mask. The raised
+        // sign covers more of the two middle digits than the lower wings.
+        titleEl.style.setProperty('--year-offset', `${0.32 * yearCap * fontSize}px`)
       }
 
       // Hidden start: top of title sits cleanly below lowest sky pixel across its x-span

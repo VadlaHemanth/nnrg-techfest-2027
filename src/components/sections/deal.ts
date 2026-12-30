@@ -10,6 +10,7 @@ export function mountDeal(root: HTMLElement) {
   const section = root.closest('section')!
   const title = root.querySelector<HTMLElement>('.deck-title')!
   const pager = root.querySelector<HTMLElement>('.deck-pager')!
+  const cue = root.querySelector<HTMLElement>('.deck-cue')!
   const grid = root.querySelector<HTMLElement>('.deck-grid')!
   const cards = Array.from(grid.querySelectorAll<HTMLElement>('[data-deck-card]'))
   const header = document.querySelector('header')!
@@ -39,8 +40,10 @@ export function mountDeal(root: HTMLElement) {
     const cardW = cards[0].offsetWidth
     const cardH = cards[0].offsetHeight
     const w = grid.offsetWidth
-    const left = mobile ? 0 : Math.min(w * 0.75 - cardW / 2, w - cardW - 24)
-    const stackTop = mobile ? start + titleH + 22 : start + Math.max(28, (vh - start - cardH) * 0.34)
+    const left = mobile ? 0 : Math.min(w * 0.73 - cardW / 2, w - cardW - 32)
+    const stackTop = mobile
+      ? start + Math.max(titleH, 48) + Math.min(66, Math.max(42, vh * 0.07))
+      : start + Math.max(28, (vh - start - cardH) * 0.34)
     const nameTop = mobile ? start : stackTop + Math.max(0, (cardH - titleH - 76) / 2)
     const gap = parseFloat(getComputedStyle(grid).rowGap)
     const stride = cardH + gap
@@ -51,10 +54,10 @@ export function mountDeal(root: HTMLElement) {
       const col = i % cols
       const count = Math.min(cols, cards.length - row * cols)
       const rowTop = pad + start + row * stride
-      const travel = Math.min(vh * 0.42, stride * 0.82)
-      const begin = row ? Math.max(lead * 0.91, rowTop - vh + 25) : lead * 0.28
+      const travel = Math.min(vh * 0.54, stride * 0.94)
+      const begin = row ? Math.max(lead * 0.85, rowTop - vh - 25) : lead * 0.19
       const span = row ? travel : lead - begin
-      const delay = (col / Math.max(1, count - 1)) * 0.53
+      const delay = (col / Math.max(1, count - 1)) * 0.58
       return { el, i, col, row, rowTop, begin, span, delay, dx: left - el.offsetLeft, last: -1 }
     })
 
@@ -64,6 +67,8 @@ export function mountDeal(root: HTMLElement) {
     const end = last.begin + last.span
     root.style.paddingTop = `${pad}px`
     pager.style.top = `${(mobile ? nameTop + titleH / 2 - 24 : nameTop + titleH + 26) - start}px`
+    const cueTop = mobile ? start + Math.max(titleH, 48) + 10 : nameTop + titleH + 92
+    cue.style.top = `${cueTop - start}px`
     const sectionY = sectionTop + window.scrollY
     const available = document.documentElement.scrollHeight - vh - sectionY + headerH - approach - 1
     const duration = Math.min(end, available)
@@ -83,31 +88,42 @@ export function mountDeal(root: HTMLElement) {
         pager.inert = !stacked
       }
       pager.style.opacity = String(1 - ease(intro / (lead * 0.22)))
+      cue.style.opacity = pager.style.opacity
+      let firstOffset = 0
       for (const item of layout) {
         const { el, i, col, row, rowTop, begin, span, delay, dx } = item
         const progress = clamp((distance - begin) / span)
-        const p = ease((progress - delay) / (cols > 1 ? 0.47 : 1))
-        const key = !row && p < 1 ? -distance - 2 : p
+        const p = ease((progress - delay) / (cols > 1 ? 0.42 : 1))
+        const followsFront = !row || (mobile && row === 1)
+        const key = followsFront && p < 1 ? -distance - 2 : p
         if (item.last === key) continue
         item.last = key
+        // Earlier cards stay on top until the next card has slid clear.
+        el.style.zIndex = String(cards.length - i)
         if (p === 1) {
           el.style.removeProperty('transform')
           el.style.removeProperty('pointer-events')
-          el.style.removeProperty('z-index')
+          el.style.removeProperty('opacity')
           el.dataset.dealt = 'true'
           continue
         }
         el.dataset.dealt = 'false'
         el.style.pointerEvents = !i && stacked ? '' : 'none'
-        el.style.zIndex = String(5 - col)
         const arc = Math.sin(Math.PI * p)
         const depth = col * (1 - p)
-        const pileY = row ? 34 : stackTop + intro - rowTop
-        const liftScale = row ? 0 : ease(intro / (lead * 0.29)) * (mobile ? 0.035 : 0.055)
-        const scale = (mobile ? 0.91 : row ? 0.88 : 1) + liftScale - col * 0.035
-        const tx = dx * (1 - p) + 10 * depth + (mobile ? 6 : -22) * arc
-        const ty = pileY * (1 - p) + depth * 10 - (row ? 9 : 28) * arc
-        const rotation = depth * 4 - arc * (mobile ? 2 : 4)
+        const origin = stackTop + intro - rowTop
+        if (i === 0) firstOffset = origin * (1 - p)
+        // The first phone pair is a real stack. Every later row slides from
+        // underneath the preceding one, with each column starting in turn.
+        const behind = row > 0
+        const peek = mobile && row === 1
+        const pileY = behind ? -stride + (peek ? firstOffset - 17 : 0) : origin
+        const scale = (mobile ? (behind ? 0.88 : 0.93) : behind ? 0.87 : 1) - col * 0.035
+        const tx = (dx + (peek ? 8 : 0)) * (1 - p) + 12 * depth +
+          (mobile ? (i % 2 ? 10 : -10) : -36) * arc
+        const ty = pileY * (1 - p) + depth * 10 - (behind ? 8 : 26) * arc
+        const rotation = depth * 3 + (peek ? 2.5 * (1 - p) : 0) - arc * (mobile ? 1.5 : 3)
+        el.style.opacity = behind && !peek ? String(ease(p / 0.16)) : '1'
         el.style.transform = `translate3d(${tx}px,${ty}px,0) rotate(${rotation}deg) scale(${scale + (1 - scale) * p})`
       }
     }
@@ -151,6 +167,7 @@ export function mountDeal(root: HTMLElement) {
     root.style.removeProperty('padding-top')
     title.removeAttribute('style')
     pager.removeAttribute('style')
+    cue.removeAttribute('style')
     for (const card of cards) {
       card.removeAttribute('style')
       delete card.dataset.dealt

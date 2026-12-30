@@ -46,7 +46,7 @@ function EventFilter({ query, change }: { query: string; change: (q: string) => 
     autoComplete: 'off',
   }
   const fallback = (
-    <div className="event-input flex h-12 items-center gap-2 rounded-full px-4">
+    <div className="event-input flex h-12 items-center gap-1.5 rounded-full px-3 sm:gap-2 sm:px-4">
       <Search aria-hidden className="size-4 shrink-0" />
       <input
         {...input}
@@ -64,7 +64,7 @@ function EventFilter({ query, change }: { query: string; change: (q: string) => 
           aria-label="Clear search"
           onPointerDown={(event) => event.preventDefault()}
           onClick={() => type('')}
-          className="grid size-10 place-items-center"
+          className="-mr-2 grid size-10 shrink-0 place-items-center"
         >
           <X aria-hidden className="size-4" />
         </button>
@@ -72,7 +72,12 @@ function EventFilter({ query, change }: { query: string; change: (q: string) => 
     </div>
   )
   return (
-    <div ref={ref} className="event-search">
+    <div
+      ref={ref}
+      className="event-search"
+      onPointerDownCapture={event => event.currentTarget.setAttribute('data-pointer', '')}
+      onBlurCapture={event => event.currentTarget.removeAttribute('data-pointer')}
+    >
       {active && !editing ? (
         <Suspense fallback={fallback}>
           <GlassInput
