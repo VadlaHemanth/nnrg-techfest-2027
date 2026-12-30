@@ -119,8 +119,8 @@ export function mountDeal(root: HTMLElement) {
         const peek = mobile && row === 1
         const pileY = behind ? -stride + (peek ? firstOffset - 17 : 0) : origin
         const scale = (mobile ? (behind ? 0.88 : 0.93) : behind ? 0.87 : 1) - col * 0.035
-        const tx = (dx + (peek ? 8 : 0)) * (1 - p) + 12 * depth +
-          (mobile ? (i % 2 ? 10 : -10) : -36) * arc
+        const tx =
+          (dx + (peek ? 8 : 0)) * (1 - p) + 12 * depth + (mobile ? (i % 2 ? 10 : -10) : -36) * arc
         const ty = pileY * (1 - p) + depth * 10 - (behind ? 8 : 26) * arc
         const rotation = depth * 3 + (peek ? 2.5 * (1 - p) : 0) - arc * (mobile ? 1.5 : 3)
         el.style.opacity = behind && !peek ? String(ease(p / 0.16)) : '1'

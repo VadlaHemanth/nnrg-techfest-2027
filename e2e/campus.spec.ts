@@ -1,0 +1,232 @@
+import { expect, test, type Page } from '@playwright/test'
+
+const open = async (page: Page) => {
+  await page.goto('/?fx=lite&qa=1')
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'on')
+  await expect(page.locator('.event-deck')).toHaveAttribute('data-stack', 'true')
+}
+
+test('Explore follows the remaining camera, then hands off to the event heading', async ({
+  page,
+  isMobile,
+}) => {
+  await open(page)
+  await page.evaluate(() => {
+    const samples: number[][] = []
+    Object.assign(window, { samples })
+    function sample() {
+      samples.push([scrollY, (window as Window & { __nnrgProgress?: number }).__nnrgProgress ?? 0])
+      if (!location.hash && samples.length < 2400) requestAnimationFrame(sample)
+    }
+    sample()
+  })
+  const explore = page.getByRole('link', { name: 'Explore Events' })
+  await (isMobile ? explore.tap() : explore.click())
+  await expect(page).toHaveURL(/#departments$/, { timeout: 18000 })
+  await expect(page.locator('#events-heading')).toBeInViewport()
+  await expect(page.locator('#events-heading')).toBeFocused()
+  const samples = await page.evaluate(() => (window as Window & { samples?: number[][] }).samples!)
+  for (const fraction of [0.26, 0.42, 0.61, 0.81, 0.91, 0.99]) {
+    expect(samples.some(([, p]) => Math.abs(p - fraction) < 0.035)).toBe(true)
+  }
+  const steps = samples.slice(1).map(([y], i) => y - samples[i][0])
+  expect(Math.min(...steps)).toBeGreaterThanOrEqual(-1)
+  expect(Math.max(...steps)).toBeLessThan(page.viewportSize()!.height / 4)
+})
+
+test('wheel, keyboard, touch and navigation can interrupt Explore', async ({ page, isMobile }) => {
+  const explore = page.getByRole('link', { name: 'Explore Events' })
+  for (const method of isMobile ? ['touch', 'motion'] : ['wheel', 'keyboard', 'navigation']) {
+    await open(page)
+    await explore.click()
+    await page.waitForFunction(() => scrollY > 80)
+    if (method === 'navigation') {
+      await page.locator('header').getByRole('link', { name: 'Register', exact: true }).click()
+      await expect(page.locator('#events-heading')).toBeInViewport()
+    } else if (method === 'motion') {
+      await page
+        .locator('header')
+        .getByRole('button', { name: /Motion On/ })
+        .tap()
+      await expect(page.locator('html')).toHaveAttribute('data-motion', 'off')
+    } else if (method === 'touch') await page.touchscreen.tap(50, 260)
+    else if (method === 'wheel') await page.mouse.wheel(0, -50)
+    else await page.keyboard.press('Escape')
+    await page.waitForTimeout(200)
+    const y = await page.evaluate(() => scrollY)
+    await page.waitForTimeout(320)
+    expect(await page.evaluate(() => scrollY)).toBe(y)
+  }
+})
+
+test('static devices skip camera, glass, gate and entrance requests, with working Explore and About', async ({
+  page,
+  isMobile,
+}) => {
+  const requests: string[] = []
+  page.on('request', (r) => requests.push(r.url()))
+  await page.addInitScript(() => Object.defineProperty(navigator, 'deviceMemory', { value: 1 }))
+  await page.goto('/')
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'off')
+  await expect(page.locator('#home + #departments')).toHaveCount(1)
+  await expect
+    .poll(() =>
+      page
+        .locator('#departments')
+        .evaluate((e) => Math.round(e.getBoundingClientRect().top - innerHeight)),
+    )
+    .toBe(0)
+  await page.getByRole('link', { name: 'Explore Events' }).click()
+  await expect(page.locator('#events-heading')).toBeInViewport({ timeout: 2500 })
+  const photo = page.locator('#about img')
+  await photo.scrollIntoViewIfNeeded()
+  await photo.evaluate((img: HTMLImageElement) => img.decode())
+  expect(await photo.evaluate((img: HTMLImageElement) => img.currentSrc)).toContain(
+    isMobile ? 'about-m' : 'about-d',
+  )
+  expect(
+    requests.filter((u) =>
+      /vendor-gsap|cameraRuntime|glass-layer|glass-button|portico-|gate-(d|m)-/.test(u),
+    ),
+  ).toEqual([])
+  await expect(page.locator('#team [aria-pressed]')).toHaveCount(0)
+  await page.goto('/#team', { waitUntil: 'networkidle' })
+  await expect(page.locator('.event-deck')).toHaveAttribute('data-deck-ready', '')
+  await expect(page.locator('[data-dealt]')).toHaveCount(0)
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const team = document.getElementById('team')!.getBoundingClientRect()
+        const header = document.querySelector('header')!.getBoundingClientRect()
+        return Math.abs(team.top - header.bottom)
+      }),
+    )
+    .toBeLessThan(3)
+})
+
+test('search preserves sequential input without a pointer ring and indicates keyboard focus', async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto('/events?fx=lite')
+  const input = page.getByRole('searchbox')
+  await (isMobile ? input.tap() : input.click())
+  await page.keyboard.type('Speak Sphere', { delay: 40 })
+  await expect(input).toHaveValue('Speak Sphere')
+  await expect(page.locator('article')).toHaveCount(1)
+  await expect(input).toHaveCSS('outline-style', 'none')
+  const indicator = () =>
+    input.evaluate((e) => getComputedStyle(e.closest('.event-search')!, '::after').boxShadow)
+  expect(await indicator()).toBe('none')
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Shift+Tab')
+  await expect(input).toBeFocused()
+  expect(await indicator()).toContain('inset')
+  await expect(
+    page.locator(
+      'header a[href="/#departments"] svg.lucide-arrow-up-right, .event-actions a svg.lucide-arrow-up-right',
+    ),
+  ).toHaveCount(0)
+})
+
+test('Team turns only while visible and stops for manual browsing', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'One real-time interval sequence')
+  await open(page)
+  const team = page.locator('#team')
+  const active = team.locator('[role=radio][aria-checked=true]')
+  await expect(team.getByRole('button', { name: 'Pause' })).toBeAttached()
+  await page.waitForTimeout(4700)
+  await expect(active).toHaveText('Leadership')
+  await team.evaluate((e) => e.scrollIntoView({ behavior: 'instant' }))
+  await expect(active).not.toHaveText('Leadership', { timeout: 6200 })
+  await team.getByRole('button', { name: 'Pause' }).click()
+  await expect(team.getByRole('button', { name: 'Resume' })).toBeFocused()
+  await team.getByRole('button', { name: 'Resume' }).click()
+  await team.getByRole('button', { name: 'Next team section' }).click()
+  await expect(team.getByRole('button', { name: 'Resume' })).toBeVisible()
+})
+
+test('all departments release real cards from behind and reset on reverse scroll', async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto('/events?fx=lite')
+  const group = page.getByRole('radiogroup', { name: /Filter events/ })
+  const cards = page.locator('[data-deck-card]')
+  for (const [i, count] of [31, 6, 6, 8, 6, 3, 2].entries()) {
+    const option = group.getByRole('radio').nth(i)
+    await (isMobile ? option.tap() : option.click())
+    await expect(option).toHaveAttribute('aria-checked', 'true')
+    await expect(cards).toHaveCount(count)
+    await expect(page.locator('.event-deck')).toHaveAttribute('data-stack', 'true')
+    const first = await cards.first().boundingBox()
+    const second = await cards.nth(1).boundingBox()
+    expect(Math.abs(first!.y - second!.y)).toBeLessThan(50)
+    expect(Math.abs(first!.x - second!.x)).toBeLessThan(65)
+    await page.evaluate(() =>
+      scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }),
+    )
+    await expect(cards.last()).toHaveAttribute('data-dealt', 'true')
+    const heights = await cards.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))
+    expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(1)
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
+    await expect(page.locator('.event-deck')).toHaveAttribute('data-stack', 'true')
+  }
+})
+
+test('first campus reveal waits for the photo, clears on error, and does not replay on a warm visit', async ({
+  page,
+}) => {
+  let release: () => void = () => {}
+  const hold = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route(/campus-[md]-\d+\.avif/, async (route) => {
+    await hold
+    await route.continue()
+  })
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('.campus-intro')).toBeVisible()
+  await expect(page.locator('.campus-intro')).toHaveCSS('pointer-events', 'none')
+  release()
+  await expect(page.locator('.campus-intro')).toBeHidden()
+  await page.addInitScript(() => {
+    new MutationObserver((records) => {
+      if (records.some((record) => record.attributeName === 'data-campus-loading')) {
+        document.documentElement.dataset.replayed = 'true'
+      }
+    }).observe(document, { attributes: true, subtree: true, attributeFilter: ['data-campus-loading'] })
+  })
+  await page.reload()
+  await expect(page.locator('html')).not.toHaveAttribute('data-replayed', 'true')
+  await page.evaluate(() => localStorage.removeItem('nnrg.campus-ready.v1'))
+  await page.unrouteAll()
+  await page.route(/campus-[md]-\d+\.avif/, (route) => route.abort())
+  await page.reload()
+  await expect(page.locator('.campus-intro')).toBeHidden()
+  await expect(page.getByRole('link', { name: 'Explore Events' })).toBeVisible()
+})
+
+test('static mode avoids enhanced dialog downloads and preserves the light theme and keyboard controls', async ({
+  page,
+}) => {
+  const heavy: string[] = []
+  page.on('request', (r) => {
+    if (/glass-(?:layer|button|dialog)|cameraRuntime|vendor-gsap/.test(r.url())) heavy.push(r.url())
+  })
+  await page.addInitScript(() => {
+    localStorage.setItem('nnrg.theme.v1', 'light')
+    localStorage.setItem('nnrg.motion.v1', 'off')
+  })
+  await page.goto('/#departments')
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'off')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  const link = page.getByRole('link', { name: 'Details', exact: true }).first()
+  await link.click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(link).toBeFocused()
+  await page.goto('/saved')
+  await expect(page.getByRole('heading', { name: 'Saved Events', exact: true })).toBeVisible()
+  expect(heavy).toEqual([])
+})

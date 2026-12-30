@@ -4,9 +4,11 @@ export function constrainedDevice(nav: {
   hardwareConcurrency?: number
   connection?: { saveData?: boolean }
 }) {
-  return Boolean(nav.connection?.saveData ||
+  return Boolean(
+    nav.connection?.saveData ||
     (nav.deviceMemory && nav.deviceMemory <= 2) ||
-    (nav.hardwareConcurrency && nav.hardwareConcurrency <= 2))
+    (nav.hardwareConcurrency && nav.hardwareConcurrency <= 2),
+  )
 }
 
 let supported: boolean | undefined
@@ -23,9 +25,11 @@ export function hasHardwareGlass() {
     })
     if (!gl) return (supported = false)
     const info = gl.getExtension('WEBGL_debug_renderer_info')
-    const software = info && /swiftshader|llvmpipe|softpipe|software rasterizer/i.test(
-      gl.getParameter(info.UNMASKED_RENDERER_WEBGL),
-    )
+    const software =
+      info &&
+      /swiftshader|llvmpipe|softpipe|software rasterizer/i.test(
+        gl.getParameter(info.UNMASKED_RENDERER_WEBGL),
+      )
     gl.getExtension('WEBGL_lose_context')?.loseContext()
     supported = !software
   } catch {

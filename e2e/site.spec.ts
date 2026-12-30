@@ -161,7 +161,7 @@ test('hover acceptance: zero accidental glints on idle/scroll/sky; activates on 
   test.setTimeout(90000)
   const pageErrors: string[] = []
   page.on('pageerror', (e) => pageErrors.push(e.message))
-  await page.goto('/?qa=1', { waitUntil: 'networkidle' })
+  await page.goto('/?qa=1&fx=lite', { waitUntil: 'networkidle' })
   await page.evaluate(() => document.fonts.ready)
   await page.waitForTimeout(700)
 

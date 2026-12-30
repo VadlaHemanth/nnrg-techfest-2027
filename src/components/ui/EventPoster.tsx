@@ -1,10 +1,49 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { posterUrl } from '@/data/events'
 import type { FestEvent } from '@/data/types'
 import { DEPARTMENT_BY_ID } from '@/data/departments'
 
-/** Fixed dimensions keep every grid slot in place even if neither copy loads. */
-export function EventPoster({ event, eager = false }: { event: FestEvent; eager?: boolean }) {
+// Native lazy loading can fetch several screens of posters on a short static
+// homepage. Share one closer threshold and keep the real img for no-script.
+const pending = new Map<Element, () => void>()
+let observer: IntersectionObserver | undefined
+function watchPoster(node: HTMLImageElement, load: () => void) {
+  observer ??= new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue
+        pending.get(entry.target)?.()
+        observer?.unobserve(entry.target)
+        pending.delete(entry.target)
+      }
+    },
+    { rootMargin: '240px 0px' },
+  )
+  pending.set(node, load)
+  observer.observe(node)
+  return () => {
+    pending.delete(node)
+    observer?.unobserve(node)
+  }
+}
+
+interface PosterProps {
+  event: FestEvent
+  eager?: boolean
+  nearOnly?: boolean
+}
+
+export function EventPoster({ event, eager = false, nearOnly = false }: PosterProps) {
+  const img = useRef<HTMLImageElement>(null)
+  const [ready, setReady] = useState(!nearOnly)
+  useEffect(() => {
+    if (!nearOnly || ready || !img.current) return
+    if (!('IntersectionObserver' in window)) {
+      const frame = requestAnimationFrame(() => setReady(true))
+      return () => cancelAnimationFrame(frame)
+    }
+    return watchPoster(img.current, () => setReady(true))
+  }, [nearOnly, ready])
   const [failed, setFailed] = useState('')
   const local = `/media/posters/${event.id}.webp`
   const remote = posterUrl(event.poster, 800)
@@ -21,8 +60,9 @@ export function EventPoster({ event, eager = false }: { event: FestEvent; eager?
     )
   }
   const src = failed === local ? remote : local
-  return (
+  const photo = (
     <img
+      ref={img}
       src={src}
       alt={label}
       width={800}
@@ -34,5 +74,17 @@ export function EventPoster({ event, eager = false }: { event: FestEvent; eager?
       onError={() => setFailed(src)}
       className="h-full w-full object-cover object-center"
     />
+  )
+  if (!nearOnly) return photo
+  return (
+    <picture className="block h-full w-full">
+      {!ready && (
+        <source
+          media="(scripting: enabled)"
+          srcSet="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="
+        />
+      )}
+      {photo}
+    </picture>
   )
 }

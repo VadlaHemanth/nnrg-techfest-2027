@@ -1,9 +1,52 @@
-import { createContext, useContext, useEffect, useId, useState, useRef, type ReactNode } from 'react'
-import * as glass from '@/components/liquid-glass/glass-dialog'
+import {
+  createContext,
+  lazy,
+  Suspense,
+  useContext,
+  useEffect,
+  useId,
+  useState,
+  useRef,
+  type ReactNode,
+} from 'react'
 import { useGlassActive } from '@/lib/glassReady'
 import { cn } from '@/lib/utils'
 
-const DialogGlassContext = createContext(false)
+type GlassModule = typeof import('@/components/liquid-glass/glass-dialog')
+const DialogGlassContext = createContext<GlassModule | null>(null)
+
+// Keep the WebGL dialog and its dependencies off the static route.
+const EnhancedDialog = lazy(async () => {
+  const glass = await import('@/components/liquid-glass/glass-dialog')
+  function Surface({
+    open,
+    onOpenChange,
+    alert,
+    title,
+    description,
+    children,
+    footer,
+    className,
+  }: DialogProps) {
+    return (
+      <DialogGlassContext.Provider value={glass}>
+        <glass.GlassDialog open={open} onOpenChange={onOpenChange} alert={alert}>
+          <glass.GlassDialogContent className={cn('max-w-lg', className)}>
+            <glass.GlassDialogTitle>{title}</glass.GlassDialogTitle>
+            {description && <glass.GlassDialogDescription>{description}</glass.GlassDialogDescription>}
+            {children && (
+              <div className="mt-2 max-h-[68svh] min-h-0 overflow-y-auto overscroll-contain pr-1">
+                {children}
+              </div>
+            )}
+            {footer && <glass.GlassDialogFooter>{footer}</glass.GlassDialogFooter>}
+          </glass.GlassDialogContent>
+        </glass.GlassDialog>
+      </DialogGlassContext.Provider>
+    )
+  }
+  return { default: Surface }
+})
 
 export interface DialogProps {
   open: boolean
@@ -63,7 +106,7 @@ export function Dialog({
   }, [glassActive, alert, onOpenChange])
 
   const fallback = (
-    <DialogGlassContext.Provider value={false}>
+    <DialogGlassContext.Provider value={null}>
       <dialog
         ref={nativeRef}
         aria-labelledby={titleId}
@@ -80,7 +123,9 @@ export function Dialog({
         <h2 id={titleId} className="text-xl font-bold tracking-tight text-[#171417] dark:text-[#F8F3F5]">
           {title}
         </h2>
-        {description && <p className="mt-1.5 text-sm text-[#625960] dark:text-[#C7B7BE]">{description}</p>}
+        {description && (
+          <p className="mt-1.5 text-sm text-[#625960] dark:text-[#C7B7BE]">{description}</p>
+        )}
         {children && (
           <div className="mt-4 max-h-[68svh] min-h-0 overflow-y-auto overscroll-contain pr-1">
             {children}
@@ -96,20 +141,19 @@ export function Dialog({
   }
 
   return (
-    <DialogGlassContext.Provider value={true}>
-      <glass.GlassDialog open={open} onOpenChange={onOpenChange} alert={alert}>
-        <glass.GlassDialogContent className={cn('max-w-lg', className)}>
-          <glass.GlassDialogTitle>{title}</glass.GlassDialogTitle>
-          {description && <glass.GlassDialogDescription>{description}</glass.GlassDialogDescription>}
-          {children && (
-            <div className="mt-2 max-h-[68svh] min-h-0 overflow-y-auto overscroll-contain pr-1">
-              {children}
-            </div>
-          )}
-          {footer && <glass.GlassDialogFooter>{footer}</glass.GlassDialogFooter>}
-        </glass.GlassDialogContent>
-      </glass.GlassDialog>
-    </DialogGlassContext.Provider>
+    <Suspense fallback={null}>
+      <EnhancedDialog
+        open={open}
+        onOpenChange={onOpenChange}
+        alert={alert}
+        className={className}
+        title={title}
+        description={description}
+        footer={footer}
+      >
+        {children}
+      </EnhancedDialog>
+    </Suspense>
   )
 }
 
@@ -124,7 +168,7 @@ export function DialogCloseButton({
   onClick?: () => void
   value?: string
 }) {
-  const useGlass = useContext(DialogGlassContext)
+  const glass = useContext(DialogGlassContext)
 
   const fallback = (
     <button
@@ -143,7 +187,7 @@ export function DialogCloseButton({
     </button>
   )
 
-  if (!useGlass) {
+  if (!glass) {
     return fallback
   }
 

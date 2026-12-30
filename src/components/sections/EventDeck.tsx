@@ -6,7 +6,7 @@ import { ButtonGroup, ButtonGroupItem, ButtonGroupSeparator } from '@/components
 import { DEPARTMENT_BY_ID } from '@/data/departments'
 import type { FestEvent } from '@/data/types'
 import { useHydrated } from '@/lib/glassReady'
-import { useMotionEnabled } from '@/state/motion'
+import { getMotionEnabled, useMotionEnabled } from '@/state/motion'
 import { toggleSavedEvent, useSaved } from '@/state/saved'
 import { notifyBookmark } from '@/state/toast'
 import { mountDeal } from './deal'
@@ -52,8 +52,16 @@ export const EventDeck = memo(function EventDeck({ title, events, filtered }: De
   const suppressClick = useRef(false)
 
   useLayoutEffect(() => {
-    if (!dealing || !root.current) return
-    return mountDeal(root.current)
+    const deck = root.current
+    if (!deck) return
+    // The SSR snapshot initially assumes motion. Never briefly mount a camera
+    // or a stack when the device selected static mode before hydration.
+    const cleanup = dealing && getMotionEnabled() ? mountDeal(deck) : undefined
+    deck.dataset.deckReady = ''
+    return () => {
+      delete deck.dataset.deckReady
+      cleanup?.()
+    }
   }, [dealing, events.length, index])
 
   function finishDrag(commit: boolean) {
@@ -180,7 +188,7 @@ export const EventDeck = memo(function EventDeck({ title, events, filtered }: De
                   tabIndex={-1}
                   aria-label={`View ${ev.name} poster and details`}
                 >
-                  <EventPoster event={ev} eager={i === 0 && location.pathname !== '/'} />
+                  <EventPoster event={ev} eager={i === 0 && location.pathname !== '/'} nearOnly={location.pathname === '/'} />
                 </Link>
                 <div className="event-copy">
                   <div className="event-meta">

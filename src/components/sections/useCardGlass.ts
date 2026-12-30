@@ -22,7 +22,8 @@ export function useCardGlass(root: RefObject<HTMLElement | null>, first: string)
         if (stacked ? card.dataset.deckCard !== first : card.dataset.dealt === 'false') continue
         const box = actions.getBoundingClientRect()
         if (box.top < 68 || box.bottom > innerHeight) continue
-        const distance = Math.abs(box.y - innerHeight * 0.68) + Math.abs(box.x + box.width / 2 - innerWidth / 2) * 0.25
+        const distance =
+          Math.abs(box.y - innerHeight * 0.68) + Math.abs(box.x + box.width / 2 - innerWidth / 2) * 0.25
         if (distance < best) {
           id = card.dataset.deckCard ?? null
           best = distance
@@ -34,15 +35,18 @@ export function useCardGlass(root: RefObject<HTMLElement | null>, first: string)
       window.clearTimeout(timer)
       timer = window.setTimeout(select, 140)
     }
-    const observer = new IntersectionObserver(entries => {
-      for (const entry of entries) {
-        const el = entry.target as HTMLElement
-        if (entry.isIntersecting) visible.add(el)
-        else visible.delete(el)
-      }
-      schedule()
-    }, { threshold: [0, 1] })
-    deck.querySelectorAll('.event-actions').forEach(el => observer.observe(el))
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const el = entry.target as HTMLElement
+          if (entry.isIntersecting) visible.add(el)
+          else visible.delete(el)
+        }
+        schedule()
+      },
+      { threshold: [0, 1] },
+    )
+    deck.querySelectorAll('.event-actions').forEach((el) => observer.observe(el))
     window.addEventListener('scroll', schedule, { passive: true })
     window.addEventListener('resize', schedule)
     return () => {

@@ -65,7 +65,7 @@ export function useScrollMemory() {
     // event grid hydrates. Re-align once the grid has its measured height.
     const deck = id && !restore && !filtering && document.querySelector('#departments .event-deck')
     const pending = new AbortController()
-    if (deck && !deck.hasAttribute('data-stack')) {
+    if (deck && !deck.hasAttribute('data-deck-ready')) {
       const ready = new MutationObserver(() => {
         ready.disconnect()
         document.fonts.ready.then(() => {
@@ -73,7 +73,7 @@ export function useScrollMemory() {
           pending.abort()
         })
       })
-      ready.observe(deck, { attributes: true, attributeFilter: ['data-stack'] })
+      ready.observe(deck, { attributes: true, attributeFilter: ['data-deck-ready'] })
       pending.signal.addEventListener('abort', () => ready.disconnect())
       for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
         window.addEventListener(type, () => pending.abort(), { passive: true, signal: pending.signal })

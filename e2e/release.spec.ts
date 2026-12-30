@@ -184,7 +184,7 @@ test('campus scrolling prepares all event rows before they enter view and keeps 
 
 test('cold Team link stays below the header after the event grid hydrates', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/#team')
+  await page.goto('/?fx=lite#team')
   await expect(page.locator('.event-deck')).toHaveAttribute('data-stack', 'false')
   await page.evaluate(() => document.fonts.ready)
   await expect.poll(() => page.evaluate(() => {
@@ -207,6 +207,9 @@ test('enhanced controls, context loss and search keep the same department and ac
   await tabs.getByRole('radio', { name: /CSE \(AI/ }).click()
   await expect(page.locator('[data-deck-card]')).toHaveCount(6)
   await expect(page.locator('.event-search [data-glass-host]')).toBeVisible()
+  const actions = page.locator('.event-actions [data-glass-ready]')
+  await expect(actions).toHaveCount(2, { timeout: 45000 })
+  await expect(page.locator('.event-actions canvas')).toHaveCount(2)
   await page.getByRole('searchbox').fill('Speak')
   await expect(page.locator('[data-deck-card]')).toHaveCount(1)
   await page.evaluate(() =>
