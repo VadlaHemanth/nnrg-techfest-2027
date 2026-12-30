@@ -1492,7 +1492,7 @@ export function GlassLayer({
       page.fill = ''
       page.key = ''
       view.around = 'changed'
-      dirty()
+      if (view.visible) dirty()
     }
     // The host's owner resized it by hand or changed theme and says so.
     host.addEventListener('glass-measure', remeasure)

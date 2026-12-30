@@ -31,13 +31,9 @@ export function refreshAllGlass(): void {
   if (typeof document === 'undefined') return
   const pulse = () => {
     window.dispatchEvent(new Event('nnrg-theme-changed'))
-    document.querySelectorAll('[data-glass-host]').forEach((host) => {
-      host.dispatchEvent(new Event('glass-measure'))
-    })
   }
-  pulse()
   requestAnimationFrame(pulse)
-  window.setTimeout(pulse, 180)
+  window.setTimeout(pulse, 220)
 }
 
 /** Idle-warm the sweep WebGL shaders once full glass + motion are active. */
@@ -96,8 +92,7 @@ export function runThemeSweep(originEl: Element | null | undefined, applyTheme: 
       applyTheme()
       refreshAllGlass()
     } else {
-      window.setTimeout(refreshAllGlass, 680)
-      window.setTimeout(refreshAllGlass, 950)
+      window.setTimeout(refreshAllGlass, 760)
     }
   }
   if (cachedSweep) {

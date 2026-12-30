@@ -1,12 +1,17 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Pause, Phone, Play } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { ButtonGroup, ButtonGroupItem, ButtonGroupSeparator } from '@/components/ui/ButtonGroup'
 import { Tabs } from '@/components/ui/Tabs'
 import { TEAM_SECTIONS } from '@/data/team'
 import type { TeamPageSpec, TeamPerson } from '@/data/types'
+import { useHydrated } from '@/lib/glassReady'
 import { useMotionEnabled } from '@/state/motion'
 import { cn } from '@/lib/utils'
+
+const LazyTeamMotionSpread = lazy(() =>
+  import('./TeamMotionSpread').then((m) => ({ default: m.TeamMotionSpread })),
+)
 
 function initialsOf(name: string | null): string {
   if (!name) return '–'
@@ -31,6 +36,7 @@ function PersonRow({ p }: { p: TeamPerson }) {
 
   return (
     <li
+      data-team-card=""
       className={cn(
         'flex items-center gap-3.5 rounded-2xl border p-3.5 transition-colors',
         isTba
@@ -112,12 +118,15 @@ function BookPage({ spec, folio }: { spec: TeamPageSpec; folio: string }) {
 }
 
 export function TeamSection() {
+  const hydrated = useHydrated()
   const motionOn = useMotionEnabled()
+  const enableMotion = hydrated && motionOn
   const sectionRef = useRef<HTMLElement>(null)
   const [index, setIndex] = useState(0)
   const [direction, setDirection] = useState(1)
   const [autoTurn, setAutoTurn] = useState(true)
   const [inView, setInView] = useState(false)
+  const [hasEntered, setHasEntered] = useState(false)
   const [visibleTab, setVisibleTab] = useState(true)
 
   const current = TEAM_SECTIONS[index] ?? TEAM_SECTIONS[0]
@@ -125,12 +134,17 @@ export function TeamSection() {
 
   useEffect(() => {
     const el = sectionRef.current
-    if (!el || typeof IntersectionObserver === 'undefined') return
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setHasEntered(true)
+      return
+    }
     const io = new IntersectionObserver(
       (entries) => {
+        const hit = entries.some((e) => e.isIntersecting)
+        if (hit) setHasEntered(true)
         setInView(entries.some((e) => e.isIntersecting && e.intersectionRatio >= 0.2))
       },
-      { threshold: 0.2 },
+      { threshold: [0.02, 0.2] },
     )
     io.observe(el)
     const visibility = () => setVisibleTab(!document.hidden)
@@ -152,10 +166,25 @@ export function TeamSection() {
   }, [effectiveAuto])
 
   const jumpTo = (target: number) => {
+    setHasEntered(true)
     setAutoTurn(false)
     setDirection(target >= index ? 1 : -1)
     setIndex((target + TEAM_SECTIONS.length) % TEAM_SECTIONS.length)
   }
+
+  const leftFolio = String(index * 2 + 1).padStart(2, '0')
+  const rightFolio = String(index * 2 + 2).padStart(2, '0')
+
+  const staticSpread = (
+    <div
+      key={current.key}
+      data-team-layout="static"
+      className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:gap-6"
+    >
+      <BookPage spec={current.left} folio={leftFolio} />
+      <BookPage spec={current.right} folio={rightFolio} />
+    </div>
+  )
 
   return (
     <section
@@ -231,18 +260,23 @@ export function TeamSection() {
           Showing {current.chip} page
         </p>
 
-        {/* Open typographic glass spread (photo-free) */}
-        <div className="mt-8" style={{ perspective: '1600px' }}>
-          <div
-            key={current.key}
-            className={cn(
-              'grid grid-cols-1 gap-5 lg:grid-cols-2 lg:gap-6',
-              motionOn && (direction > 0 ? 'nnrg-book-next' : 'nnrg-book-prev'),
-            )}
-          >
-            <BookPage spec={current.left} folio={String(index * 2 + 1).padStart(2, '0')} />
-            <BookPage spec={current.right} folio={String(index * 2 + 2).padStart(2, '0')} />
-          </div>
+        {/* Fanned-stack -> aligned-grid coordinator spread (lazy Motion when ON; static when OFF) */}
+        <div className="mt-8">
+          {enableMotion ? (
+            <Suspense fallback={staticSpread}>
+              <LazyTeamMotionSpread
+                sectionKey={current.key}
+                left={current.left}
+                right={current.right}
+                leftFolio={leftFolio}
+                rightFolio={rightFolio}
+                direction={direction}
+                revealed={hasEntered}
+              />
+            </Suspense>
+          ) : (
+            staticSpread
+          )}
         </div>
       </div>
     </section>

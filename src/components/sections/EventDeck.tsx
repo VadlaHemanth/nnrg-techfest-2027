@@ -169,6 +169,7 @@ export const EventDeck = memo(function EventDeck({ title, events, filtered }: De
                     href={ev.registerUrl}
                     target="_blank"
                     rel="noopener noreferrer"
+                    className="btn-cherry"
                     data-glass-host={glass ? '' : undefined}
                     onClick={(e) => {
                       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return

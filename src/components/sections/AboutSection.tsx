@@ -1,21 +1,116 @@
-import { useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { PreviewCard } from '@/components/ui/PreviewCard'
 import { Tabs } from '@/components/ui/Tabs'
 import { SITE } from '@/data/site'
+import { useHydrated } from '@/lib/glassReady'
+import { useMotionEnabled } from '@/state/motion'
+import { cn } from '@/lib/utils'
 
 type ChapterId = (typeof SITE.about.chapters)[number]['id']
 
+const LazyAboutChapterMotion = lazy(() =>
+  import('./AboutChapterMotion').then((m) => ({ default: m.AboutChapterMotion })),
+)
+
+/** Distinct GPU focal zones on the full-bleed campus backdrop per chapter. */
+const CHAPTER_FOCAL: Record<ChapterId, string> = {
+  institution: 'translate3d(0%, 0%, 0) scale(1.05)',
+  culture: 'translate3d(-3%, -1.6%, 0) scale(1.13)',
+  experience: 'translate3d(3%, -2.4%, 0) scale(1.16)',
+}
+
 export function AboutSection() {
+  const hydrated = useHydrated()
+  const motionOn = useMotionEnabled()
+  const enableMotion = hydrated && motionOn
+  const sectionRef = useRef<HTMLElement>(null)
   const [chapterId, setChapterId] = useState<ChapterId>('institution')
-  const chapter = SITE.about.chapters.find((c) => c.id === chapterId) ?? SITE.about.chapters[0]
+  const chapterIndex = Math.max(
+    0,
+    SITE.about.chapters.findIndex((c) => c.id === chapterId),
+  )
+  const chapter = SITE.about.chapters[chapterIndex] ?? SITE.about.chapters[0]
+  const indexLabel = `${String(chapterIndex + 1).padStart(2, '0')} / ${String(SITE.about.chapters.length).padStart(2, '0')}`
+
+  // Re-sample the floating Liquid Glass stage cleanly as the campus backdrop glides into its new focal zone
+  // (zero continuous `live` repaint overhead on mobile).
+  useEffect(() => {
+    if (!motionOn) return
+    const root = sectionRef.current
+    if (!root) return
+    const remeasure = () => {
+      root.querySelectorAll('[data-glass-host]').forEach((host) => {
+        host.dispatchEvent(new Event('glass-measure'))
+      })
+    }
+    const mid = window.setTimeout(remeasure, 460)
+    const end = window.setTimeout(remeasure, 960)
+    return () => {
+      window.clearTimeout(mid)
+      window.clearTimeout(end)
+    }
+  }, [chapterId, motionOn])
+
+  const staticCopy = (
+    <div>
+      <div className="flex items-center gap-3">
+        <span className="inline-flex items-center rounded-full bg-[#A6192E]/12 px-3 py-1 text-[11px] font-semibold tracking-[0.12em] text-[#A6192E] uppercase tabular-nums dark:bg-[#FF5367]/18 dark:text-[#FFD6DC]">
+          {indexLabel} · {chapter.label}
+        </span>
+        <span aria-hidden="true" className="h-px flex-1 bg-[#450D20]/15 dark:bg-white/14" />
+      </div>
+      <h3 className="mt-4 text-[clamp(22px,2.4vw,30px)] leading-[1.15] font-bold tracking-[-0.02em] text-[#171417] dark:text-[#F8F3F5]">
+        {chapter.heading}
+      </h3>
+      <p className="mt-3.5 text-base leading-relaxed text-[#2D262B] dark:text-[#EDE2E7]">
+        {chapter.body}
+      </p>
+      <p className="mt-3 text-[15px] leading-relaxed text-[#524950] dark:text-[#D2C1C8]">
+        {chapter.detail}
+      </p>
+    </div>
+  )
 
   return (
     <section
       id="about"
+      ref={sectionRef}
       aria-labelledby="about-heading"
-      className="nnrg-defer-paint nnrg-gallery-bg border-t border-[#E5DDDF] px-4 py-20 sm:px-6 md:py-24 lg:px-8 dark:border-white/10"
+      data-about-stage="focus-shift"
+      data-about-chapter={chapterId}
+      className="nnrg-defer-paint nnrg-about-stage relative overflow-hidden border-t border-[#E5DDDF] px-4 py-20 sm:px-6 md:py-28 lg:px-8 dark:border-white/10"
     >
-      <div className="mx-auto grid max-w-[1280px] grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-14">
+      {/* Full-bleed NNRG campus photography with GPU focus-shift per chapter */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+        <picture className="block h-full w-full">
+          <source media="(max-width: 700px)" type="image/avif" srcSet="/media/about-m.avif" />
+          <source media="(max-width: 700px)" srcSet="/media/about-m.webp" />
+          <source type="image/avif" srcSet="/media/about-d.avif" />
+          <img
+            src="/media/about-d.webp"
+            alt="NNRG Integrated Campus and the tree-lined approach to the main building"
+            loading="lazy"
+            decoding="async"
+            width={1216}
+            height={684}
+            data-about-backdrop={chapterId}
+            onLoad={() => {
+              sectionRef.current?.querySelectorAll('[data-glass-host]').forEach((host) => {
+                host.dispatchEvent(new Event('glass-measure'))
+              })
+            }}
+            className={cn(
+              'nnrg-about-photo h-full w-full object-cover object-center',
+              motionOn && 'nnrg-about-photo-motion',
+            )}
+            style={motionOn ? { transform: CHAPTER_FOCAL[chapterId] } : undefined}
+          />
+        </picture>
+        <div className="nnrg-about-scrim absolute inset-0" />
+      </div>
+
+      {/* Floating editorial header + Liquid Glass interactive stage */}
+      <div className="relative z-10 mx-auto grid max-w-[1280px] grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:gap-12">
         <div>
           <p className="text-xs font-semibold tracking-[0.14em] text-[#A6192E] uppercase dark:text-[#FF8C9A]">
             {SITE.about.eyebrow}
@@ -26,11 +121,11 @@ export function AboutSection() {
           >
             {SITE.about.title}
           </h2>
-          <p className="mt-3 max-w-xl text-base leading-relaxed text-[#625960] dark:text-[#C7B7BE]">
+          <p className="mt-3.5 max-w-xl text-base leading-relaxed text-[#2D262B] dark:text-[#E5D7DD]">
             {SITE.about.body}
           </p>
 
-          <div className="mt-6 min-w-0">
+          <div className="mt-7 min-w-0">
             <Tabs
               aria-label="About chapters"
               size="lg"
@@ -43,36 +138,33 @@ export function AboutSection() {
               }))}
             />
           </div>
-
-          <div className="mt-6">
-            <PreviewCard surface="hybrid" deferUntilVisible className="rounded-[24px] p-6 sm:p-7">
-              <h3 className="text-2xl font-bold tracking-tight text-[#171417] dark:text-[#F8F3F5]">
-                {chapter.heading}
-              </h3>
-              <p className="mt-3 text-base leading-relaxed text-[#423A40] dark:text-[#E2D4DA]">
-                {chapter.body}
-              </p>
-              <p className="mt-3 text-[15px] leading-relaxed text-[#625960] dark:text-[#C7B7BE]">
-                {chapter.detail}
-              </p>
-            </PreviewCard>
-          </div>
         </div>
 
-        <picture className="block overflow-hidden rounded-[24px]">
-          <source media="(max-width: 700px)" type="image/avif" srcSet="/media/about-m.avif" />
-          <source media="(max-width: 700px)" srcSet="/media/about-m.webp" />
-          <source type="image/avif" srcSet="/media/about-d.avif" />
-          <img
-            src="/media/about-d.webp"
-            alt="NNRG Integrated Campus and the tree-lined approach to the main building"
-            loading="lazy"
-            decoding="async"
-            width={1216}
-            height={684}
-            className="aspect-video w-full object-cover object-center max-[700px]:aspect-[9/16]"
-          />
-        </picture>
+        <div className="min-w-0">
+          <PreviewCard
+            surface="hybrid"
+            tintAmount="default"
+            deferUntilVisible
+            className="nnrg-about-glass-card rounded-[28px] p-6 sm:p-8 lg:p-9"
+          >
+            {enableMotion ? (
+              <Suspense fallback={staticCopy}>
+                <LazyAboutChapterMotion
+                  chapter={{
+                    id: chapter.id,
+                    indexLabel,
+                    label: chapter.label,
+                    heading: chapter.heading,
+                    body: chapter.body,
+                    detail: chapter.detail,
+                  }}
+                />
+              </Suspense>
+            ) : (
+              staticCopy
+            )}
+          </PreviewCard>
+        </div>
       </div>
     </section>
   )

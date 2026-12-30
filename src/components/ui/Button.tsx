@@ -67,7 +67,7 @@ export function Button({
     size === 'lg' && 'lite-btn-lg',
     size === 'xl' && 'lite-btn-xl',
     tone === 'cherry' || resolvedMaterial === 'tinted'
-      ? 'lite-btn-tinted'
+      ? 'lite-btn-tinted btn-cherry'
       : tone === 'dark'
         ? 'lite-btn-dark'
         : 'lite-btn-clear',

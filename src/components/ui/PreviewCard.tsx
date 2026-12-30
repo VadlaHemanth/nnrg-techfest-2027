@@ -13,6 +13,7 @@ export interface PreviewCardProps {
   material?: 'clear' | 'tinted'
   tintColor?: string
   live?: boolean
+  adaptive?: boolean
   tintAmount?: 'clear' | 'default' | 'tinted' | number
   deferUntilVisible?: boolean
   className?: string
@@ -24,6 +25,7 @@ export function PreviewCard({
   material = 'clear',
   tintColor,
   live = false,
+  adaptive = false,
   tintAmount,
   deferUntilVisible = false,
   className = '',
@@ -53,6 +55,7 @@ export function PreviewCard({
             material={material}
             tintColor={tintColor}
             live={live}
+            adaptive={adaptive}
             tintAmount={tintAmount}
             className={cn('rounded-[22px]', className)}
           >

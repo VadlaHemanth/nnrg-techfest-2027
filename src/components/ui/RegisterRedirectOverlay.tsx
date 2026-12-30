@@ -158,7 +158,7 @@ function RegisterRedirectPanel({ state }: { state: RegisterRedirectState }) {
               redirectedRef.current = true
               window.setTimeout(() => closeRegisterRedirect(), 120)
             }}
-            className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-full bg-[#A6192E] px-5 text-sm font-semibold text-white shadow-[0_6px_18px_rgba(166,25,46,0.32)] transition-colors hover:bg-[#8e1427]"
+            className="lite-btn lite-btn-lg lite-btn-tinted btn-cherry flex-1"
           >
             <span>Open now</span>
             <ExternalLink aria-hidden="true" className="size-4" />
@@ -166,7 +166,7 @@ function RegisterRedirectPanel({ state }: { state: RegisterRedirectState }) {
           <button
             type="button"
             onClick={closeRegisterRedirect}
-            className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full border border-[#E5DDDF] bg-white/80 px-5 text-sm font-semibold text-[#171417] transition-colors hover:bg-white dark:border-white/16 dark:bg-white/[0.08] dark:text-[#F8F3F5] dark:hover:bg-white/[0.14]"
+            className="lite-btn lite-btn-lg lite-btn-clear"
           >
             Cancel
           </button>
