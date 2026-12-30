@@ -1,5 +1,5 @@
 import { EventPoster } from '@/components/ui/EventPoster'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { memo, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Bookmark } from 'lucide-react'
 import { ButtonGroup, ButtonGroupItem, ButtonGroupSeparator } from '@/components/ui/ButtonGroup'
@@ -17,12 +17,27 @@ interface DeckProps {
   filtered: boolean
 }
 
-export function EventDeck({ title, events, filtered }: DeckProps) {
+// Enabling the bookmark after hydration should only update the button.
+function EventBookmark({ event, saved }: { event: FestEvent; saved: boolean }) {
+  const hydrated = useHydrated()
+  return (
+    <button
+      type="button"
+      disabled={!hydrated}
+      aria-label={saved ? `Remove ${event.name} from saved` : `Save ${event.name}`}
+      aria-pressed={saved}
+      onClick={() => notifyBookmark(event.name, toggleSavedEvent(event.id), event.id)}
+    >
+      <Bookmark aria-hidden className="size-5" fill={saved ? 'currentColor' : 'none'} />
+    </button>
+  )
+}
+
+export const EventDeck = memo(function EventDeck({ title, events, filtered }: DeckProps) {
   const root = useRef<HTMLDivElement>(null)
   const [index, setIndex] = useState(0)
   const location = useLocation()
   const { ids } = useSaved()
-  const hydrated = useHydrated()
   const motion = useMotionEnabled()
   const dealing = motion && !filtered && events.length > 1
   const cards = [...events.slice(index), ...events.slice(0, index)]
@@ -153,21 +168,13 @@ export function EventDeck({ title, events, filtered }: DeckProps) {
                   tabIndex={-1}
                   aria-label={`View ${ev.name} poster and details`}
                 >
-                  <EventPoster event={ev} eager={i === 0} />
+                  <EventPoster event={ev} eager={i === 0 && location.pathname !== '/'} />
                 </Link>
                 <div className="event-copy">
                   <div className="event-meta">
                     <span>{dept.name}</span>
                     {dealing && i === 0 && <span className="toss-handle" aria-hidden />}
-                    <button
-                      type="button"
-                      disabled={!hydrated}
-                      aria-label={saved ? `Remove ${ev.name} from saved` : `Save ${ev.name}`}
-                      aria-pressed={saved}
-                      onClick={() => notifyBookmark(ev.name, toggleSavedEvent(ev.id), ev.id)}
-                    >
-                      <Bookmark aria-hidden className="size-5" fill={saved ? 'currentColor' : 'none'} />
-                    </button>
+                    <EventBookmark event={ev} saved={saved} />
                   </div>
                   <h4>
                     <Link {...details}>{ev.name}</Link>
@@ -190,4 +197,4 @@ export function EventDeck({ title, events, filtered }: DeckProps) {
       </ul>
     </div>
   )
-}
+})

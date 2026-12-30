@@ -106,9 +106,10 @@ export function EventsExplorer({ standalone = false }: { standalone?: boolean })
   const query = params.get('q') ?? ''
   const savedOnly = params.get('view') === 'saved'
   const q = query.trim().toLowerCase()
-  const filtered = EVENTS.filter((event) => {
+  const filtered = !dept && !savedOnly && !q ? EVENTS : EVENTS.filter((event) => {
     if (dept && dept.id !== event.dept) return false
     if (savedOnly && !ids.includes(event.id)) return false
+    if (!q) return true
     const d = DEPARTMENT_BY_ID[event.dept]
     return [event.name, d.name, d.fullName, event.fee, event.team, event.date]
       .join(' ')

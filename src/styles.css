@@ -215,6 +215,16 @@ html.motion-off .nnrg-hero-track {
 .nnrg-defer-paint {
   scroll-margin-top: var(--header-h);
 }
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  main[data-campus-start]:not(:has(:target)) .nnrg-hero-track ~ .nnrg-defer-paint {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 540px;
+  }
+  main[data-campus-start]:not(:has(:target)) .nnrg-hero-track ~ #departments .event-card {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 420px;
+  }
+}
 
 /* Hero cover world geometry */
 .hero-world {
@@ -487,13 +497,18 @@ html.motion-off .nnrg-book-prev {
   }
 }
 
-.hero-type-position { top: var(--title-top, 18vh); }
+.hero-type-position {
+  top: 0;
+  height: 100%;
+  align-items: flex-start;
+  transform: translateY(var(--title-top, 18vh));
+}
 .hero-sky-aperture {
   mask: url(/media/campus-d-sky-mask.png) center / 100% 100% no-repeat;
 }
 @media (max-aspect-ratio: 4/5) {
   .hero-sky-aperture { mask-image: url(/media/campus-m-sky-mask.png); }
-  .hero-type-position { top: var(--title-top, 27vh); }
+  .hero-type-position { transform: translateY(var(--title-top, 27vh)); }
 }
 @media (min-width: 1024px) {
   :root { --header-h: 72px; }
@@ -739,7 +754,7 @@ html.dark .hero-nav-solid { background: rgb(11 7 10 / 92%); }
 @media (scripting: none) {
   .nnrg-hero-track { min-height: auto; }
   .nnrg-title-move { transform: none; opacity: 1; }
-  .hero-type-position { top: calc(39.7% - 14.7vw); }
+  .hero-type-position { top: calc(39.7% - 14.7vw); transform: none; }
   .nnrg-title-line { font-size: min(10vw, 16svh); }
   @media (max-aspect-ratio: 4/5) {
     .hero-world { --ar: 0.5625; }

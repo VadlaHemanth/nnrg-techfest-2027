@@ -139,6 +139,7 @@ test('Register jumps straight to Events and toggling motion preserves the active
   await page.locator('header').getByRole('link', { name: 'Register', exact: true }).click()
   const section = page.locator('#departments')
   await expect(section.getByRole('heading', { name: 'Events', exact: true })).toBeInViewport()
+  await expect(section.locator('article img').first()).toHaveJSProperty('naturalWidth', 800)
   await section.getByRole('radio', { name: /CSE \(AI/ }).click()
   await expect(section.locator('[data-deck-card]')).toHaveCount(6)
   const toggle = page.locator('header').getByRole(isMobile ? 'button' : 'switch', { name: /^Motion/ })
@@ -151,6 +152,46 @@ test('Register jumps straight to Events and toggling motion preserves the active
   await expect(section.locator('.event-deck')).toHaveAttribute('data-stack', 'true')
   await expect(section.locator('.event-controls')).toBeInViewport()
   await expect(section.locator('[data-deck-card]')).toHaveCount(6)
+})
+
+test('campus scrolling prepares all event rows before they enter view and keeps Team aligned', async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto('/?fx=lite')
+  await expect(page.locator('.event-deck')).toHaveAttribute('data-stack', 'true')
+  await page.evaluate(() => document.fonts.ready)
+  const events = page.locator('#departments')
+  await events.evaluate(el => {
+    const top = el.getBoundingClientRect().top + scrollY
+    scrollTo({ top: top - innerHeight * 1.5, behavior: 'instant' })
+  })
+  await expect(page.locator('main')).not.toHaveAttribute('data-campus-start', '')
+  const cards = events.locator('article')
+  await expect(cards).toHaveCount(31)
+  const initial = await cards.first().evaluate(el => el.offsetHeight)
+  await cards.last().scrollIntoViewIfNeeded()
+  await expect.poll(() => cards.last().evaluate(el => el.offsetHeight)).toBe(initial)
+  const header = page.locator('header')
+  if (isMobile) await header.getByRole('button', { name: 'Open navigation menu' }).click()
+  await header.getByRole('link', { name: 'Team', exact: true }).click()
+  await expect.poll(() => page.evaluate(() => {
+    const team = document.querySelector('#team')!.getBoundingClientRect()
+    const nav = document.querySelector('header')!.getBoundingClientRect()
+    return Math.abs(team.top - nav.bottom)
+  })).toBeLessThan(3)
+})
+
+test('cold Team link stays below the header after the event grid hydrates', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/#team')
+  await expect(page.locator('.event-deck')).toHaveAttribute('data-stack', 'false')
+  await page.evaluate(() => document.fonts.ready)
+  await expect.poll(() => page.evaluate(() => {
+    const team = document.querySelector('#team')!.getBoundingClientRect()
+    const nav = document.querySelector('header')!.getBoundingClientRect()
+    return Math.abs(team.top - nav.bottom)
+  })).toBeLessThan(3)
 })
 
 test('enhanced controls, context loss and search keep the same department and actions', async ({

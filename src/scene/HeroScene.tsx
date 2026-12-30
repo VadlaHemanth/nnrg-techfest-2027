@@ -232,10 +232,10 @@ export function HeroScene() {
     }
 
     measure()
-    document.fonts
-      ?.load('400 100px "Archivo Black"')
-      .then(measure)
-      .catch(() => {})
+    const headline = '400 100px "Archivo Black"'
+    if (document.fonts && !document.fonts.check(headline)) {
+      document.fonts.load(headline).then(measure).catch(() => {})
+    }
     const onResize = () => {
       measure()
       ScrollTrigger.refresh()
@@ -313,7 +313,9 @@ export function HeroScene() {
       const gateVoid = gateVoidRef.current
       const thresholdVeil = thresholdVeilRef.current
 
-      if (!section || !stage || !world1 || !world2 || !titleMove) return
+      // The layout effect above supplies the actual title offset. Building before
+      // the first measurement would immediately revert and rebuild this timeline.
+      if (!tlReadyTick || !section || !stage || !world1 || !world2 || !titleMove) return
 
       ScrollTrigger.config({ ignoreMobileResize: true })
 

@@ -66,7 +66,7 @@ function ensureInit() {
     ids = []
     storageAvailable = false
   }
-  snapshot = { ids: [...ids], storageAvailable }
+  snapshot = ids.length || !storageAvailable ? { ids: [...ids], storageAvailable } : SERVER_SNAPSHOT
 
   window.addEventListener('storage', (ev) => {
     if (ev.key === STORAGE_KEY) {

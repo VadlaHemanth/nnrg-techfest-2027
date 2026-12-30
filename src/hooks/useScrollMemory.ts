@@ -61,6 +61,24 @@ export function useScrollMemory() {
     })
     if (document.getElementById('main')) apply()
     else observer.observe(document.getElementById('root')!, { childList: true, subtree: true })
+    // On a cold hash visit the SSR section can exist before its preceding
+    // event grid hydrates. Re-align once the grid has its measured height.
+    const deck = id && !restore && !filtering && document.querySelector('#departments .event-deck')
+    const pending = new AbortController()
+    if (deck && !deck.hasAttribute('data-stack')) {
+      const ready = new MutationObserver(() => {
+        ready.disconnect()
+        document.fonts.ready.then(() => {
+          if (!pending.signal.aborted) apply()
+          pending.abort()
+        })
+      })
+      ready.observe(deck, { attributes: true, attributeFilter: ['data-stack'] })
+      pending.signal.addEventListener('abort', () => ready.disconnect())
+      for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
+        window.addEventListener(type, () => pending.abort(), { passive: true, signal: pending.signal })
+      }
+    }
     const frame = requestAnimationFrame(() => {
       if (id && !filtering && !restore) apply()
       // Browser hash restoration can clear focus after the synchronous popstate commit.
@@ -70,6 +88,7 @@ export function useScrollMemory() {
     document.addEventListener('click', remember, true)
     window.addEventListener('pagehide', save)
     return () => {
+      pending.abort()
       observer.disconnect()
       cancelAnimationFrame(frame)
       document.removeEventListener('click', remember, true)

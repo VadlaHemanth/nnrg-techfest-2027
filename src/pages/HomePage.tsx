@@ -1,3 +1,4 @@
+import { Suspense, useLayoutEffect, useRef } from 'react'
 import { Footer } from '@/components/layout/Footer'
 import { AboutSection } from '@/components/sections/AboutSection'
 import { ArrivalSection } from '@/components/sections/ArrivalSection'
@@ -8,16 +9,45 @@ import { TeamSection } from '@/components/sections/TeamSection'
 import { HeroScene } from '@/scene/HeroScene'
 
 export function HomePage() {
+  const main = useRef<HTMLElement>(null)
+
+  // Let the browser skip distant text at startup, but measure the whole grid
+  // together before it comes into view so rows never grow during the deal.
+  useLayoutEffect(() => {
+    const page = main.current!
+    const events = page.querySelector('#departments')
+    const prepare = () => page.removeAttribute('data-campus-start')
+    if (!events || location.hash || scrollY || !('IntersectionObserver' in window)) {
+      prepare()
+      return
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          prepare()
+          observer.disconnect()
+        }
+      },
+      { rootMargin: `${innerHeight * 2}px 0px` },
+    )
+    observer.observe(events)
+    return () => observer.disconnect()
+  }, [])
+
   return (
-    <main id="main" className="min-h-screen bg-[#FAF8F5] dark:bg-[#0B070A]">
+    <main ref={main} id="main" data-campus-start="" className="min-h-screen bg-[#FAF8F5] dark:bg-[#0B070A]">
       <HeroScene />
-      <EventsExplorer />
-      <HowToRegisterSection />
-      <AboutSection />
-      <TeamSection />
-      <FaqSection />
-      <ArrivalSection />
-      <Footer />
+      <Suspense>
+        <EventsExplorer />
+      </Suspense>
+      <Suspense>
+        <HowToRegisterSection />
+        <AboutSection />
+        <TeamSection />
+        <FaqSection />
+        <ArrivalSection />
+        <Footer />
+      </Suspense>
     </main>
   )
 }

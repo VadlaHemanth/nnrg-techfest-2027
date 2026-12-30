@@ -23,7 +23,8 @@ export function mountDeal(root: HTMLElement) {
     const mobile = cols === 1
     const vh = window.innerHeight
     const headerH = header.offsetHeight
-    const controls = root.getBoundingClientRect().top - section.getBoundingClientRect().top
+    const sectionTop = section.getBoundingClientRect().top
+    const controls = root.getBoundingClientRect().top - sectionTop
     // Short screens scroll the controls away before the cards begin to move.
     const approach = Math.max(
       0,
@@ -44,9 +45,6 @@ export function mountDeal(root: HTMLElement) {
     const gap = parseFloat(getComputedStyle(grid).rowGap)
     const stride = cardH + gap
     const pad = Math.max(0, lead + landing - start)
-    root.style.paddingTop = `${pad}px`
-    pager.style.top = `${(mobile ? nameTop + titleH / 2 - 24 : nameTop + titleH + 26) - start}px`
-
     let lastDistance = -1
     const layout = cards.map((el, i) => {
       const row = Math.floor(i / cols)
@@ -64,7 +62,9 @@ export function mountDeal(root: HTMLElement) {
     // Fit the timeline into the remaining scroll, allowing for fractional CSS pixels.
     const last = layout[layout.length - 1]
     const end = last.begin + last.span
-    const sectionY = section.getBoundingClientRect().top + window.scrollY
+    root.style.paddingTop = `${pad}px`
+    pager.style.top = `${(mobile ? nameTop + titleH / 2 - 24 : nameTop + titleH + 26) - start}px`
+    const sectionY = sectionTop + window.scrollY
     const available = document.documentElement.scrollHeight - vh - sectionY + headerH - approach - 1
     const duration = Math.min(end, available)
 
