@@ -1,7 +1,7 @@
 import { EventPoster } from '@/components/ui/EventPoster'
 import { memo, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router'
-import { ArrowLeft, ArrowRight, ArrowUpRight, Bookmark } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Bookmark } from 'lucide-react'
 import { ButtonGroup, ButtonGroupItem, ButtonGroupSeparator } from '@/components/ui/ButtonGroup'
 import { DEPARTMENT_BY_ID } from '@/data/departments'
 import type { FestEvent } from '@/data/types'
@@ -186,7 +186,7 @@ export const EventDeck = memo(function EventDeck({ title, events, filtered }: De
                   <div className="event-actions">
                     <Link {...details}>Details</Link>
                     <a href={ev.registerUrl} target="_blank" rel="noopener noreferrer">
-                      Register <ArrowUpRight aria-hidden className="size-4" />
+                      Register
                     </a>
                   </div>
                 </div>

@@ -173,7 +173,7 @@ html.dark .nnrg-page-vignette {
   }
 }
 @media (max-aspect-ratio: 4/5) and (width < 600px) {
-  .nnrg-title-move { --year-offset: min(5px, 1.334vw); }
+  .nnrg-title-move { --year-offset: calc(2.24% + 0.05em); }
   .nnrg-title-line:nth-child(3) { margin-top: var(--year-offset); }
   /* Before hydration the year shares the second line. */
   .nnrg-inline-year { position: relative; top: var(--year-offset); }
@@ -581,7 +581,13 @@ html.motion-off .lite-btn:active { transform: none; }
   background: var(--surface);
   box-shadow: 0 2px 8px #25091408, inset 0 0 0 1px var(--border);
 }
-.event-search input { font-size: 16px; }
+.event-search { border-radius: 999px; }
+.event-search input { font-size: 16px; outline: none !important; }
+.event-search:focus-within {
+  outline: 2px solid var(--crimson);
+  outline-offset: 3px;
+}
+.dark .event-search:focus-within { outline-color: #ffa9b5; }
 .event-search input::placeholder { color: var(--muted-foreground); }
 .event-search input::-webkit-search-cancel-button { display: none; }
 .event-saved {

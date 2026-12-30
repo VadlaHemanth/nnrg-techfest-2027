@@ -59,18 +59,20 @@ export function AboutSection() {
           </div>
         </div>
 
-        <div className="overflow-hidden rounded-[24px]">
-          <div className="overflow-hidden rounded-[24px]">
-            <img
-              src="/media/portico-d-1920.webp"
-              srcSet="/media/portico-d-1920.avif 1920w"
-              alt="NNRG Integrated Campus four-column main entrance portico"
-              loading="lazy"
-              decoding="async"
-              className="aspect-[16/10] w-full object-cover object-center"
-            />
-          </div>
-        </div>
+        <picture className="block overflow-hidden rounded-[24px]">
+          <source media="(max-width: 700px)" type="image/avif" srcSet="/media/about-m.avif" />
+          <source media="(max-width: 700px)" srcSet="/media/about-m.webp" />
+          <source type="image/avif" srcSet="/media/about-d.avif" />
+          <img
+            src="/media/about-d.webp"
+            alt="NNRG Integrated Campus and the tree-lined approach to the main building"
+            loading="lazy"
+            decoding="async"
+            width={1216}
+            height={684}
+            className="aspect-video w-full object-cover object-center max-[700px]:aspect-[9/16]"
+          />
+        </picture>
       </div>
     </section>
   )

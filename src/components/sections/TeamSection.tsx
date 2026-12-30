@@ -116,24 +116,30 @@ export function TeamSection() {
   const sectionRef = useRef<HTMLElement>(null)
   const [index, setIndex] = useState(0)
   const [direction, setDirection] = useState(1)
-  const [autoTurn, setAutoTurn] = useState(false)
+  const [autoTurn, setAutoTurn] = useState(true)
   const [inView, setInView] = useState(false)
-  const [pausedByHover, setPausedByHover] = useState(false)
+  const [visibleTab, setVisibleTab] = useState(true)
 
   const current = TEAM_SECTIONS[index] ?? TEAM_SECTIONS[0]
-  const effectiveAuto = motionOn && autoTurn && inView && !pausedByHover
+  const effectiveAuto = motionOn && autoTurn && inView && visibleTab
 
   useEffect(() => {
     const el = sectionRef.current
     if (!el || typeof IntersectionObserver === 'undefined') return
     const io = new IntersectionObserver(
       (entries) => {
-        setInView(entries.some((e) => e.isIntersecting))
+        setInView(entries.some((e) => e.isIntersecting && e.intersectionRatio >= 0.2))
       },
-      { threshold: 0.25 },
+      { threshold: 0.2 },
     )
     io.observe(el)
-    return () => io.disconnect()
+    const visibility = () => setVisibleTab(!document.hidden)
+    visibility()
+    document.addEventListener('visibilitychange', visibility)
+    return () => {
+      io.disconnect()
+      document.removeEventListener('visibilitychange', visibility)
+    }
   }, [])
 
   useEffect(() => {
@@ -141,7 +147,7 @@ export function TeamSection() {
     const id = window.setInterval(() => {
       setDirection(1)
       setIndex((i) => (i + 1) % TEAM_SECTIONS.length)
-    }, 6500)
+    }, 4500)
     return () => window.clearInterval(id)
   }, [effectiveAuto])
 
@@ -156,8 +162,9 @@ export function TeamSection() {
       id="team"
       ref={sectionRef}
       aria-labelledby="team-heading"
-      onMouseEnter={() => setPausedByHover(true)}
-      onMouseLeave={() => setPausedByHover(false)}
+      onPointerDownCapture={(e) => {
+        if (!(e.target as HTMLElement).closest('[aria-pressed]')) setAutoTurn(false)
+      }}
       onFocusCapture={(e) => {
         if (!(e.target as HTMLElement).closest('[aria-pressed]')) setAutoTurn(false)
       }}
@@ -196,7 +203,7 @@ export function TeamSection() {
                 onClick={() => setAutoTurn((a) => !a)}
                 icon={autoTurn ? <Pause className="size-4" /> : <Play className="size-4" />}
               >
-                {autoTurn ? 'Pause' : 'Auto-turn'}
+                {autoTurn ? 'Pause' : 'Resume'}
               </Button>
             )}
           </div>
@@ -220,7 +227,7 @@ export function TeamSection() {
           />
         </div>
 
-        <p aria-live="polite" className="sr-only">
+        <p aria-live={effectiveAuto ? 'off' : 'polite'} className="sr-only">
           Showing {current.chip} page
         </p>
 

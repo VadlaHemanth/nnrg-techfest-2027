@@ -1,7 +1,7 @@
 import { EventPoster } from '@/components/ui/EventPoster'
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { ArrowRight, ArrowUpRight, BookmarkX, Trash2 } from 'lucide-react'
+import { ArrowRight, BookmarkX, Trash2 } from 'lucide-react'
 import { Footer } from '@/components/layout/Footer'
 import { Button } from '@/components/ui/Button'
 import { Dialog, DialogCloseButton } from '@/components/ui/Dialog'
@@ -70,8 +70,6 @@ export function SavedPage() {
                 size="lg"
                 tone="cherry"
                 onClick={handleStartSavedQueue}
-                icon={<ArrowRight className="size-4" />}
-                iconPosition="end"
               >
                 Register Saved ({events.length})
               </Button>
@@ -163,7 +161,6 @@ export function SavedPage() {
                       className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded-full bg-[#A6192E] px-4 text-sm font-semibold text-white hover:bg-[#8e1427]"
                     >
                       Register
-                      <ArrowUpRight aria-hidden="true" className="size-4" />
                     </a>
                     <button
                       type="button"

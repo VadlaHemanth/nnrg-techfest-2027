@@ -1,7 +1,7 @@
 import { EventPoster } from '@/components/ui/EventPoster'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { ArrowUpRight, CheckCircle2, Circle, Plus, SkipForward, Trash2 } from 'lucide-react'
+import { CheckCircle2, Circle, Plus, SkipForward, Trash2 } from 'lucide-react'
 import { Footer } from '@/components/layout/Footer'
 import { Button } from '@/components/ui/Button'
 import { Tabs } from '@/components/ui/Tabs'
@@ -97,8 +97,6 @@ export function RegisterPage() {
                     asChild
                     size="lg"
                     tone="cherry"
-                    icon={<ArrowUpRight className="size-4" />}
-                    iconPosition="end"
                   >
                     <a
                       href={currentEvent.registerUrl}
@@ -254,7 +252,6 @@ export function RegisterPage() {
                         className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1 rounded-full bg-[#A6192E] px-3 text-xs font-semibold text-white hover:bg-[#8e1427]"
                       >
                         Open Form
-                        <ArrowUpRight aria-hidden="true" className="size-3.5" />
                       </a>
                       <button
                         type="button"

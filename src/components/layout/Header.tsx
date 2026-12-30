@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router'
-import { ArrowUpRight, Bookmark, Moon, Activity, Sun } from 'lucide-react'
+import { Bookmark, Moon, Activity, Sun } from 'lucide-react'
 import { SITE } from '@/data/site'
 import { Button } from '@/components/ui/Button'
 import { MotionSwitch } from '@/components/ui/MotionSwitch'
@@ -194,8 +194,6 @@ export function Header() {
               asChild
               size="md"
               tone="cherry"
-              icon={<ArrowUpRight className="size-4" />}
-              iconPosition="end"
             >
               <Link to="/#departments">Register</Link>
             </Button>
@@ -234,7 +232,6 @@ export function Header() {
             <Button asChild size="lg" tone="cherry" className="!px-2.5 !text-sm font-semibold">
               <Link to="/#departments">
                 Register
-                <ArrowUpRight aria-hidden="true" className="size-3.5 max-[390px]:hidden" />
               </Link>
             </Button>
 

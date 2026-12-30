@@ -183,12 +183,19 @@ export function HeroScene() {
       const widestLine = lines.reduce((a, b) => (a.length >= b.length ? a : b))
       let emRatio = widestLine === 'TECH FEST 2027' ? 8.15 : 5.6
       let capRatio = 0.72
+      let yearCap = 0.72
+      let yearDescent = 0
       if (ctx) {
         ctx.letterSpacing = '-1.5px'
         ctx.font = '400 100px "Archivo Black", "Arial Black", sans-serif'
         const wm = ctx.measureText(widestLine)
         if (wm.width > 50) emRatio = wm.width / 100
         const hm = ctx.measureText('H')
+        const digits = ctx.measureText('2027')
+        if (digits.actualBoundingBoxAscent > 20) {
+          yearCap = (digits.actualBoundingBoxAscent + digits.actualBoundingBoxDescent) / 100
+          yearDescent = digits.actualBoundingBoxDescent / 100
+        }
         if (hm.actualBoundingBoxAscent > 20) capRatio = hm.actualBoundingBoxAscent / 100
       }
 
@@ -212,6 +219,12 @@ export function HeroScene() {
       const baseline = (lines.length - 1) * fontSize * 0.84 + (marker?.offsetTop ?? capPx)
       const restTop = roofYWorld + capPx * (mob ? 0.13 : 0.14) - baseline
       titleWrap.style.setProperty('--title-top', `${restTop}px`)
+      if (mob && vw < 600) {
+        // Position the ink against the main roof. The sign rises above it in the real mask.
+        const roof = (anchorsData.mobile.mainRoofY / anchorsData.mobile.master.h) * worldH
+        const yearBottom = roof + 0.2 * yearCap * fontSize
+        titleEl.style.setProperty('--year-offset', `${yearBottom - restTop - baseline - yearDescent * fontSize}px`)
+      }
 
       // Hidden start: top of title sits cleanly below lowest sky pixel across its x-span
       const lowestSkyNorm = mob
@@ -916,61 +929,41 @@ export function HeroScene() {
         </div>
       </section>
 
-      {/* Motion-Off / Error editorial portico band in normal document flow */}
-      {(!motionOn || sceneError) && (
-        <section
-          aria-label="Campus entrance"
-          className="bg-[#FAF8F5] px-4 pt-12 pb-2 sm:px-6 lg:px-8 dark:bg-[#0B070A]"
+      {sceneError && (
+        <div
+          role="status"
+          className="mx-auto mt-4 flex max-w-[1280px] flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E5DDDF] bg-[#F7E9EC] px-4 py-3 text-sm text-[#450D20]"
         >
-          <div className="nnrg-glass-panel mx-auto max-w-[1280px] overflow-hidden rounded-[28px]">
-            <picture className="block w-full">
-              <source media="(max-aspect-ratio: 4/5)" srcSet="/media/portico-m-1080.webp" />
-              <img
-                src="/media/portico-d-1920.webp"
-                alt="NNRG Integrated Campus main entrance portico with four white columns and stairs"
-                className="aspect-[4/5] w-full object-cover object-center sm:aspect-video sm:max-h-[540px]"
-                loading="lazy"
-                decoding="async"
-              />
-            </picture>
-          </div>
-          {sceneError && (
-            <div
-              role="status"
-              className="mx-auto mt-4 flex max-w-[1280px] flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E5DDDF] bg-[#F7E9EC] px-4 py-3 text-sm text-[#450D20]"
+          <span>{sceneError}</span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setShowBackup(false)
+                setPorticoLoaded(false)
+                setSceneError(null)
+                setSceneKey((k) => k + 1)
+              }}
+              className="lite-btn lite-btn-sm lite-btn-clear"
             >
-              <span>{sceneError}</span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowBackup(false)
-                    setPorticoLoaded(false)
-                    setSceneError(null)
-                    setSceneKey((k) => k + 1)
-                  }}
-                  className="lite-btn lite-btn-sm lite-btn-clear"
-                >
-                  Retry effects
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    try {
-                      window.localStorage.setItem('nnrg.motion.v1', 'off')
-                    } catch {
-                      // ignore
-                    }
-                    window.location.reload()
-                  }}
-                  className="lite-btn lite-btn-sm lite-btn-tinted"
-                >
-                  Turn motion off and retry
-                </button>
-              </div>
-            </div>
-          )}
-        </section>
+              Retry effects
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                try {
+                  window.localStorage.setItem('nnrg.motion.v1', 'off')
+                } catch {
+                  // ignore
+                }
+                window.location.reload()
+              }}
+              className="lite-btn lite-btn-sm lite-btn-tinted"
+            >
+              Turn motion off and retry
+            </button>
+          </div>
+        </div>
       )}
     </>
   )

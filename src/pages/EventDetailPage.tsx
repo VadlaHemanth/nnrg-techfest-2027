@@ -1,6 +1,6 @@
 import { EventPoster } from '@/components/ui/EventPoster'
 import { Link, useNavigate, useParams } from 'react-router'
-import { ArrowLeft, ArrowUpRight, Bookmark, Calendar, IndianRupee, MapPin, Users } from 'lucide-react'
+import { ArrowLeft, Bookmark, Calendar, IndianRupee, MapPin, Users } from 'lucide-react'
 import { Footer } from '@/components/layout/Footer'
 import { Button } from '@/components/ui/Button'
 import { Dialog, DialogCloseButton } from '@/components/ui/Dialog'
@@ -144,8 +144,6 @@ function EventDetailBody({ eventId, inModal = false }: EventDetailContentProps) 
             asChild
             size="lg"
             tone="cherry"
-            icon={<ArrowUpRight className="size-4" />}
-            iconPosition="end"
             className="flex-1"
           >
             <a href={ev.registerUrl} target="_blank" rel="noopener noreferrer">
