@@ -8,6 +8,12 @@ import type { TeamPageSpec, TeamPerson } from '@/data/types'
 import { useHydrated } from '@/lib/glassReady'
 import { useMotionEnabled } from '@/state/motion'
 import { cn } from '@/lib/utils'
+import {
+  TeamAtmosphere,
+  TeamCurtainStage,
+  TeamScrollCue,
+  useTeamCurtainReveal,
+} from './TeamCurtainReveal'
 
 const LazyTeamMotionSpread = lazy(() =>
   import('./TeamMotionSpread').then((m) => ({ default: m.TeamMotionSpread })),
@@ -128,6 +134,8 @@ export function TeamSection() {
   const [inView, setInView] = useState(false)
   const [hasEntered, setHasEntered] = useState(false)
   const [visibleTab, setVisibleTab] = useState(true)
+  const revealPhase = useTeamCurtainReveal(sectionRef, motionOn)
+  const revealActive = revealPhase === 'armed' || revealPhase === 'playing'
 
   const current = TEAM_SECTIONS[index] ?? TEAM_SECTIONS[0]
   const effectiveAuto = motionOn && autoTurn && inView && visibleTab
@@ -197,18 +205,25 @@ export function TeamSection() {
       onFocusCapture={(e) => {
         if (!(e.target as HTMLElement).closest('[aria-pressed]')) setAutoTurn(false)
       }}
-      className="nnrg-defer-paint nnrg-section-glass border-t border-[#E5DDDF] px-4 py-20 sm:px-6 md:py-24 lg:px-8 dark:border-white/10"
+      data-team-reveal={revealPhase}
+      className="nnrg-defer-paint nnrg-section-glass nnrg-team-section border-t border-[#E5DDDF] px-4 py-20 sm:px-6 md:py-24 lg:px-8 dark:border-white/10"
     >
-      <div className="mx-auto max-w-[1280px]">
+      <TeamAtmosphere />
+      <div
+        className="nnrg-team-content mx-auto max-w-[1280px]"
+        inert={revealActive}
+      >
         <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-end">
           <div>
             <h2
               id="team-heading"
-              className="mt-2 text-[clamp(30px,4vw,48px)] leading-[1.08] font-bold tracking-[-0.025em] text-[#171417] dark:text-[#F8F3F5]"
+              className="nnrg-team-heading mt-2 text-[clamp(30px,4vw,48px)] leading-[1.08] font-bold tracking-[-0.025em] text-[#171417] dark:text-[#F8F3F5]"
             >
-              Team Behind the Fest
+              <span className="nnrg-team-heading-line nnrg-team-heading-line--primary">Team Behind</span>{' '}
+              <span className="nnrg-team-heading-line nnrg-team-heading-line--accent">the Fest</span>
+              <span className="nnrg-team-underline" aria-hidden="true" />
             </h2>
-            <p className="mt-2 max-w-xl text-base text-[#625960] dark:text-[#C7B7BE]">
+            <p className="nnrg-team-desc mt-2 max-w-xl text-base text-[#625960] dark:text-[#C7B7BE]">
               Leadership, faculty, and department student coordinators. Tap any phone number to call.
             </p>
           </div>
@@ -278,7 +293,10 @@ export function TeamSection() {
             staticSpread
           )}
         </div>
+
+        <TeamScrollCue />
       </div>
+      {revealActive && <TeamCurtainStage />}
     </section>
   )
 }
