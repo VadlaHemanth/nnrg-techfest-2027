@@ -1257,14 +1257,15 @@ html.dark .event-deck {
   position: relative;
   isolation: isolate;
   flex: none;
-  height: 106px;
+  height: 112px;
+  border-bottom: 1px solid var(--ev-card-border);
+  background: var(--ev-action-bg);
 }
 .event-poster.ev-poster {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
-  color: var(--ev-accent);
+  display: block;
+  overflow: hidden;
   cursor: pointer;
 }
 .event-poster.ev-poster:focus-visible { outline-offset: -4px; }
@@ -1274,23 +1275,13 @@ html.dark .event-deck {
   width: 100%;
   height: 100%;
 }
-.ev-poster img { object-fit: cover; }
-.ev-poster > :is(picture, img, [role="img"]) {
-  opacity: .16;
-  mask-image: linear-gradient(#000, transparent);
-  transition: opacity 240ms ease;
+.ev-poster img {
+  object-fit: cover;
+  transition: transform 240ms var(--ease-out);
 }
-.ev-poster:hover > :is(picture, img, [role="img"]) { opacity: .33; }
-.ev-slide:not([data-ev-active]) .ev-poster > :is(picture, img, [role="img"]) { display: none; }
-.ev-glyph {
-  position: relative;
-  width: 72px;
-  height: 72px;
-  margin-top: 12px;
-  stroke-width: 1.4;
-  filter: drop-shadow(0 0 9px var(--ev-dot-glow));
+@media (hover: hover) {
+  .ev-poster:hover img { transform: scale(1.035); }
 }
-.ev-slide:not([data-ev-active]) .ev-glyph { opacity: .72; }
 .ev-bookmark {
   position: absolute;
   top: 10px;
@@ -1415,6 +1406,13 @@ html.dark .event-deck {
 
 @media (scripting: enabled) {
   .ev-slide:not([data-ev-active]) :is(.ev-bookmark, .event-actions) { visibility: hidden; }
+  .ev-slide[data-ev-depth="4"] .ev-poster { display: none; }
+  @media (max-width: 1023px) {
+    .ev-slide[data-ev-depth="3"] .ev-poster { display: none; }
+  }
+  @media (max-width: 700px) {
+    .ev-slide[data-ev-depth="2"] .ev-poster { display: none; }
+  }
 }
 @media (hover: hover) {
   .ev-slide:not([data-ev-active]):hover .ev-card { border-color: var(--ev-card-border-active); }
@@ -1563,7 +1561,7 @@ html.dark .event-deck {
   .ev-bookmark, .ev-nav, .ev-title a, .event-actions a, .event-saved {
     transition: none !important;
   }
-  .ev-poster > :is(picture, img, [role="img"]) { transition: none; }
+  .ev-poster img { transition: none; transform: none; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

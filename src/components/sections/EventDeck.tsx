@@ -20,7 +20,6 @@ import {
   Info,
   Users,
 } from 'lucide-react'
-import { DeptIcon } from '@/components/icons/DeptIcons'
 import { EventPoster } from '@/components/ui/EventPoster'
 import { DEPARTMENT_BY_ID } from '@/data/departments'
 import type { FestEvent } from '@/data/types'
@@ -328,7 +327,6 @@ export const EventDeck = memo(function EventDeck({ title, events }: DeckProps) {
                         eager={isActive && location.pathname !== '/'}
                         nearOnly={location.pathname === '/'}
                       />
-                      <DeptIcon dept={dept.icon} className="ev-glyph" />
                     </Link>
                     <EventBookmark
                       event={ev}
