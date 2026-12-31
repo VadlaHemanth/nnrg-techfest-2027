@@ -167,6 +167,24 @@ export function EventsExplorer({ standalone = false }: { standalone?: boolean })
             {EVENTS.length} events across {DEPARTMENTS.length} departments
           </p>
         </div>
+        <div className="event-controls">
+          <h3 className="deck-title">{deckTitle}</h3>
+          <div className="event-tools">
+            <EventFilter key={fieldKey} query={query} change={(q) => update({ q })} />
+            <button
+              type="button"
+              disabled={!hydrated}
+              aria-label={`Saved (${ids.length})`}
+              aria-pressed={savedOnly}
+              onClick={() => update({ view: savedOnly ? 'all' : 'saved' })}
+              className="event-saved"
+            >
+              <Bookmark aria-hidden className="size-4 shrink-0" fill={savedOnly ? 'currentColor' : 'none'} />
+              <span className="hidden sm:inline">Saved</span>
+              <span className="event-saved-count tabular-nums">({ids.length})</span>
+            </button>
+          </div>
+        </div>
         <div className="event-filter-row">
           <Tabs
             aria-label="Filter events by department"
@@ -214,24 +232,6 @@ export function EventsExplorer({ standalone = false }: { standalone?: boolean })
                 </button>
               )}
             </div>
-          </div>
-        </div>
-        <div className="event-controls">
-          <h3 className="deck-title">{deckTitle}</h3>
-          <div className="event-tools">
-            <EventFilter key={fieldKey} query={query} change={(q) => update({ q })} />
-            <button
-              type="button"
-              disabled={!hydrated}
-              aria-label={`Saved (${ids.length})`}
-              aria-pressed={savedOnly}
-              onClick={() => update({ view: savedOnly ? 'all' : 'saved' })}
-              className="event-saved"
-            >
-              <Bookmark aria-hidden className="size-4 shrink-0" fill={savedOnly ? 'currentColor' : 'none'} />
-              <span className="hidden sm:inline">Saved</span>
-              <span className="event-saved-count tabular-nums">({ids.length})</span>
-            </button>
           </div>
         </div>
         {filtered.length ? (
