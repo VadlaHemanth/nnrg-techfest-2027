@@ -3,6 +3,7 @@ import { getMotionEnabled, useMotionEnabled } from '@/state/motion'
 import anchorsData from './anchors.json'
 import { HERO_MEDIA, landscape, portrait } from './heroImages'
 import { HeroOverlay } from './HeroOverlay'
+import './shell.css'
 import { createTitleGlow } from './titleGlow'
 import { LIFT_END, ZOOM_END, FADE_START, useExploreEvents } from './useExploreEvents'
 

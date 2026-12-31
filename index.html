@@ -47,6 +47,7 @@
         const root = document.documentElement
         const clear = () => {
           clearTimeout(limit)
+          delete root.dataset.campusIntro
           root.removeAttribute('data-campus-loading')
           document.getElementById('root')?.removeAttribute('inert')
           const loader = document.getElementById('campus-loader')
@@ -62,10 +63,19 @@
         }, forced ? 30000 : 15000)
         window.addEventListener('campus:ready', clear, { once: true })
         window.addEventListener('pagehide', clear, { once: true })
+        // Reserve play time only on a first, direct home visit. Local picker
+        // reviews, bookmarked sections, searches and reloads open when ready.
+        if (location.pathname === '/' && !location.hash && !location.search &&
+            !root.classList.contains('motion-off') && window.top === window &&
+            performance.getEntriesByType('navigation')[0]?.type === 'navigate') {
+          try {
+            if (!localStorage.getItem('nnrg.welcome.v1')) root.dataset.campusIntro = 'play'
+          } catch { /* No storage: avoid a recurring delay. */ }
+        }
         root.setAttribute('data-campus-loading', '')
       })()
     </script>
-    <div id="campus-loader" data-glass-skip="" class="campus-intro" role="status" aria-label="Welcome to NNRG Tech Fest 2027">
+    <div id="campus-loader" data-glass-skip="" class="campus-intro" role="region" aria-label="Welcome to NNRG Tech Fest 2027">
       <div class="campus-intro-glow" aria-hidden="true"></div>
       <canvas id="campus-loader-stars" class="campus-intro-stars" aria-hidden="true"></canvas>
       <div class="campus-intro-mark">
@@ -83,6 +93,10 @@
         </div>
         <span class="campus-welcome-kicker">Welcome to</span>
         <strong class="campus-welcome-title">NNRG TECH FEST <span>2027</span></strong>
+        <div class="campus-play">
+          <span class="campus-hint">Tap the sky to send a shooting star</span>
+          <button type="button" id="campus-continue" disabled>Continue <span aria-hidden="true">→</span></button>
+        </div>
       </div>
     </div>
     <script>
@@ -150,6 +164,16 @@
           })
           if (meteors.length > 26) meteors.shift()
         }
+        const launch = (event) => {
+          if (dead || !event.isPrimary || event.button !== 0 || event.target.closest('button')) return
+          const now = performance.now()
+          px = aimX = event.clientX
+          py = aimY = event.clientY
+          hoverOn = true
+          lastMove = lastHoverSpawn = now
+          spawnMeteor(now, false, px, py, true)
+          spawnMeteor(now, false, px + 12, py - 8, true)
+        }
         const clearPointer = () => { hoverOn = false }
         const onPointerMove = (e) => {
           if (dead || !fine.matches || !e.isTrusted || e.pointerType !== 'mouse' || e.buttons) return
@@ -175,6 +199,7 @@
           raf = 0
           removeEventListener('resize', resize)
           removeEventListener('pointermove', onPointerMove)
+          removeEventListener('pointerdown', launch)
           removeEventListener('blur', clearPointer)
           removeEventListener('touchstart', clearPointer)
           document.documentElement.removeEventListener('mouseleave', clearPointer)
@@ -183,6 +208,7 @@
         }
         const onReady = () => {
           clearTimeout(stopTimer)
+          removeEventListener('pointerdown', launch)
           stopTimer = setTimeout(stop, 420)
         }
         resize()
@@ -336,6 +362,7 @@
         }
         addEventListener('resize', resize, { passive: true })
         addEventListener('pointermove', onPointerMove, { passive: true })
+        if (root.dataset.campusIntro) addEventListener('pointerdown', launch, { passive: true })
         addEventListener('blur', clearPointer)
         addEventListener('touchstart', clearPointer, { passive: true })
         document.documentElement.addEventListener('mouseleave', clearPointer)

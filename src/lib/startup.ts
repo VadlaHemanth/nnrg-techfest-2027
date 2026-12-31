@@ -1,3 +1,4 @@
+import { getMotionEnabled, subscribeMotion } from '@/state/motion'
 import { setFxDegraded } from './fx'
 
 const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
@@ -9,17 +10,9 @@ async function prepare() {
       '#campus-loader img, header img, #home [data-hero-base] img',
     ),
   )
-  const assets = Promise.all(
-    critical.map((image) =>
-      image.decode().catch(() => {
-        /* Fallback gracefully if a single asset fails to decode. */
-      }),
-    ),
-  )
-  // Reveal as soon as fonts and critical above-the-fold images decode.
-  // Hardware GPU capability probing and WebGL glass upgrade run asynchronously
-  // after campus:ready so neither cold loads nor warm refreshes stall.
-  await Promise.all([fonts, assets])
+  const assets = Promise.allSettled(critical.map(image => image.decode()))
+  const [, results] = await Promise.all([fonts, assets])
+  return results.every(result => result.status === 'fulfilled')
 }
 
 export function startCurtain() {
@@ -27,11 +20,16 @@ export function startCurtain() {
   if (!root.hasAttribute('data-campus-loading')) return
   const controller = new AbortController()
   const signal = controller.signal
+  const skip = document.getElementById('campus-continue') as HTMLButtonElement | null
+  let timer: number | undefined
 
   function finish() {
     if (signal.aborted) return
+    const restoreFocus = skip && document.activeElement === skip
+    window.clearTimeout(timer)
     controller.abort()
     window.dispatchEvent(new Event('campus:ready'))
+    if (restoreFocus) document.querySelector<HTMLElement>('header .site-logo')?.focus({ preventScroll: true })
   }
 
   function fallback() {
@@ -47,14 +45,30 @@ export function startCurtain() {
     while (!document.querySelector('main h1') && !signal.aborted) await frame()
     if (signal.aborted) return
     await frame()
+    let ready: boolean
     try {
-      await prepare()
+      ready = await prepare()
     } catch {
       fallback()
       return
     }
     if (signal.aborted) return
-    finish()
+    if (!ready || !skip || !root.dataset.campusIntro || !getMotionEnabled()) return finish()
+    try {
+      localStorage.setItem('nnrg.welcome.v1', 'seen')
+    } catch { /* The current visit still works without storage. */ }
+    // Count asset loading towards the five seconds, never add five more.
+    const remaining = 5000 - performance.now()
+    if (remaining <= 0 || location.hash || location.search) return finish()
+    skip.disabled = false
+    skip.addEventListener('click', finish, { signal })
+    window.addEventListener('keydown', event => {
+      if (event.key === 'Escape') finish()
+    }, { signal })
+    window.addEventListener('hashchange', finish, { signal })
+    const unsubscribe = subscribeMotion(() => { if (!getMotionEnabled()) finish() })
+    signal.addEventListener('abort', unsubscribe)
+    timer = window.setTimeout(finish, remaining)
   }
   void boot()
 }

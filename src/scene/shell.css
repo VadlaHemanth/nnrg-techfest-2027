@@ -1,0 +1,32 @@
+/* Keep the welcome mark still while the Continue control becomes available. */
+.campus-play { display: none; }
+html[data-campus-intro] .campus-play {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  margin-top: 6px;
+}
+.campus-hint {
+  font-size: 13px;
+  opacity: .85;
+}
+#campus-continue {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 20px;
+  min-height: 44px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  background: rgb(255 255 255 / 8%);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#campus-continue:disabled { visibility: hidden; }
+#campus-continue:focus-visible { --ring: currentColor; outline-offset: 4px; }
+#campus-continue:hover { background: rgb(255 255 255 / 18%); }
+@media (max-height: 450px) {
+  html[data-campus-intro] .campus-emblem { width: 98px; padding: 6px; border-radius: 14px; }
+  html[data-campus-intro] :is(.campus-intro-mark, .campus-play) { gap: 8px; }
+}
