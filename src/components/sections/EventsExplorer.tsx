@@ -159,71 +159,77 @@ export function EventsExplorer({ standalone = false }: { standalone?: boolean })
     <section id="departments" aria-labelledby="events-heading" className="events-section nnrg-gallery-bg">
       <div className="mx-auto max-w-[1240px]">
         <div className="event-controls">
-          <Heading
-            id="events-heading"
-            className="text-[clamp(2rem,3vw,3rem)] leading-none font-bold tracking-[-0.045em]"
-          >
-            Events
-          </Heading>
-          <EventFilter key={fieldKey} query={query} change={(q) => update({ q })} />
-          <button
-            type="button"
-            disabled={!hydrated}
-            aria-label={`Saved (${ids.length})`}
-            aria-pressed={savedOnly}
-            onClick={() => update({ view: savedOnly ? 'all' : 'saved' })}
-            className="event-saved"
-          >
-            <Bookmark aria-hidden className="size-4 shrink-0" fill={savedOnly ? 'currentColor' : 'none'} />
-            <span className="hidden sm:inline">Saved</span>
-            <span className="event-saved-count tabular-nums">({ids.length})</span>
-          </button>
+          <div className="event-intro">
+            <Heading id="events-heading" className="event-heading">
+              Events
+            </Heading>
+            <p className="event-lede">
+              {EVENTS.length} events across {DEPARTMENTS.length} departments
+            </p>
+          </div>
+          <div className="event-tools">
+            <EventFilter key={fieldKey} query={query} change={(q) => update({ q })} />
+            <button
+              type="button"
+              disabled={!hydrated}
+              aria-label={`Saved (${ids.length})`}
+              aria-pressed={savedOnly}
+              onClick={() => update({ view: savedOnly ? 'all' : 'saved' })}
+              className="event-saved"
+            >
+              <Bookmark aria-hidden className="size-4 shrink-0" fill={savedOnly ? 'currentColor' : 'none'} />
+              <span className="hidden sm:inline">Saved</span>
+              <span className="event-saved-count tabular-nums">({ids.length})</span>
+            </button>
+          </div>
         </div>
-        <Tabs
-          aria-label="Filter events by department"
-          value={dept?.id ?? 'all'}
-          options={choices}
-          onValueChange={(dept) => update({ dept })}
-        />
-        <div className="event-results">
-          <p aria-live="polite">
-            {savedOnly
-              ? `Showing ${filtered.length} saved ${filtered.length === 1 ? 'event' : 'events'}`
-              : `Showing ${filtered.length} ${filtered.length === 1 ? 'event' : 'events'}`}
-          </p>
-          <div className="flex flex-wrap items-center gap-3">
-            {savedOnly && ids.length > 0 && (
-              <>
-                <Link
-                  to="/register?mode=saved"
-                  onClick={() => startQueue(ids)}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#A6192E] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#8e1427] sm:text-sm"
-                >
-                  <span>Register Saved ({ids.length})</span>
-                  <ArrowRight aria-hidden className="size-3.5" />
-                </Link>
+        <div className="event-filter-row">
+          <Tabs
+            aria-label="Filter events by department"
+            value={dept?.id ?? 'all'}
+            options={choices}
+            onValueChange={(dept) => update({ dept })}
+          />
+          <div className="event-results">
+            <p aria-live="polite">
+              {savedOnly
+                ? `Showing ${filtered.length} saved ${filtered.length === 1 ? 'event' : 'events'}`
+                : `Showing ${filtered.length} ${filtered.length === 1 ? 'event' : 'events'}`}
+            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              {savedOnly && ids.length > 0 && (
+                <>
+                  <Link
+                    to="/register?mode=saved"
+                    onClick={() => startQueue(ids)}
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#A6192E] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#8e1427] sm:text-sm"
+                  >
+                    <span>Register Saved ({ids.length})</span>
+                    <ArrowRight aria-hidden className="size-3.5" />
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmClear(true)}
+                    className="inline-flex min-h-[38px] cursor-pointer items-center gap-1 rounded-full border border-[var(--border)] px-3 text-xs font-medium text-[var(--muted-foreground)] transition-colors hover:text-[var(--foreground)] sm:text-sm"
+                  >
+                    <Trash2 aria-hidden className="size-3.5" />
+                    <span>Clear saved</span>
+                  </button>
+                </>
+              )}
+              {(q || savedOnly || dept) && (
                 <button
                   type="button"
-                  onClick={() => setConfirmClear(true)}
-                  className="inline-flex min-h-[38px] cursor-pointer items-center gap-1 rounded-full border border-[var(--border)] px-3 text-xs font-medium text-[var(--muted-foreground)] transition-colors hover:text-[var(--foreground)] sm:text-sm"
+                  className="event-reset"
+                  onClick={() => {
+                    resetField((k) => k + 1)
+                    update({ dept: 'all', q: '', view: 'all' })
+                  }}
                 >
-                  <Trash2 aria-hidden className="size-3.5" />
-                  <span>Clear saved</span>
+                  Clear filters
                 </button>
-              </>
-            )}
-            {(q || savedOnly || dept) && (
-              <button
-                type="button"
-                className="event-reset"
-                onClick={() => {
-                  resetField((k) => k + 1)
-                  update({ dept: 'all', q: '', view: 'all' })
-                }}
-              >
-                Clear filters
-              </button>
-            )}
+              )}
+            </div>
           </div>
         </div>
         {filtered.length ? (
@@ -231,7 +237,6 @@ export function EventsExplorer({ standalone = false }: { standalone?: boolean })
             key={`${dept?.id}:${q}:${savedOnly}`}
             events={filtered}
             title={savedOnly ? 'Saved Events' : dept?.fullName ?? 'All Events'}
-            filtered={Boolean(q || savedOnly)}
           />
         ) : (
           <div className="py-16">

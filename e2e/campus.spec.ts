@@ -149,38 +149,53 @@ test('Team turns only while visible and stops for manual browsing', async ({ pag
   await expect(team.getByRole('button', { name: 'Resume' })).toBeVisible()
 })
 
-test('all departments deal cards via GPU scroll timeline with zero JS scroll mutations', async ({
+test('all departments fan into a CSS cover-flow rail with stable cards and zero JS transforms', async ({
   page,
   isMobile,
 }) => {
   await page.goto('/events?fx=lite')
   const group = page.getByRole('radiogroup', { name: /Filter events/ })
   const cards = page.locator('[data-deck-card]')
+  const deck = page.locator('.event-deck')
   for (const [i, count] of [31, 6, 6, 8, 6, 3, 2].entries()) {
     const option = group.getByRole('radio').nth(i)
     await (isMobile ? option.tap() : option.click())
     await expect(option).toHaveAttribute('aria-checked', 'true')
     await expect(cards).toHaveCount(count)
-    await expect(page.locator('.event-deck')).toHaveAttribute('data-stack', 'true')
-    await expect(page.locator('.event-deck')).toHaveAttribute('data-dealing', 'true')
-    const dealCheck = await cards.evaluateAll((els) => {
-      const z0 = Number(getComputedStyle(els[0]).zIndex)
-      const z1 = Number(getComputedStyle(els[1]).zIndex)
-      const anim = getComputedStyle(els[1]).animationName
-      return { zDescending: z0 > z1, anim, supportsView: CSS.supports('animation-timeline: view()') }
+    await expect(deck).toHaveAttribute('data-stack', 'true')
+    await expect(deck).toHaveAttribute('data-dealing', 'true')
+    await expect(deck.locator('.ev-slide[data-ev-active="true"]')).toHaveCount(1)
+    const rail = await cards.evaluateAll((els) => {
+      const styles = els.map((el) => getComputedStyle(el))
+      return {
+        zMatchesDepth: els.every(
+          (el, index) =>
+            Number(styles[index].zIndex) === 20 - Number((el as HTMLElement).dataset.evDepth),
+        ),
+        activeZ: Number(styles[0].zIndex),
+        activeOpacity: Number(styles[0].opacity),
+        transition: styles[0].transitionProperty,
+        animation: styles[0].animationName,
+        heights: els.map((el) => (el as HTMLElement).offsetHeight),
+        inlineTransforms: els.map((el) => (el as HTMLElement).style.transform),
+      }
     })
-    expect(dealCheck.zDescending).toBe(true)
-    if (dealCheck.supportsView) expect(dealCheck.anim).toBe('deck-deal-in')
-    await page.evaluate(() =>
-      scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }),
-    )
-    await expect
-      .poll(() => cards.last().evaluate((el) => Number(getComputedStyle(el).opacity)))
-      .toBeGreaterThan(0.95)
-    const heights = await cards.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))
-    expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(1)
-    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
-    await expect(page.locator('.event-deck')).toHaveAttribute('data-stack', 'true')
+    expect(rail.zMatchesDepth).toBe(true)
+    expect(rail.activeZ).toBe(20)
+    expect(rail.activeOpacity).toBe(1)
+    expect(rail.transition).toContain('transform')
+    expect(rail.animation).toBe('none')
+    expect(rail.inlineTransforms.every((value) => value === '')).toBe(true)
+    expect(Math.max(...rail.heights) - Math.min(...rail.heights)).toBeLessThan(1)
+    // Advancing updates data attributes only; CSS transitions own the motion.
+    if (count > 1) {
+      const next = deck.getByRole('button', { name: 'Next event' })
+      await (isMobile ? next.tap() : next.click())
+      await expect(cards.nth(1)).toHaveAttribute('data-ev-active', 'true')
+      expect(
+        await cards.evaluateAll((els) => els.every((el) => (el as HTMLElement).style.transform === '')),
+      ).toBe(true)
+    }
   }
 })
 

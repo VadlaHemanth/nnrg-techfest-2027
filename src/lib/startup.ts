@@ -1,6 +1,5 @@
 import { graphicsSettled } from './capabilities'
 import { getFxMode, setFxDegraded } from './fx'
-import { loadMotionDeck } from '@/components/sections/deal'
 import { loadGlassDialog } from '@/components/ui/Dialog'
 import { loadGlassTabs } from '@/components/ui/Tabs'
 import { loadGlassSweep, runLoaderRevealSweep, warmPageSweep } from '@/lib/glassSweep'
@@ -21,7 +20,7 @@ function controlsDrawn() {
   if (!header || Array.from(header.querySelectorAll('.lite-btn')).some(inView)) return false
   const hosts = Array.from(document.querySelectorAll('[data-glass-host]')).filter(inView)
   if (!hosts.length || hosts.some(host => !host.hasAttribute('data-glass-ready'))) return false
-  for (const el of document.querySelectorAll('.campus-controls a, .tab-track, .event-search, .deck-pager')) {
+  for (const el of document.querySelectorAll('.campus-controls a, .tab-track, .event-search')) {
     if (!inView(el) || el.closest('#root [inert]')) continue
     if (!el.matches('[data-glass-host]') && !el.querySelector('[data-glass-host]')) return false
   }
@@ -37,7 +36,7 @@ function controlsDrawn() {
       if (!ink?.data[3]) return false
     }
   }
-  const actions = Array.from(document.querySelectorAll('.event-actions')).find(el => {
+  const actions = Array.from(document.querySelectorAll('[data-ev-active] .event-actions')).find(el => {
     const card = el.closest<HTMLElement>('[data-deck-card]')
     if (!card || !inView(el)) return false
     const box = el.getBoundingClientRect()
@@ -53,7 +52,6 @@ async function prepare(signal: AbortSignal) {
   const fonts = document.fonts.ready
   // Import actual control modules in parallel with image decode so scrolling
   // into Events never hits lazy-import or white-box pop-in hitches.
-  const deckMotion = motion ? loadMotionDeck() : null
   const surfaces = full && motion ? Promise.all([
     import('@/components/liquid-glass/glass-layer'),
     import('@/components/liquid-glass/glass-button'),
@@ -77,7 +75,7 @@ async function prepare(signal: AbortSignal) {
     critical.push(mask)
   }
   const assets = Promise.all(critical.map(image => image.decode()))
-  await Promise.all([fonts, surfaces, deckMotion, assets])
+  await Promise.all([fonts, surfaces, assets])
   if (home && motion) {
     while (getMotionEnabled() && !home.hasAttribute('data-camera-ready') && !signal.aborted) await frame()
     if (!getMotionEnabled() || signal.aborted) return

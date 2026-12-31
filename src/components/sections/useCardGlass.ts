@@ -25,6 +25,8 @@ export function useCardGlass(root: RefObject<HTMLElement | null>, deckKey: strin
       for (const actions of visible) {
         const card = actions.closest<HTMLElement>('[data-deck-card]')
         if (!card || !deck) continue
+        // Receding carousel cards overlap the active card; lenses belong to the front card only.
+        if (card.closest('.ev-rail') && card.dataset.evActive !== 'true') continue
         const box = actions.getBoundingClientRect()
         if (box.top < 68 || box.bottom > innerHeight) continue
         const distance =
@@ -96,7 +98,8 @@ export function useCardGlass(root: RefObject<HTMLElement | null>, deckKey: strin
       { threshold: [0, 1] },
     )
 
-    deck.querySelectorAll('.event-actions').forEach((el) => observer.observe(el))
+    const scope = deck.querySelector('.ev-rail') ?? deck
+    scope.querySelectorAll('.event-actions').forEach((el) => observer.observe(el))
     window.addEventListener('touchstart', onTouchStart, { passive: true })
     window.addEventListener('touchend', onTouchEnd, { passive: true })
     window.addEventListener('touchcancel', onTouchEnd, { passive: true })

@@ -25,36 +25,50 @@ test('campus has one title and no edition or statistics badges in HTML and both 
   }
 })
 
-test('short department lists finish dealing before the end of a tall viewport', async ({
+test('short department lists expose every event and an interactive front card on tall viewports', async ({
   page,
   isMobile,
 }) => {
-  test.skip(isMobile, 'Desktop grid with one or two rows')
-  for (const [department, width, height] of [
-    ['civil', 1920, 1080],
-    ['aiml', 1366, 1160],
-    ['hs', 1080, 1400],
+  test.skip(isMobile, 'Desktop tall-viewport cover-flow check')
+  for (const [department, count, width, height] of [
+    ['civil', 3, 1920, 1080],
+    ['aiml', 6, 1366, 1160],
+    ['hs', 2, 1080, 1400],
   ] as const) {
     await page.setViewportSize({ width, height })
     await page.goto(`/departments/${department}?fx=lite`)
     await page.evaluate(() => document.fonts.ready)
-    const cards = page.locator('[data-deck-card]')
-    const last = cards.last()
-    await expect(page.locator('.event-deck')).toHaveAttribute('data-dealing', 'true')
-    await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }))
-    await expect.poll(() => last.evaluate((el) => Number(getComputedStyle(el).opacity))).toBeGreaterThan(0.95)
-    await last.getByRole('link', { name: 'Details', exact: true }).click()
+    const deck = page.locator('.event-deck')
+    await expect(deck).toHaveAttribute('data-dealing', 'true')
+    await expect(deck.locator('[data-deck-card]')).toHaveCount(count)
+    const active = deck.locator('.ev-slide[data-ev-active="true"]')
+    await expect(active.locator('.event-actions')).toBeInViewport()
+    await active.getByRole('link', { name: 'Details', exact: true }).click()
     await expect(page.getByRole('dialog')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toBeHidden()
+    const lastEvent = deck.locator('[data-deck-card]').last()
+    const lastId = await lastEvent.getAttribute('data-deck-card')
+    await deck.locator('.ev-dot').last().click()
+    const lastSlide = deck.locator(`.ev-slide[data-deck-card="${lastId}"]`)
+    await expect(lastSlide).toHaveAttribute('data-ev-active', 'true')
+    await expect(deck.locator('.ev-dot').last()).toHaveAttribute('aria-current', 'true')
+    await lastSlide.evaluate((el) =>
+      Promise.all(el.getAnimations().map((animation) => animation.finished.catch(() => undefined))),
+    )
+    await lastSlide.getByRole('link', { name: 'Details', exact: true }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toBeHidden()
   }
 })
 
-test('31 cards deal smoothly on GPU compositor across rows, resize, and OS reduction', async ({
-  page,
-}) => {
+test('31 cards render a CSS cover-flow rail across resize and OS reduction', async ({ page }) => {
   await page.goto('/events?fx=lite')
   const list = page.locator('[data-deck-card]')
   await expect(list).toHaveCount(31)
-  await expect(page.locator('.event-deck')).toHaveAttribute('data-dealing', 'true')
+  const deck = page.locator('.event-deck')
+  await expect(deck).toHaveAttribute('data-dealing', 'true')
   await expect(page.locator('.deck-title')).toHaveText('All Events')
   await page.evaluate(async () => {
     await document.fonts.ready
@@ -62,39 +76,81 @@ test('31 cards deal smoothly on GPU compositor across rows, resize, and OS reduc
       requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
     )
   })
-  const width = page.viewportSize()!.width
-  const columns = width > 1060 ? 3 : width > 700 ? 2 : 1
-  const targets = await list.evaluateAll((elements) =>
+  // Only the front card is interactive; the rest fan out as inert slides at descending depths.
+  const active = page.locator('.ev-slide[data-ev-active="true"]')
+  await expect(active).toHaveCount(1)
+  await expect(active).toContainText('Paper Presentation')
+  await expect(page.locator('.ev-card[inert]')).toHaveCount(30)
+  const layout = await list.evaluateAll((elements) =>
     elements.map((el) => {
-      const card = el as HTMLElement
-      return Math.round(card.offsetTop + card.offsetParent!.getBoundingClientRect().top + scrollY)
+      const slide = el as HTMLElement
+      const style = getComputedStyle(slide)
+      return {
+        z: Number(style.zIndex),
+        opacity: Number(style.opacity),
+        depth: Number(slide.dataset.evDepth),
+        height: slide.offsetHeight,
+        width: slide.offsetWidth,
+        yaw: new DOMMatrixReadOnly(style.transform).m13,
+        inlineTransform: slide.style.transform,
+        transition: style.transitionDuration,
+        anim: style.animationName,
+      }
     }),
   )
-  const groups = [...new Set(targets)]
-  expect(groups).toHaveLength(Math.ceil(31 / columns))
-  // Verify zero JS inline transform mutations during scroll across all rows
-  for (const [row, y] of groups.entries()) {
-    await page.evaluate((top) => scrollTo({ top: top - 110, behavior: 'instant' }), y)
-    const last = list.nth(Math.min(31, (row + 1) * columns) - 1)
-    await expect.poll(() => last.evaluate((el) => Number(getComputedStyle(el).opacity))).toBeGreaterThan(0.95)
-    expect(await last.evaluate((el) => (el as HTMLElement).style.transform)).toBe('')
-  }
-  const heights = await list.evaluateAll((elements) =>
-    elements.map((el) => el.getBoundingClientRect().height),
-  )
-  expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(1)
-  await page.evaluate(() => scrollTo(0, 0))
-  await page.setViewportSize({ width: 768, height: 1024 })
-  await expect(page.locator('.event-deck')).toHaveAttribute('data-stack', 'true')
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await expect(page.locator('.event-deck')).not.toHaveAttribute('data-dealing', 'true')
+  const width = page.viewportSize()!.width
+  expect(layout[0]).toMatchObject({ z: 20, opacity: 1, depth: 0, yaw: 0, inlineTransform: '' })
+  expect(layout[0].width).toBeLessThanOrEqual(284)
+  expect(layout[1]).toMatchObject({ z: 19, opacity: 0.9, depth: 1, inlineTransform: '' })
+  expect(layout[1].yaw).toBeGreaterThan(0)
+  expect(layout[30].yaw).toBeLessThan(0)
+  expect(layout[2]).toMatchObject({ z: 18, opacity: width > 700 ? 0.66 : 0, depth: 2, inlineTransform: '' })
+  expect(layout[3]).toMatchObject({ z: 17, opacity: width > 1023 ? 0.4 : 0, depth: 3, inlineTransform: '' })
+  expect(layout[4]).toMatchObject({ z: 16, opacity: 0, depth: 4, inlineTransform: '' })
+  expect(layout.slice(4, 28).every((card) => card.depth === 4 && card.z === 16)).toBe(true)
+  expect([layout[28].depth, layout[29].depth, layout[30].depth]).toEqual([3, 2, 1])
   expect(
-    await list.evaluateAll((els) =>
-      els.every((el) => getComputedStyle(el).animationName === 'none' && getComputedStyle(el).transform === 'none'),
+    layout.every(
+      (card) =>
+        card.inlineTransform === '' &&
+        card.height === layout[0].height &&
+        card.anim === 'none' &&
+        card.transition.includes('0.68s'),
     ),
   ).toBe(true)
+  // Advancing wraps the rail circularly while keeping DOM order and card boxes stable.
+  await page.getByRole('button', { name: 'Next event' }).click()
+  await expect(active).toContainText('Pro Champs')
+  await expect(active).toHaveAttribute('data-deck-card', 'cse-pro-champs')
+  await expect(list.first()).toHaveAttribute('data-ev-side', 'left')
+  await expect(list.first()).toHaveAttribute('data-ev-depth', '1')
+  await expect(list.last()).toHaveAttribute('data-ev-side', 'left')
+  await expect(list.last()).toHaveAttribute('data-ev-depth', '2')
+  // Resize keeps the rail stacked and overflow-free.
+  await page.setViewportSize({ width: 768, height: 1024 })
+  await expect(deck).toHaveAttribute('data-stack', 'true')
+  await expect(list).toHaveCount(31)
+  await expect(active).toHaveCount(1)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)
+  // OS reduction removes transitions/animations but keeps the carousel usable.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(deck).not.toHaveAttribute('data-dealing', 'true')
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'off')
+  expect(
+    await list.evaluateAll((els) =>
+      els.every(
+        (el) =>
+          getComputedStyle(el)
+            .transitionDuration.split(',')
+            .every((value) => parseFloat(value) === 0) && getComputedStyle(el).animationName === 'none',
+      ),
+    ),
+  ).toBe(true)
+  await page.getByRole('button', { name: 'Next event' }).click()
+  await expect(active).toContainText('App Expo')
   await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await expect(page.locator('.event-deck')).toHaveAttribute('data-dealing', 'true')
+  await expect(deck).toHaveAttribute('data-dealing', 'true')
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'on')
 })
 
 test('front poster is ready, drag advances without opening a link, and search restores from URL', async ({
@@ -102,23 +158,23 @@ test('front poster is ready, drag advances without opening a link, and search re
 }) => {
   await page.goto('/departments/aiml?fx=lite')
   await expect(page.locator('html')).not.toHaveAttribute('data-campus-loading', '')
-  const card = page.locator('article').first()
-  await expect(card).toContainText('Speak Sphere')
+  const active = page.locator('.ev-slide[data-ev-active="true"]')
+  await expect(active).toContainText('Speak Sphere')
   await expect
-    .poll(() => card.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .poll(() => active.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth))
     .toBe(800)
-  const box = (await card.locator('img').boundingBox())!
+  const box = (await active.locator('img').boundingBox())!
   await page.mouse.move(box.x + box.width / 2, box.y + 50)
   await page.mouse.down()
   await page.mouse.move(box.x + box.width / 2 - 115, box.y + 50, { steps: 6 })
   await page.mouse.up()
-  await expect(card).toContainText('Tech Titans')
+  await expect(active).toContainText('Tech Titans')
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.getByRole('searchbox').fill('speak sphere')
   await expect(page.locator('[data-deck-card]')).toHaveCount(1)
   await page.reload()
   await expect(page.getByRole('searchbox')).toHaveValue('speak sphere')
-  await expect(card).toContainText('Speak Sphere')
+  await expect(active).toContainText('Speak Sphere')
   await page.getByRole('button', { name: 'Clear filters' }).click()
   await expect(page.locator('[data-deck-card]')).toHaveCount(31)
   await expect(page.getByRole('searchbox')).toHaveValue('')
@@ -204,6 +260,8 @@ test('enhanced controls, context loss and search keep the same department and ac
   await tabs.getByRole('radio', { name: /CSE \(AI/ }).click()
   await expect(page.locator('[data-deck-card]')).toHaveCount(6)
   await expect(page.locator('.event-search [data-glass-host]')).toBeVisible()
+  // Lenses attach only while the active card's action row is inside the viewport.
+  await page.locator('.ev-slide[data-ev-active="true"] .event-actions').scrollIntoViewIfNeeded()
   const actions = page.locator('.event-actions [data-glass-ready]')
   await expect(actions).toHaveCount(2, { timeout: 45000 })
   await expect(page.locator('.event-actions canvas')).toHaveCount(2)
@@ -222,7 +280,7 @@ test('enhanced controls, context loss and search keep the same department and ac
 })
 
 test('navigation, Saved only, empty results, and returning to the same hash', async ({ page, isMobile }) => {
-  await page.goto('/?fx=lite')
+  await page.goto('/?fx=lite', { waitUntil: 'domcontentloaded' })
   await expect(page.locator('.event-deck')).toHaveAttribute('data-stack', 'true')
   const nav = page.locator('header')
   if (isMobile) await nav.getByRole('button', { name: 'Open navigation menu' }).click()

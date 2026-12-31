@@ -50,7 +50,7 @@ test('parity: no All Events in navbar and all 31 external registration URLs matc
   expect(errors).toEqual([])
 })
 
-test('journey 1: Liquid Glass department slider -> All Events -> flip deck -> save -> register URL', async ({
+test('journey 1: department filters, cover-flow navigation, bookmark, and registration URL', async ({
   page,
 }) => {
   await page.goto('/?fx=lite#departments', { waitUntil: 'domcontentloaded' })
@@ -69,19 +69,19 @@ test('journey 1: Liquid Glass department slider -> All Events -> flip deck -> sa
   // AI & ML now deals in the same view. Its direct URL must show the same data.
   await deptSlider.getByRole('radio', { name: /CSE \(AI & ML\)/i }).click()
   await expect(page.locator('#departments [data-deck-card]')).toHaveCount(6)
-  await expect(page.locator('.event-deck')).toHaveAttribute('data-stack', 'true')
+  await expect(page.getByRole('button', { name: 'Next event' })).toBeVisible()
   await page.getByRole('button', { name: 'Next event' }).click()
-  await expect(page.locator('main article').first()).toContainText('Tech Titans')
+  await expect(page.locator('.ev-slide[data-ev-active="true"]')).toContainText('Tech Titans')
   await page.getByRole('button', { name: 'Previous event' }).click()
-  await expect(page.locator('main article').first()).toContainText('Speak Sphere')
+  await expect(page.locator('.ev-slide[data-ev-active="true"]')).toContainText('Speak Sphere')
   await page.goto('/departments/aiml?fx=lite', { waitUntil: 'domcontentloaded' })
   await expect(page).toHaveURL(/\/departments\/aiml/)
   await expect(page.getByRole('heading', { name: 'CSE (AI & ML)' })).toBeVisible()
   await page.waitForTimeout(450)
-  await expect(page.locator('main ul[aria-label*="events"] li')).toHaveCount(6)
+  await expect(page.locator('main ul[aria-label*="events"] > li')).toHaveCount(6)
 
   await page.locator('main article').first().getByRole('button', { name: /Save Speak Sphere/i }).click()
-  await expect(page.getByRole('status')).toContainText(/Saved Speak Sphere/i)
+  await expect(page.getByRole('status').filter({ hasText: /Saved Speak Sphere/i })).toBeVisible()
 
   const regLink = page.locator('main article').first().getByRole('link', { name: /^Register$/i })
   await expect(regLink).toHaveAttribute(
@@ -104,6 +104,8 @@ test('journey 2: returning visitor saves from homepage explorer, opens Saved, an
   await expect(page.getByRole('button', { name: /Remove Speak Sphere from saved/ })).toBeVisible()
   await page.goto('/saved?fx=lite', { waitUntil: 'domcontentloaded' })
   await expect(page.getByRole('heading', { name: 'Saved Events' })).toBeVisible()
+  await expect(page.locator('#departments [data-deck-card]')).toHaveCount(2)
+  await page.getByRole('button', { name: 'Next event' }).click()
   await expect(page.getByRole('link', { name: 'Speak Sphere', exact: true })).toBeVisible()
 
   await page.getByRole('link', { name: /Register Saved/i }).click()
@@ -273,8 +275,9 @@ test('storage persistence across browser restart + two-tab sync', async ({ brows
     await p1.goto(`${baseURL}/events`, { waitUntil: 'networkidle' })
     await p2.goto(`${baseURL}/saved`, { waitUntil: 'networkidle' })
 
+    await p1.getByRole('searchbox').fill('Speak Sphere')
     await p1.getByRole('button', { name: /Save Speak Sphere/i }).click()
-    await expect(p2.getByText('Speak Sphere')).toBeVisible()
+    await expect(p2.getByRole('link', { name: 'Speak Sphere', exact: true })).toBeVisible()
     await ctx1.close()
 
     // Reopen same browser profile
@@ -284,7 +287,7 @@ test('storage persistence across browser restart + two-tab sync', async ({ brows
     })
     const p3 = await ctx2.newPage()
     await p3.goto(`${baseURL}/saved`, { waitUntil: 'networkidle' })
-    await expect(p3.getByText('Speak Sphere')).toBeVisible()
+    await expect(p3.getByRole('link', { name: 'Speak Sphere', exact: true })).toBeVisible()
     await ctx2.close()
   } finally {
     await fs.rm(userDataDir, { recursive: true, force: true })
@@ -305,7 +308,7 @@ test('WebGL2 disabled fallback + failed media graceful degradation + deep links 
   await page.route('**/media/posters/**', (route) => route.abort())
   await page.goto('/#events', { waitUntil: 'domcontentloaded' })
   await expect(page.locator('#departments')).toBeVisible()
-  await expect(page.locator('#departments').getByRole('link', { name: 'Speak Sphere', exact: true })).toBeVisible()
+  await expect(page.locator('#departments').getByRole('link', { name: 'Paper Presentation', exact: true })).toBeVisible()
   await page.goto('/events/aiml-speak-sphere', { waitUntil: 'domcontentloaded' })
   await expect(page.getByRole('heading', { name: 'Speak Sphere' })).toBeVisible()
   await b.close()
