@@ -27,7 +27,9 @@ test('campus has one title and no edition or statistics badges in HTML and both 
     await expect(hero.locator('article')).toHaveCount(0)
     await expect(page.locator('header img')).toHaveAttribute('src', /nnrg-logo/)
     if (mode === 'full' && browserName === 'chromium') {
-      await expect(page.locator('header [data-glass-host]').first()).toBeVisible()
+      // Cold SwiftShader compilation can outlast the standard DOM wait.
+      await expect(page.locator('html')).toHaveAttribute('data-glass-mode', 'webgl', { timeout: 45000 })
+      await expect(page.locator('header [data-glass-host]').first()).toBeVisible({ timeout: 45000 })
     } else {
       await expect(page.locator('html')).toHaveAttribute('data-glass', 'on')
     }
