@@ -132,22 +132,250 @@ test('search preserves sequential input without a pointer ring and indicates key
   ).toHaveCount(0)
 })
 
-test('Team turns only while visible and stops for manual browsing', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'One real-time interval sequence')
+test('Team tabs stay manual, replay Magnetic Landing, and drop old rotation controls', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Desktop manual persistence and replay sequence')
   await open(page)
   const team = page.locator('#team')
-  const active = team.locator('[role=radio][aria-checked=true]')
+  const tablist = team.getByRole('tablist', { name: 'Team departments' })
+  const tabs = tablist.getByRole('tab')
+  const selected = team.locator('[role=tab][aria-selected=true]')
+  await expect(tabs).toHaveCount(7)
+  await expect(tabs).toHaveText(['Leadership', 'DS', 'AI&ML', 'ECE', 'Civil', 'H&S', 'CSE'])
+  await expect(selected).toHaveText('Leadership')
   await expect(
-    team.getByRole('button', { name: /Pause|Resume|Previous team section|Next team section/ }),
+    team.getByRole('button', { name: /Pause|Resume|Previous|Next/ }),
   ).toHaveCount(0)
-  await page.waitForTimeout(4700)
-  await expect(active).toHaveText('Leadership')
+  await expect(team.locator('.nnrg-team-controls, .nnrg-team-btn')).toHaveCount(0)
+  await page.waitForTimeout(4800)
+  await expect(selected).toHaveText('Leadership')
+
   await team.evaluate((e) => e.scrollIntoView({ behavior: 'instant' }))
-  await expect(active).not.toHaveText('Leadership', { timeout: 6200 })
-  await team.getByRole('radio', { name: 'ECE' }).click()
-  await expect(active).toHaveText('ECE')
-  await page.waitForTimeout(5000)
-  await expect(active).toHaveText('ECE')
+  await expect(team).toHaveAttribute('data-team-reveal', /playing|done/, { timeout: 5000 })
+  await page.waitForTimeout(4900)
+  await expect(selected).toHaveText('Leadership')
+  await expect(team).toHaveAttribute('data-team-reveal', 'done')
+
+  const civil = tablist.getByRole('tab', { name: 'Civil' })
+  await civil.click()
+  await expect(selected).toHaveText('Civil')
+  await expect(team).toHaveAttribute('data-team-play', 'manual')
+  await expect(team.locator('#team-panel')).toHaveAttribute('aria-labelledby', 'team-tab-civil')
+  await expect(team.locator('#team-panel')).toContainText('Civil Department')
+  await expect(team.locator('.nnrg-glass-panel')).toHaveCount(2)
+  await expect(team.locator('[data-team-layout="magnetic-grid"]')).toHaveCount(1)
+  const cardAnim = await team.locator('[data-team-card]').first().evaluate((el) => {
+    const cs = getComputedStyle(el)
+    return { name: cs.animationName, duration: cs.animationDuration, delay: cs.animationDelay }
+  })
+  expect(cardAnim).toEqual({ name: 'nnrg-team-card-magnetic', duration: '0.65s', delay: '0s' })
+  await page.waitForTimeout(4800)
+  await expect(selected).toHaveText('Civil')
+
+  // Activating the already-selected tab remounts the cards and restarts the landing.
+  await team
+    .locator('[data-team-card]')
+    .first()
+    .evaluate((el) => {
+      ;(window as Window & { __teamCardBefore?: Element }).__teamCardBefore = el
+    })
+  await civil.click()
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => !(window as Window & { __teamCardBefore?: Element }).__teamCardBefore?.isConnected,
+      ),
+    )
+    .toBe(true)
+  const replay = await team
+    .locator('[data-team-card]')
+    .first()
+    .evaluate((el) =>
+      el.getAnimations().some((anim) => {
+        const named = anim as Animation & { animationName?: string }
+        return (
+          named.animationName === 'nnrg-team-card-magnetic' &&
+          anim.playState === 'running' &&
+          Number(anim.currentTime ?? 0) < 650
+        )
+      }),
+    )
+  expect(replay).toBe(true)
+
+  // Rapid switching keeps the latest selection, single grid, and cleanup of old cards.
+  const ds = tablist.getByRole('tab', { name: 'DS' })
+  const cse = tablist.getByRole('tab', { name: 'CSE' })
+  await ds.click()
+  await cse.click()
+  await expect(selected).toHaveText('CSE')
+  await expect(team.locator('#team-panel')).toHaveAttribute('aria-labelledby', 'team-tab-cse')
+  await expect(team.locator('#team-panel')).toContainText('CSE Department')
+  await expect(team.locator('.nnrg-glass-panel')).toHaveCount(2)
+  await expect(team.locator('[data-team-layout="magnetic-grid"]')).toHaveCount(1)
+  await page.waitForTimeout(600)
+  await expect(selected).toHaveText('CSE')
+})
+
+test('Team department tabs keep keyboard focus, selection, and activation separate', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Desktop keyboard tablist check')
+  await open(page)
+  const team = page.locator('#team')
+  const tablist = team.getByRole('tablist', { name: 'Team departments' })
+  const leadership = tablist.getByRole('tab', { name: 'Leadership' })
+  const ds = tablist.getByRole('tab', { name: 'DS' })
+  const aiml = tablist.getByRole('tab', { name: 'AI&ML' })
+  await team.evaluate((e) => e.scrollIntoView({ behavior: 'instant' }))
+
+  await leadership.focus()
+  await expect(leadership).toBeFocused()
+  await page.keyboard.press('ArrowRight')
+  await expect(ds).toBeFocused()
+  expect(await ds.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid')
+  await expect(leadership).toHaveAttribute('aria-selected', 'true')
+  await expect(ds).toHaveAttribute('aria-selected', 'false')
+  await expect(team.locator('#team-panel')).toHaveAttribute('aria-labelledby', 'team-tab-leadership')
+
+  await page.keyboard.press('ArrowRight')
+  await expect(aiml).toBeFocused()
+  await expect(leadership).toHaveAttribute('aria-selected', 'true')
+  await page.keyboard.press('Enter')
+  await expect(aiml).toHaveAttribute('aria-selected', 'true')
+  await expect(aiml).toBeFocused()
+  await expect(team.locator('#team-panel')).toHaveAttribute('aria-labelledby', 'team-tab-aiml')
+  await expect(team).toHaveAttribute('data-team-play', 'manual')
+
+  await page.keyboard.press('ArrowLeft')
+  await expect(ds).toBeFocused()
+  await expect(aiml).toHaveAttribute('aria-selected', 'true')
+  await page.keyboard.press('Space')
+  await expect(ds).toHaveAttribute('aria-selected', 'true')
+  await expect(team.locator('#team-panel')).toHaveAttribute('aria-labelledby', 'team-tab-ds')
+
+  await page.keyboard.press('End')
+  await expect(tablist.getByRole('tab', { name: 'CSE' })).toBeFocused()
+  await expect(ds).toHaveAttribute('aria-selected', 'true')
+  await page.keyboard.press('Home')
+  await expect(leadership).toBeFocused()
+  await expect(leadership).toHaveAttribute('aria-selected', 'false')
+  await expect(ds).toHaveAttribute('aria-selected', 'true')
+})
+
+test('manual Team selection interrupts the initial reveal immediately', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Desktop curtain interrupt check')
+  await open(page)
+  const team = page.locator('#team')
+  await team.evaluate((e) => e.scrollIntoView({ behavior: 'instant' }))
+  await expect(team).toHaveAttribute('data-team-reveal', 'playing', { timeout: 6000 })
+  await expect(team).toHaveAttribute('data-team-play', 'initial')
+  await team.getByRole('tab', { name: 'DS' }).click()
+  await expect(team).toHaveAttribute('data-team-reveal', 'done')
+  await expect(team).toHaveAttribute('data-team-play', 'manual')
+  await expect(team.locator('[data-team-stage]')).toHaveCount(0)
+  await expect(team.locator('#team-panel')).toHaveAttribute('aria-labelledby', 'team-tab-ds')
+  const timing = await team
+    .locator('[data-team-card]')
+    .first()
+    .evaluate((el) => {
+      const cs = getComputedStyle(el)
+      return { name: cs.animationName, delay: cs.animationDelay }
+    })
+  expect(timing).toEqual({ name: 'nnrg-team-card-magnetic', delay: '0s' })
+})
+
+test('reduced motion switches Team panels with a brief fade and no card travel', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Desktop reduced motion check')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/?fx=lite&qa=1', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('html')).not.toHaveAttribute('data-campus-loading', '')
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'off')
+  const team = page.locator('#team')
+  await team.evaluate((e) => e.scrollIntoView({ behavior: 'instant' }))
+  await expect(team).toHaveAttribute('data-team-cards', 'fade')
+  await expect(team).toHaveAttribute('data-team-reveal', 'done')
+  await expect(team.locator('[data-team-stage]')).toHaveCount(0)
+  const initial = await team
+    .locator('[data-team-card]')
+    .first()
+    .evaluate((el) => {
+      const cs = getComputedStyle(el)
+      return {
+        name: cs.animationName,
+        duration: cs.animationDuration,
+        transform: cs.transform,
+        glow: getComputedStyle(el, '::after').opacity,
+      }
+    })
+  expect(initial).toEqual({
+    name: 'nnrg-team-card-fade',
+    duration: '0.18s',
+    transform: 'none',
+    glow: '0',
+  })
+
+  await page.evaluate(() => {
+    const panel = document.querySelector('#team-panel')!
+    ;(window as Window & { __teamFades?: number }).__teamFades = 0
+    panel.addEventListener('animationstart', (event) => {
+      if ((event as AnimationEvent).animationName === 'nnrg-team-card-fade') {
+        ;(window as Window & { __teamFades?: number }).__teamFades! += 1
+      }
+    })
+  })
+  const fades = () =>
+    page.evaluate(() => (window as Window & { __teamFades?: number }).__teamFades ?? 0)
+  const tablist = team.getByRole('tablist', { name: 'Team departments' })
+  const selected = team.locator('[role=tab][aria-selected=true]')
+  const ds = tablist.getByRole('tab', { name: 'DS' })
+
+  // Let the initial reveal fade finish so its animationstart events are not counted.
+  await page.waitForTimeout(300)
+  const baseline = await fades()
+  await ds.click()
+  await expect(selected).toHaveText('DS')
+  await expect(team.locator('#team-panel')).toHaveAttribute('aria-labelledby', 'team-tab-ds')
+  await expect(team.locator('[data-team-layout="magnetic-grid"]')).toHaveCount(1)
+  await expect(team.locator('.nnrg-glass-panel')).toHaveCount(2)
+  await expect.poll(fades).toBe(baseline + 5)
+  await expect
+    .poll(async () =>
+      team.locator('[data-team-card]').evaluateAll((els) =>
+        els.every((el) =>
+          el.getAnimations().every((anim) => anim.playState === 'finished'),
+        ),
+      ),
+    )
+    .toBe(true)
+  const afterSwitch = await team.locator('[data-team-card]').evaluateAll((els) =>
+    els.map((el) => {
+      const cs = getComputedStyle(el)
+      return {
+        name: cs.animationName,
+        transform: cs.transform,
+        opacity: cs.opacity,
+        glow: getComputedStyle(el, '::after').opacity,
+      }
+    }),
+  )
+  expect(afterSwitch.every((card) => card.name === 'nnrg-team-card-fade')).toBe(true)
+  expect(afterSwitch.every((card) => card.transform === 'none' && card.opacity === '1')).toBe(true)
+  expect(afterSwitch.every((card) => card.glow === '0')).toBe(true)
+
+  // Re-activating the selected tab replays the fade on freshly mounted cards.
+  await ds.click()
+  await expect.poll(fades).toBe(baseline + 10)
+  await expect(selected).toHaveText('DS')
+  await expect(team.locator('.nnrg-glass-panel')).toHaveCount(2)
 })
 
 test('all departments deal cards via GPU scroll timeline with zero JS scroll mutations', async ({
@@ -282,30 +510,95 @@ test('events search keeps genuine glass without white box or overlap across Moti
   await check(true)
 })
 
-test('mobile tabs wrap cleanly into 2 balanced rows without clipping and support keyboard navigation', async ({
+test('mobile department tabs wrap cleanly into 2 balanced rows without clipping and support keyboard navigation', async ({
   page,
   isMobile,
 }) => {
   test.skip(!isMobile, 'Two-row mobile Tabs layout check')
   await page.goto('/?fx=lite#departments')
   await expect(page.locator('html')).not.toHaveAttribute('data-campus-loading', '')
-  for (const id of ['departments', 'team']) {
-    const rail = page.locator(`#${id} [role=radiogroup]`)
-    await rail.scrollIntoViewIfNeeded()
-    const metrics = await rail.evaluate((el) => {
-      const btns = Array.from(el.querySelectorAll('button'))
-      const boxes = btns.map((b) => {
-        const r = b.getBoundingClientRect()
-        return { y: Math.round(r.top), h: r.height, w: r.width, clip: b.scrollWidth - b.clientWidth, oob: r.left < 0 || r.right > innerWidth }
-      })
+  const rail = page.locator('#departments [role=radiogroup]')
+  await rail.scrollIntoViewIfNeeded()
+  const metrics = await rail.evaluate((el) => {
+    const btns = Array.from(el.querySelectorAll('button'))
+    const boxes = btns.map((b) => {
+      const r = b.getBoundingClientRect()
+      return { y: Math.round(r.top), h: r.height, w: r.width, clip: b.scrollWidth - b.clientWidth, oob: r.left < 0 || r.right > innerWidth }
+    })
+    return {
+      rows: new Set(boxes.map((b) => b.y)).size,
+      bad: boxes.filter((b) => b.h < 44 || b.w < 44 || b.clip > 1 || b.oob).length,
+    }
+  })
+  expect(metrics.rows).toBe(2)
+  expect(metrics.bad).toBe(0)
+})
+
+test('mobile Team tabs scroll in one horizontal row without changing selection', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'Mobile Team tab rail check')
+  await page.goto('/?fx=lite#team')
+  await expect(page.locator('html')).not.toHaveAttribute('data-campus-loading', '')
+  const team = page.locator('#team')
+  const rail = team.locator('.nnrg-team-tabs')
+  const tablist = team.getByRole('tablist', { name: 'Team departments' })
+  const selected = team.locator('[role=tab][aria-selected=true]')
+  await rail.scrollIntoViewIfNeeded()
+  await expect(selected).toHaveText('Leadership')
+
+  const metrics = await rail.evaluate((el) => {
+    const tabs = Array.from(el.querySelectorAll('[role=tab]'))
+    const boxes = tabs.map((tab) => {
+      const r = tab.getBoundingClientRect()
       return {
-        rows: new Set(boxes.map((b) => b.y)).size,
-        bad: boxes.filter((b) => b.h < 44 || b.w < 44 || b.clip > 1 || b.oob).length,
+        y: Math.round(r.top),
+        h: r.height,
+        w: r.width,
+        clip: tab.scrollWidth - tab.clientWidth,
       }
     })
-    expect(metrics.rows).toBe(2)
-    expect(metrics.bad).toBe(0)
-  }
+    return {
+      rows: new Set(boxes.map((box) => box.y)).size,
+      bad: boxes.filter((box) => box.h < 44 || box.w < 44 || box.clip > 1).length,
+      overflowX: el.scrollWidth - el.clientWidth,
+      pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    }
+  })
+  expect(metrics.rows).toBe(1)
+  expect(metrics.bad).toBe(0)
+  expect(metrics.overflowX).toBeGreaterThan(0)
+  expect(metrics.pageOverflow).toBeLessThanOrEqual(0)
+
+  const scrolled = await rail.evaluate((el) => {
+    el.scrollLeft = 120
+    return el.scrollLeft
+  })
+  expect(scrolled).toBeGreaterThan(0)
+  await page.waitForTimeout(150)
+  await expect(selected).toHaveText('Leadership')
+  await expect(tablist.getByRole('tab', { name: 'Leadership' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  )
+  await expect(team.locator('#team-panel')).toHaveAttribute('aria-labelledby', 'team-tab-leadership')
+
+  const cse = tablist.getByRole('tab', { name: 'CSE' })
+  await cse.tap()
+  await expect(selected).toHaveText('CSE')
+  await expect(team.locator('#team-panel')).toHaveAttribute('aria-labelledby', 'team-tab-cse')
+  await expect(team).toHaveAttribute('data-team-play', 'manual')
+  const mobileAnim = await team
+    .locator('[data-team-card]')
+    .first()
+    .evaluate((el) => {
+      const cs = getComputedStyle(el)
+      return { name: cs.animationName, duration: cs.animationDuration, delay: cs.animationDelay }
+    })
+  expect(mobileAnim).toEqual({ name: 'nnrg-team-card-magnetic', duration: '0.65s', delay: '0s' })
+  await page.waitForTimeout(1000)
+  await expect(selected).toHaveText('CSE')
 })
 
 test('static mode avoids enhanced dialog downloads and preserves the light theme and keyboard controls', async ({

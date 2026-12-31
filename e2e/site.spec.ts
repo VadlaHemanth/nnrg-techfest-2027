@@ -140,9 +140,13 @@ test('journey 3: keyboard + reduced motion searches, opens details, closes, find
   await expect(page.getByRole('dialog')).toBeHidden()
 
   await expect(detail).toBeFocused()
-  // Navigate to team coordinator (Liquid Glass slider!) & directions on home
+  // Navigate to team coordinator tabs & directions on home
   await page.locator('#team').scrollIntoViewIfNeeded()
-  await page.getByRole('radiogroup', { name: /Team groups/i }).getByRole('radio', { name: 'AI&ML' }).click()
+  const teamTablist = page.getByRole('tablist', { name: /Team departments/i })
+  await teamTablist.getByRole('tab', { name: 'AI&ML' }).click()
+  await expect(teamTablist.getByRole('tab', { name: 'AI&ML' })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.locator('#team-panel')).toHaveAttribute('aria-labelledby', 'team-tab-aiml')
+  await expect(page.locator('#team-panel')).toContainText('AI&ML Department')
   await expect(page.locator('a[href^="tel:"]').first()).toBeVisible()
 
   await page.locator('#arrive').scrollIntoViewIfNeeded()
