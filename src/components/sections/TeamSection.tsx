@@ -1,8 +1,9 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Phone } from 'lucide-react'
 import { Tabs } from '@/components/ui/Tabs'
-import { TEAM_SECTIONS } from '@/data/team'
-import type { TeamPageSpec, TeamPerson } from '@/data/types'
+import { LEADERSHIP, TEAM_GROUPS } from '@/data/teamOverview'
+import { useNearViewport } from '@/hooks/useNearViewport'
+import type { TeamPageSpec, TeamPerson, TeamSection as DirectoryPage } from '@/data/types'
 import { useHydrated } from '@/lib/glassReady'
 import { useMotionEnabled } from '@/state/motion'
 import { cn } from '@/lib/utils'
@@ -115,6 +116,35 @@ function BookPage({ spec, folio }: { spec: TeamPageSpec; folio: string }) {
   )
 }
 
+const groups = [LEADERSHIP, ...Object.values(TEAM_GROUPS)]
+const options = groups.map(({ key, chip }) => ({ value: key, label: chip }))
+
+function DirectorySkeleton({ group }: { group: string }) {
+  return (
+    <div aria-hidden className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:gap-6">
+      {[2, group === 'aiml' ? 4 : 3].map((rows, page) => (
+        <div key={page} className="nnrg-glass-panel space-y-3 rounded-[24px] p-6 sm:p-7">
+          <div className="wait-skeleton h-7 w-2/3 rounded-lg" />
+          <div className="wait-skeleton mb-10 h-4 w-1/2 rounded-lg" />
+          <div className="wait-skeleton h-4 w-1/3 rounded-lg" />
+          {Array.from({ length: rows }, (_, i) => (
+            <div key={i} className="flex items-center gap-3.5 rounded-2xl border border-[var(--border)] p-3.5">
+              <div className="wait-skeleton size-10 rounded-full" />
+              <div className="flex-1 space-y-2">
+                <div className="wait-skeleton h-3 w-1/3 rounded" />
+                <div className="wait-skeleton h-4 w-2/3 rounded" />
+                {(!page || group === 'ds' || group === 'aiml') && (
+                  <div className={cn('wait-skeleton w-1/2 rounded', page ? 'h-10' : 'h-3')} />
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  )
+}
+
 export function TeamSection() {
   const hydrated = useHydrated()
   const motionOn = useMotionEnabled()
@@ -122,32 +152,24 @@ export function TeamSection() {
   const [index, setIndex] = useState(0)
   const [direction, setDirection] = useState(1)
   const [hasEntered, setHasEntered] = useState(false)
-  const [nearView, setNearView] = useState(false)
+  const nearView = useNearViewport(sectionRef)
+  const [directory, setDirectory] = useState<readonly DirectoryPage[] | 'error' | null>(null)
   const enableMotion = hydrated && motionOn && (nearView || hasEntered)
+  const group = groups[index]
+  const current = index === 0 ? LEADERSHIP : directory && directory !== 'error' ? directory[index] : null
 
-  const current = TEAM_SECTIONS[index] ?? TEAM_SECTIONS[0]
-
-  // Pre-warm TeamMotionSpread ahead of visibility so hero startup pays 0 KB
-  // while scrolling or jumping into Team never hitches.
+  // Preload the directory as Team approaches, including in reduced motion.
+  // A selection during the request always uses the latest selected tab.
+  const loadDirectory = nearView || hasEntered
   useEffect(() => {
-    if (!hydrated || !motionOn || nearView) return
-    const el = sectionRef.current
-    if (!el || typeof IntersectionObserver === 'undefined') {
-      setNearView(true)
-      return
-    }
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          setNearView(true)
-          io.disconnect()
-        }
-      },
-      { rootMargin: '700px 0px' },
+    if (!loadDirectory) return
+    let cancelled = false
+    import('@/data/team').then(
+      ({ TEAM_SECTIONS }) => { if (!cancelled) setDirectory(TEAM_SECTIONS) },
+      () => { if (!cancelled) setDirectory('error') },
     )
-    io.observe(el)
-    return () => io.disconnect()
-  }, [hydrated, motionOn, nearView])
+    return () => { cancelled = true }
+  }, [loadDirectory])
 
   useEffect(() => {
     const el = sectionRef.current
@@ -171,13 +193,13 @@ export function TeamSection() {
   const selectSection = (target: number) => {
     setHasEntered(true)
     setDirection(target >= index ? 1 : -1)
-    setIndex((target + TEAM_SECTIONS.length) % TEAM_SECTIONS.length)
+    setIndex(target)
   }
 
   const leftFolio = String(index * 2 + 1).padStart(2, '0')
   const rightFolio = String(index * 2 + 2).padStart(2, '0')
 
-  const staticSpread = (
+  const staticSpread = current && (
     <div
       key={current.key}
       data-team-layout="static"
@@ -214,25 +236,33 @@ export function TeamSection() {
             aria-label="Team groups"
             size="lg"
             deferUntilVisible
-            value={current.key}
+            value={group.key}
             onValueChange={(key) => {
-              const target = TEAM_SECTIONS.findIndex((s) => s.key === key)
+              const target = groups.findIndex((s) => s.key === key)
               if (target >= 0) selectSection(target)
             }}
-            options={TEAM_SECTIONS.map((sec) => ({
-              value: sec.key,
-              label: sec.chip,
-            }))}
+            options={options}
           />
         </div>
 
         <p aria-live="polite" className="sr-only">
-          Showing {current.chip} page
+          {current ? `Showing ${group.chip} page` : directory !== 'error' && `Loading ${group.chip} coordinators`}
         </p>
 
         {/* Fanned-stack -> aligned-grid coordinator spread (lazy Motion when ON; static when OFF) */}
-        <div className="mt-8">
-          {enableMotion ? (
+        <div className="mt-8" aria-busy={!current && directory !== 'error'}>
+          {!current ? (
+            directory === 'error' ? (
+              <p role="alert">
+                Couldn’t load coordinators.{' '}
+                <button type="button" className="underline" onClick={() => window.location.reload()}>
+                  Reload page
+                </button>
+              </p>
+            ) : (
+              <DirectorySkeleton group={group.key} />
+            )
+          ) : enableMotion ? (
             <Suspense fallback={staticSpread}>
               <LazyTeamMotionSpread
                 sectionKey={current.key}

@@ -109,6 +109,7 @@ test('a delayed first poster keeps its 16:9 slot through decode', async ({ page 
   const poster = page.locator('.event-poster').first()
   const photo = poster.locator('img')
   await expect(photo).toHaveJSProperty('naturalWidth', 0)
+  await expect(poster.locator('picture.wait-skeleton')).toBeVisible()
   const size = () => poster.evaluate((el) => {
     const { width, height } = el.getBoundingClientRect()
     return { width, height }
@@ -117,5 +118,7 @@ test('a delayed first poster keeps its 16:9 slot through decode', async ({ page 
   expect(before.width / before.height).toBeCloseTo(16 / 9, 2)
   release()
   await expect(photo).toHaveJSProperty('naturalWidth', 800)
+  await expect(poster.locator('picture.wait-skeleton')).toHaveCount(0)
+  await expect(photo).toHaveCSS('opacity', '1')
   expect(await size()).toEqual(before)
 })

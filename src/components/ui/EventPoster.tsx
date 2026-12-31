@@ -35,15 +35,17 @@ interface PosterProps {
 
 export function EventPoster({ event, eager = false, nearOnly = false }: PosterProps) {
   const img = useRef<HTMLImageElement>(null)
-  const [ready, setReady] = useState(!nearOnly)
+  const [near, setNear] = useState(false)
+  const [loaded, setLoaded] = useState('')
+  const showReal = !nearOnly || eager || near
   useEffect(() => {
-    if (!nearOnly || ready || !img.current) return
+    if (showReal || !img.current) return
     if (!('IntersectionObserver' in window)) {
-      const frame = requestAnimationFrame(() => setReady(true))
+      const frame = requestAnimationFrame(() => setNear(true))
       return () => cancelAnimationFrame(frame)
     }
-    return watchPoster(img.current, () => setReady(true))
-  }, [nearOnly, ready])
+    return watchPoster(img.current, () => setNear(true))
+  }, [showReal])
   const [failed, setFailed] = useState('')
   const local = `/media/posters/${event.id}.webp`
   const remote = posterUrl(event.poster, 800)
@@ -65,20 +67,24 @@ export function EventPoster({ event, eager = false, nearOnly = false }: PosterPr
       ref={img}
       src={src}
       alt={label}
+      aria-busy={nearOnly ? loaded !== src : undefined}
       width={800}
       height={450}
       draggable={false}
       loading={eager ? 'eager' : 'lazy'}
       fetchPriority={eager ? 'auto' : 'low'}
       decoding={eager ? 'sync' : 'async'}
+      onLoad={({ currentTarget }) => {
+        // The transparent source used outside the viewport is also a valid load.
+        if (nearOnly && currentTarget.naturalWidth > 1) setLoaded(src)
+      }}
       onError={() => setFailed(src)}
       className="h-full w-full object-cover object-center"
     />
   )
-  const showReal = !nearOnly || ready
   if (!nearOnly) return photo
   return (
-    <picture className="block h-full w-full">
+    <picture className={loaded === src ? 'block h-full' : 'wait-skeleton block h-full'}>
       {!showReal && (
         <source
           media="(scripting: enabled)"

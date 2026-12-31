@@ -321,6 +321,11 @@ html.motion-off .campus-stage { height: 100dvh; }
   .campus-stage { height: 100dvh; }
 }
 
+/* Only while a real image or directory request is outstanding. */
+.wait-skeleton {
+  background: linear-gradient(115deg, var(--muted), var(--border) 50%, var(--muted));
+}
+
 /* Defer layout/paint work for below-the-fold heavy blocks */
 .nnrg-defer-paint {
   scroll-margin-top: var(--header-h);

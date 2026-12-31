@@ -136,7 +136,7 @@ const LazyDeckCard = memo(function LazyDeckCard({
         aria-label={`View ${ev.name} poster and details`}
       >
         {cardActive ? (
-          <EventPoster event={ev} eager={eagerPoster} nearOnly={!eagerPoster && (eagerCard || !hydrated)} />
+          <EventPoster event={ev} eager={eagerPoster} nearOnly />
         ) : (
           <img
             src={PLACEHOLDER_GIF}
@@ -420,7 +420,7 @@ export const EventDeck = memo(function EventDeck({
               index={i}
               zIndex={cards.length - i}
               eagerCard={i < 6}
-              eagerPoster={hydrated && i === 0 && location.pathname !== '/'}
+              eagerPoster={hydrated && i === 0 && (location.pathname !== '/' || location.hash === '#departments' || location.hash === '#events')}
               saved={ids.includes(ev.id)}
               glass={ev.id === glassId}
               hydrated={hydrated}

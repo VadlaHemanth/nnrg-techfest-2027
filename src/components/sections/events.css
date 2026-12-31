@@ -20,6 +20,11 @@
 
 .events-section .deck-head { flex-wrap: wrap; }
 .events-section .deck-title { overflow-wrap: anywhere; }
-.events-section .event-poster {
-  background: linear-gradient(115deg, var(--muted), var(--surface) 50%, var(--muted));
+.events-section .event-poster { background: var(--muted); }
+
+@media (scripting: enabled) {
+  .event-poster img[aria-busy=true] { opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.motion-off) .event-poster img { transition: opacity 160ms ease-out; }
 }

@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { PreviewCard } from '@/components/ui/PreviewCard'
 import { Tabs } from '@/components/ui/Tabs'
 import { SITE } from '@/data/site'
+import { useNearViewport } from '@/hooks/useNearViewport'
 import { useHydrated } from '@/lib/glassReady'
 import { useMotionEnabled } from '@/state/motion'
 import { cn } from '@/lib/utils'
@@ -25,7 +26,8 @@ export function AboutSection() {
   const motionOn = useMotionEnabled()
   const sectionRef = useRef<HTMLElement>(null)
   const [chapterId, setChapterId] = useState<ChapterId>('institution')
-  const [nearView, setNearView] = useState(false)
+  const nearView = useNearViewport(sectionRef)
+  const [photoState, setPhotoState] = useState<'loading' | 'ready' | 'error'>('loading')
   const [switched, setSwitched] = useState(false)
   const enableMotion = hydrated && motionOn && (nearView || switched)
   const chapterIndex = Math.max(
@@ -34,28 +36,6 @@ export function AboutSection() {
   )
   const chapter = SITE.about.chapters[chapterIndex] ?? SITE.about.chapters[0]
   const indexLabel = `${String(chapterIndex + 1).padStart(2, '0')} / ${String(SITE.about.chapters.length).padStart(2, '0')}`
-
-  // Pre-warm AboutChapterMotion ahead of visibility so hero startup pays 0 KB
-  // while first click/scroll into About never hitches.
-  useEffect(() => {
-    if (!hydrated || !motionOn || nearView) return
-    const el = sectionRef.current
-    if (!el || typeof IntersectionObserver === 'undefined') {
-      setNearView(true)
-      return
-    }
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          setNearView(true)
-          io.disconnect()
-        }
-      },
-      { rootMargin: '700px 0px' },
-    )
-    io.observe(el)
-    return () => io.disconnect()
-  }, [hydrated, motionOn, nearView])
 
   // Re-sample the floating Liquid Glass stage cleanly as the campus backdrop glides into its new focal zone
   // (zero continuous `live` repaint overhead on mobile).
@@ -107,7 +87,13 @@ export function AboutSection() {
     >
       {/* Full-bleed NNRG campus photography with GPU focus-shift per chapter */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
-        <picture className="block h-full w-full">
+        <picture
+          data-photo-state={photoState}
+          className={cn('block h-full w-full', photoState === 'loading' && 'wait-skeleton')}
+        >
+          {!nearView && !switched && (
+            <source media="(scripting: enabled)" srcSet="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" />
+          )}
           <source media="(max-width: 700px)" type="image/avif" srcSet="/media/about-m.avif" />
           <source media="(max-width: 700px)" srcSet="/media/about-m.webp" />
           <source type="image/avif" srcSet="/media/about-d.avif" />
@@ -119,7 +105,10 @@ export function AboutSection() {
             width={1216}
             height={684}
             data-about-backdrop={chapterId}
-            onLoad={() => {
+            onError={() => setPhotoState('error')}
+            onLoad={({ currentTarget }) => {
+              if (currentTarget.naturalWidth <= 1) return
+              setPhotoState('ready')
               sectionRef.current?.querySelectorAll('[data-glass-host]').forEach((host) => {
                 host.dispatchEvent(new Event('glass-measure'))
               })
@@ -127,6 +116,7 @@ export function AboutSection() {
             className={cn(
               'nnrg-about-photo h-full w-full object-cover',
               motionOn && 'nnrg-about-photo-motion',
+              photoState === 'error' && 'invisible',
             )}
             style={motionOn ? { transform: CHAPTER_FOCAL[chapterId] } : undefined}
           />

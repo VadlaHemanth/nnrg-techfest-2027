@@ -1,11 +1,6 @@
 import type { TeamPerson, TeamSection } from './types'
+import { LEADERSHIP, person as P, TEAM_GROUPS } from './teamOverview'
 
-const P = (role: string, name: string | null, sub = '', phone = ''): TeamPerson => ({
-  role,
-  name,
-  sub,
-  phone,
-})
 const hod = (name: string | null, dept: string): TeamPerson => P('HOD', name, dept)
 const prof = (name: string | null, dept: string): TeamPerson => P('Asst. Prof.', name, dept)
 const stu = (name: string | null, phone: string, sub = ''): TeamPerson => P('Coordinator', name, sub, phone)
@@ -17,43 +12,9 @@ const stuY = (year: string, name: string | null, phone: string, sub = ''): TeamP
  * Null names render as "–" avatar + "To be announced" matching the live site verbatim.
  */
 export const TEAM_SECTIONS: readonly TeamSection[] = [
+  LEADERSHIP,
   {
-    key: 'leadership',
-    chip: 'Leadership',
-    color: '#c49a45',
-    left: {
-      title: 'Leadership',
-      sub: 'Management & Organizing Committee',
-      groups: [
-        {
-          h: 'Patrons & Convener',
-          people: [
-            P('Chief Patron', 'Sri Nalla Narasimha Reddy', 'Secretary'),
-            P('Co-Patron', 'Mr. Nalla Prashanth Reddy', 'Vice Chairman'),
-            P('Patron', 'Dr. C. V. Krishna Reddy', 'Director'),
-            P('Convener', 'Dr. G. Janardhana Raju', 'Dean, School of Engineering'),
-          ],
-        },
-      ],
-    },
-    right: {
-      title: 'Leadership',
-      sub: 'Co-Conveners',
-      groups: [
-        {
-          h: 'Co-Conveners',
-          people: [
-            P('Co-Convener', 'Dr. K. Rameshwaraiah', 'HOD, CSE'),
-            P('Co-Convener', 'Dr. B. Ravi', 'HOD, ECE'),
-            P('Co-Convener', 'Mr. K. Sreekanth', 'TPO'),
-          ],
-        },
-      ],
-    },
-  },
-  {
-    key: 'ds',
-    chip: 'DS',
+    ...TEAM_GROUPS.ds,
     color: '#00a3a3',
     left: {
       title: 'CSE \u2013 DS Department',
@@ -84,8 +45,7 @@ export const TEAM_SECTIONS: readonly TeamSection[] = [
     },
   },
   {
-    key: 'aiml',
-    chip: 'AI&ML',
+    ...TEAM_GROUPS.aiml,
     color: '#7c4dff',
     left: {
       title: 'CSE \u2013 AI&ML Department',
@@ -117,8 +77,7 @@ export const TEAM_SECTIONS: readonly TeamSection[] = [
     },
   },
   {
-    key: 'ece',
-    chip: 'ECE',
+    ...TEAM_GROUPS.ece,
     color: '#e0457b',
     left: {
       title: 'ECE Department',
@@ -142,8 +101,7 @@ export const TEAM_SECTIONS: readonly TeamSection[] = [
     },
   },
   {
-    key: 'civil',
-    chip: 'Civil',
+    ...TEAM_GROUPS.civil,
     color: '#e8890c',
     left: {
       title: 'Civil Department',
@@ -170,8 +128,7 @@ export const TEAM_SECTIONS: readonly TeamSection[] = [
     },
   },
   {
-    key: 'hs',
-    chip: 'H&S',
+    ...TEAM_GROUPS.hs,
     color: '#5f9e1f',
     left: {
       title: 'H&S Department',
@@ -198,8 +155,7 @@ export const TEAM_SECTIONS: readonly TeamSection[] = [
     },
   },
   {
-    key: 'cse',
-    chip: 'CSE',
+    ...TEAM_GROUPS.cse,
     color: '#2f7df6',
     left: {
       title: 'CSE Department',
