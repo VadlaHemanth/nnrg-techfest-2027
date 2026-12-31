@@ -55,7 +55,7 @@ export function ArrivalSection() {
     <section
       id="arrive"
       aria-labelledby="arrive-heading"
-      className="nnrg-defer-paint nnrg-section-glass border-t border-[#E5DDDF] px-4 py-20 sm:px-6 md:py-24 lg:px-8 dark:border-white/10"
+      className="nnrg-section-glass scroll-mt-[var(--header-h)] border-t border-[#E5DDDF] px-4 py-20 sm:px-6 md:py-24 lg:px-8 dark:border-white/10"
     >
       <div className="mx-auto grid max-w-[1280px] items-center gap-10 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:gap-14">
         <div className="nnrg-glass-panel min-w-0 rounded-[28px] p-3.5 sm:p-5">

@@ -19,6 +19,13 @@ test('one lazy NNRG map keeps its size and shares the directions pin', async ({ 
   await expect(arrival.getByRole('link', { name: 'Open in Google Maps' })).toHaveAttribute('href', place)
   await expect(frame).toHaveCount(0)
   expect(requests).toEqual([])
+  // Before scrolling, the wrapped directions controls still need their full
+  // height so the footer home link never shares their touch target.
+  const footerGap = await arrival.evaluate(el => {
+    const last = el.querySelector('button')!.getBoundingClientRect()
+    return document.querySelector('footer a[href="/"]')!.getBoundingClientRect().top - last.bottom
+  })
+  expect(footerGap).toBeGreaterThanOrEqual(24)
 
   await arrival.scrollIntoViewIfNeeded()
   await expect.poll(() => requests.length).toBe(1)
