@@ -34,15 +34,22 @@ export function HomePage() {
           observer.disconnect()
         }
       },
-      { rootMargin: `${Math.round(innerHeight * 0.9)}px 0px` },
+      { rootMargin: `${Math.round(innerHeight * 1.6)}px 0px` },
     )
     observer.observe(events)
+    const cancelIdle = () => window.clearTimeout(timer)
     const scheduleMotionPrep = () => {
       if (!getMotionEnabled()) return
+      // Only clear data-campus-start on a quiet idle window when the visitor has not
+      // already started scrolling/Explore, so card layout never hitches active playback.
+      window.addEventListener('scroll', cancelIdle, { passive: true, once: true })
       timer = window.setTimeout(() => {
-        prepare()
-        observer.disconnect()
-      }, 450)
+        window.removeEventListener('scroll', cancelIdle)
+        if (window.scrollY === 0) {
+          prepare()
+          observer.disconnect()
+        }
+      }, 1800)
     }
     if (document.documentElement.hasAttribute('data-campus-loading')) {
       window.addEventListener('campus:ready', scheduleMotionPrep, { once: true })
@@ -51,6 +58,7 @@ export function HomePage() {
     }
     return () => {
       window.clearTimeout(timer)
+      window.removeEventListener('scroll', cancelIdle)
       window.removeEventListener('campus:ready', scheduleMotionPrep)
       observer.disconnect()
     }

@@ -169,11 +169,11 @@ export function Header() {
         >
           {hydrated ? (
             <img
-              src={isDark ? '/media/nnrg-logo-dark-96.webp' : '/media/nnrg-logo-96.webp'}
+              src={isDark ? '/media/nnrg-logo-dark-192.webp' : '/media/nnrg-logo-192.webp'}
               srcSet={
                 isDark
-                  ? '/media/nnrg-logo-dark-96.webp 1x, /media/nnrg-logo-dark-192.webp 2x'
-                  : '/media/nnrg-logo-96.webp 1x, /media/nnrg-logo-192.webp 2x'
+                  ? '/media/nnrg-logo-dark-192.webp 1x, /media/nnrg-logo-dark-384.webp 2x'
+                  : '/media/nnrg-logo-192.webp 1x, /media/nnrg-logo-384.webp 2x'
               }
               alt="Nalla Narasimha Reddy Group of Institutions logo"
               width={62}

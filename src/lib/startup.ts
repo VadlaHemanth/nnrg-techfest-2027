@@ -1,4 +1,3 @@
-import { graphicsSettled } from './capabilities'
 import { getFxMode, setFxDegraded } from './fx'
 import { warmThemeSweep } from '@/lib/glassSweep'
 import { preloadEventDetail } from '@/lib/preloadDetails'
@@ -20,10 +19,10 @@ async function prepare() {
       }),
     ),
   )
-  // Run critical asset decode, font readiness, and bounded GPU capability probe in parallel.
-  // Never block initial reveal or refresh on WebGL shader compilation or DOM snapshots:
-  // glass controls paint their matched CSS frosted surfaces immediately and upgrade cleanly.
-  await Promise.all([fonts, assets, graphicsSettled(220)])
+  // Reveal as soon as fonts and critical above-the-fold images decode.
+  // Hardware GPU capability probing and WebGL glass upgrade run asynchronously
+  // after campus:ready so neither cold loads nor warm refreshes stall.
+  await Promise.all([fonts, assets])
 }
 
 function scheduleIdleGlassWarm() {

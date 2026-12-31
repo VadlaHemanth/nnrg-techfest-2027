@@ -182,7 +182,7 @@ export function createTitleGlow({
     cssH = container.offsetHeight
     const sx = cssW / rect.width
     const sy = cssH / rect.height
-    dpr = Math.min(1.5, devicePixelRatio || 1)
+    dpr = fine.matches ? Math.min(1.5, devicePixelRatio || 1) : 1
     ink.width = visualCanvas.width = Math.ceil(cssW * dpr)
     ink.height = visualCanvas.height = Math.ceil(cssH * dpr)
     mask.setTransform(dpr, 0, 0, dpr, 0, 0)
@@ -272,7 +272,8 @@ export function createTitleGlow({
       return
     }
     const interactive = hoverRunning || smoothStrength > 0.015
-    if (!interactive && lastPaint && now - lastPaint < 32) {
+    const ambientStep = fine.matches ? 32 : 48
+    if (!interactive && lastPaint && now - lastPaint < ambientStep) {
       frame = requestAnimationFrame(draw)
       return
     }

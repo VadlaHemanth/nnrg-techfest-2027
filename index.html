@@ -82,8 +82,10 @@
       <div class="campus-intro-mark">
         <div class="campus-emblem">
           <img
-            data-dark-src="/media/nnrg-logo-dark-384.webp"
-            data-light-src="/media/nnrg-logo-384.webp"
+            data-dark-src="/media/nnrg-logo-dark-192.webp"
+            data-dark-srcset="/media/nnrg-logo-dark-192.webp 1x, /media/nnrg-logo-dark-384.webp 2x"
+            data-light-src="/media/nnrg-logo-192.webp"
+            data-light-srcset="/media/nnrg-logo-192.webp 1x, /media/nnrg-logo-384.webp 2x"
             width="192"
             height="149"
             alt="NNRG Integrated Campus"
@@ -102,8 +104,11 @@
         const isDark = () => root.classList.contains('dark')
         const embImg = document.querySelector('#campus-loader .campus-emblem img')
         if (embImg) {
-          const wanted = isDark() ? embImg.getAttribute('data-dark-src') : embImg.getAttribute('data-light-src')
-          if (wanted) embImg.src = wanted
+          const dark = isDark()
+          const wantedSrc = embImg.getAttribute(dark ? 'data-dark-src' : 'data-light-src')
+          const wantedSet = embImg.getAttribute(dark ? 'data-dark-srcset' : 'data-light-srcset')
+          if (wantedSet) embImg.srcset = wantedSet
+          if (wantedSrc) embImg.src = wantedSrc
           if (embImg.complete) {
             if (embImg.naturalWidth > 0) embImg.parentElement.dataset.ready = 'true'
             else embImg.parentElement.style.display = 'none'
@@ -137,7 +142,7 @@
           }
         }
         const resize = () => {
-          dpr = Math.min(1.5, devicePixelRatio || 1)
+          dpr = fine.matches ? Math.min(1.5, devicePixelRatio || 1) : 1
           w = innerWidth || 1024
           h = innerHeight || 768
           canvas.width = Math.ceil(w * dpr)
@@ -207,7 +212,8 @@
         const draw = (now) => {
           if (dead) return
           const interactive = hoverOn || glowStrength > 0.015
-          if (!interactive && last && now - last < 24) {
+          const minStep = interactive ? 24 : (fine.matches ? 32 : 40)
+          if (last && now - last < minStep) {
             raf = requestAnimationFrame(draw)
             return
           }
@@ -234,9 +240,14 @@
                 ? 'rgba(166, 25, 46, ' + (a * 0.58).toFixed(2) + ')'
                 : 'rgba(122, 18, 42, ' + (a * 0.44).toFixed(2) + ')'
             }
-            ctx.beginPath()
-            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2)
-            ctx.fill()
+            if (p.r < 0.9) {
+              const d = p.r * 2
+              ctx.fillRect(p.x - p.r, p.y - p.r, d, d)
+            } else {
+              ctx.beginPath()
+              ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2)
+              ctx.fill()
+            }
             if (p.r > 1.15 && a > 0.65) {
               ctx.fillStyle = dark
                 ? 'rgba(255, 168, 188, ' + (a * 0.22).toFixed(2) + ')'

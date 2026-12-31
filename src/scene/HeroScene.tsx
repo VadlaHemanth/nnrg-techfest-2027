@@ -12,6 +12,7 @@ const MOBILE_AR = anchorsData.mobile.master.w / anchorsData.mobile.master.h
 
 // Gentle, crisp zoom on the single wide campus shot (never blurs or swaps photos)
 const MAX_ZOOM = 1.12
+let cachedMeasureCtx: CanvasRenderingContext2D | null | undefined
 
 function ramp(x: number, start: number, end: number) {
   return Math.max(0, Math.min(1, (x - start) / Math.max(0.0001, end - start)))
@@ -125,7 +126,10 @@ export function HeroScene() {
       const widestLine = lines.reduce((a, b) => (a.length >= b.length ? a : b))
       let emRatio = widestLine === 'TECH FEST 2027' ? 8.15 : 5.6
       let capRatio = 0.72
-      const meas = document.createElement('canvas').getContext('2d')
+      if (cachedMeasureCtx === undefined) {
+        cachedMeasureCtx = document.createElement('canvas').getContext('2d')
+      }
+      const meas = cachedMeasureCtx
       if (meas) {
         meas.letterSpacing = '-1.5px'
         meas.font = '400 100px "Archivo Black", "Arial Black", sans-serif'

@@ -111,11 +111,6 @@ const LazyDeckCard = memo(function LazyDeckCard({
       const id = requestAnimationFrame(() => setActive(true))
       return () => cancelAnimationFrame(id)
     }
-    const r = node.getBoundingClientRect()
-    if (r.width > 0 && r.top <= window.innerHeight + 420 && r.bottom >= -420) {
-      const id = requestAnimationFrame(() => setActive(true))
-      return () => cancelAnimationFrame(id)
-    }
     return watchDeckCard(node, () => setActive(true))
   }, [eagerCard, active])
 

@@ -78,7 +78,13 @@ export function useGlassActive(options?: {
   const fx = useFxMode()
   const motion = useMotionEnabled()
   const hydrated = useHydrated()
-  const revealed = useSyncExternalStore(subscribeStartup, getStartupSettled, () => false)
+  // Only subscribe to campus:ready when Liquid Glass is actually active; avoids
+  // triggering a full-tree Button/Tabs re-render on default/mobile devices at reveal.
+  const revealed = useSyncExternalStore(
+    fx === 'full' ? subscribeStartup : emptySubscribe,
+    fx === 'full' ? getStartupSettled : () => false,
+    () => false,
+  )
   const deferUntilVisible = Boolean(options?.deferUntilVisible)
   const targetRef = options?.targetRef
 
