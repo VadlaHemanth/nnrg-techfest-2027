@@ -137,6 +137,15 @@ html[data-palette='logo-red']:not(.dark) .campus-welcome-title span {
 }
 
 /* Events Cards, Dept Badges, Tabs & Interactive Accents (non-invasive preview overrides) */
+/* Use the same selected colour on the CSS slider and the WebGL lens. */
+html[data-palette='logo-red'] .tab-track :is(.tab-indicator, [data-glass-highlight]),
+html[data-palette='logo-red'] .tab-track:not(.tab-track-glass):not([data-measured]) [aria-checked=true] {
+  background-color: var(--rose-tint);
+}
+html[data-palette='logo-red'].dark .tab-track :is(.tab-indicator, [data-glass-highlight]),
+html[data-palette='logo-red'].dark .tab-track:not(.tab-track-glass):not([data-measured]) [aria-checked=true] {
+  background-color: #792421;
+}
 html[data-palette='logo-red'] .event-meta span {
   color: #de0301;
 }
