@@ -218,10 +218,7 @@ export const EventDeck = memo(function EventDeck({ title, events }: DeckProps) {
       data-stack={dealing ? 'true' : undefined}
     >
       <div className="deck-head">
-        <div className="deck-heading-group">
-          <h3 className="deck-title">{title}</h3>
-          {count > 1 && <p className="ev-deck-meta">Swipe, drag or use arrow keys</p>}
-        </div>
+        {count > 1 && <p className="ev-deck-meta">Swipe, drag or use arrow keys</p>}
         <p className="ev-counter" aria-hidden="true">
           <span className="ev-counter-now">{pad(count ? current + 1 : 0)}</span>
           <span className="ev-counter-sep">/</span>

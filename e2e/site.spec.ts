@@ -41,12 +41,12 @@ test('parity: no All Events in navbar and all 31 external registration URLs matc
     els.map((el) => (el.getAttribute('href') || '').replace(/\/+$/, '')).sort(),
   )
   expect(renderedUrls).toEqual(expectedUrls)
-  // Confirm all 31 posters use edge-to-edge object-cover (zero black bars)
+  // Each poster fits the photo area without cropping.
   const fitModes = await page
     .locator('#departments ul li img')
     .evaluateAll((els) => els.map((el) => getComputedStyle(el).objectFit))
   expect(fitModes.length).toBe(31)
-  expect(fitModes.every((m) => m === 'cover')).toBe(true)
+  expect(fitModes.every((m) => m === 'contain')).toBe(true)
   expect(errors).toEqual([])
 })
 

@@ -833,12 +833,13 @@ html.motion-off .lite-btn:active { transform: none; }
   overflow-anchor: none;
 }
 .event-controls {
-  display: grid;
-  justify-items: center;
-  gap: 16px;
-  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(8px, 2vw, 24px);
+  margin-top: 10px;
 }
-.event-intro { text-align: center; }
+.event-intro { margin-bottom: 16px; text-align: center; }
 .event-heading {
   margin: 4px 0 0;
   font-size: clamp(2.35rem, 4.4vw, 3.65rem);
@@ -848,7 +849,7 @@ html.motion-off .lite-btn:active { transform: none; }
   color: var(--foreground);
 }
 .event-lede {
-  margin: 6px 0 0;
+  margin: 6px auto 0;
   max-width: 560px;
   font-size: 14px;
   line-height: 1.45;
@@ -857,12 +858,11 @@ html.motion-off .lite-btn:active { transform: none; }
 }
 .event-tools {
   display: flex;
-  flex: none;
   align-items: center;
   gap: 10px;
-  justify-content: center;
+  min-width: 0;
 }
-.event-search { position: relative; width: min(320px, 36vw); border-radius: 999px; }
+.event-search { position: relative; width: min(320px, 36vw); min-width: 0; border-radius: 999px; }
 .event-input, .event-saved {
   background: var(--surface);
   box-shadow: 0 2px 8px #25091408, inset 0 0 0 1px var(--border);
@@ -886,6 +886,7 @@ html.motion-off .lite-btn:active { transform: none; }
 .event-search input::placeholder { color: var(--muted-foreground); }
 .event-search input::-webkit-search-cancel-button { display: none; }
 .event-saved {
+  flex: none;
   height: 48px;
   padding-inline: 16px;
   display: inline-flex;
@@ -946,8 +947,10 @@ html.dark .nnrg-map-frame {
 /* Deck tokens + layout */
 .event-deck {
   --ev-card-w: clamp(238px, 19.65vw, 284px);
-  --ev-card-h: 360px;
-  --ev-stage-h: 426px;
+  --ev-card-copy-h: 249px;
+  --ev-card-h: calc(var(--ev-card-w) * 9 / 16 + var(--ev-card-copy-h));
+  --ev-stage-gutter: 56px;
+  --ev-stage-h: calc(var(--ev-card-h) + var(--ev-stage-gutter));
   --ev-step-1: clamp(188px, 18.9vw, 272px);
   --ev-step-2: clamp(314px, 34vw, 484px);
   --ev-step-3: clamp(398px, 48vw, 628px);
@@ -1032,25 +1035,20 @@ html.dark .event-deck {
 
 .deck-head {
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
+  align-items: center;
   gap: 16px;
   margin-bottom: 4px;
 }
-.deck-heading-group {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
 .deck-title {
   margin: 0;
+  min-width: 0;
   font-size: clamp(17px, 1.6vw, 22px);
   font-weight: 700;
   line-height: 1.04;
   letter-spacing: -.045em;
   color: var(--foreground);
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 .ev-deck-meta {
   margin: 0;
@@ -1062,7 +1060,7 @@ html.dark .event-deck {
   display: inline-flex;
   align-items: baseline;
   gap: 7px;
-  margin: 0 0 4px;
+  margin: 0 0 0 auto;
   line-height: 1;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -1257,8 +1255,7 @@ html.dark .event-deck {
   position: relative;
   isolation: isolate;
   flex: none;
-  height: 112px;
-  border-bottom: 1px solid var(--ev-card-border);
+  aspect-ratio: 16 / 9;
   background: var(--ev-action-bg);
 }
 .event-poster.ev-poster {
@@ -1275,13 +1272,7 @@ html.dark .event-deck {
   width: 100%;
   height: 100%;
 }
-.ev-poster img {
-  object-fit: cover;
-  transition: transform 240ms var(--ease-out);
-}
-@media (hover: hover) {
-  .ev-poster:hover img { transform: scale(1.035); }
-}
+.ev-poster img { object-fit: contain; }
 .ev-bookmark {
   position: absolute;
   top: 10px;
@@ -1495,24 +1486,23 @@ html.dark .event-deck {
   }
 }
 @media (max-width: 960px) {
-  .event-tools { width: min(100%, 490px); }
-  .event-search { flex: 1 1 auto; width: auto; min-width: 0; }
   .event-filter-row { grid-template-columns: minmax(0, 1fr); row-gap: 4px; }
   .event-results { justify-content: space-between; min-height: 40px; padding-block: 0 4px; }
 }
 @media (max-width: 700px) {
   .events-section { padding: clamp(18px, 3vh, 28px) max(16px, env(safe-area-inset-left)) 64px; }
-  .event-controls { gap: 12px; margin-bottom: 8px; }
+  .event-controls { margin-top: 6px; }
   .event-heading { font-size: clamp(1.9rem, 8.4vw, 2.35rem); }
   .event-lede { margin-top: 6px; font-size: 13.5px; }
   .event-tools { gap: 8px; }
+  .event-search { width: clamp(112px, 36vw, 240px); }
   .event-saved { padding-inline: 12px; }
   .event-results { min-height: 38px; font-size: 13px; }
   .event-reset { height: 40px; }
   .event-deck {
     --ev-card-w: min(77vw, 284px);
-    --ev-card-h: 376px;
-    --ev-stage-h: 412px;
+    --ev-card-copy-h: 230px;
+    --ev-stage-gutter: 36px;
     --ev-step-1: calc(var(--ev-card-w) * .74);
     --ev-z-1: -120px;
     --ev-angle: 30deg;
@@ -1521,7 +1511,7 @@ html.dark .event-deck {
     margin-top: 8px;
   }
   .deck-head { gap: 10px; margin-bottom: 4px; }
-  .deck-title { font-size: 19px; }
+  .deck-title { font-size: clamp(16px, 4vw, 19px); }
   .ev-deck-meta { font-size: 11.5px; }
   .ev-counter-now { font-size: 25px; }
   .ev-counter-total { font-size: 13.5px; }
@@ -1556,12 +1546,15 @@ html.dark .event-deck {
   .ev-dot { width: 24px; height: 36px; }
 }
 
+@media (max-width: 420px) {
+  .event-search-icon { display: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ev-slide, .ev-card, .ev-card::before, .ev-halo, .ev-dim, .ev-dot-mark,
   .ev-bookmark, .ev-nav, .ev-title a, .event-actions a, .event-saved {
     transition: none !important;
   }
-  .ev-poster img { transition: none; transform: none; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -1612,7 +1605,6 @@ html.dark .events-section.nnrg-gallery-bg {
 html.dark .hero-nav-solid { background: rgb(11 7 10 / 92%); }
 @media (max-height: 560px) and (min-width: 701px) {
   .events-section { padding-top: 12px; }
-  .event-controls { margin-bottom: 8px; }
   .event-deck { margin-top: 4px; }
   .ev-title { margin-bottom: 6px; font-size: 21px; }
   .ev-meta { gap: 4px; margin-bottom: 8px; }

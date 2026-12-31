@@ -57,7 +57,7 @@ function EventFilter({ query, change }: { query: string; change: (q: string) => 
             <GlassLayer material="clear" surface="hybrid" swell={false} backdrop="section" />
           </Suspense>
         )}
-        <Search aria-hidden className="relative z-1 size-4 shrink-0 text-[var(--muted-foreground)]" />
+        <Search aria-hidden className="event-search-icon relative z-1 size-4 shrink-0 text-[var(--muted-foreground)]" />
         <input
           ref={inputRef}
           disabled={!hydrated}
@@ -155,33 +155,17 @@ export function EventsExplorer({ standalone = false }: { standalone?: boolean })
   }
 
   const Heading = standalone ? 'h1' : 'h2'
+  const deckTitle = savedOnly ? 'Saved Events' : dept?.fullName ?? 'All Events'
   return (
     <section id="departments" aria-labelledby="events-heading" className="events-section nnrg-gallery-bg">
       <div className="mx-auto max-w-[1240px]">
-        <div className="event-controls">
-          <div className="event-intro">
-            <Heading id="events-heading" className="event-heading">
-              Events
-            </Heading>
-            <p className="event-lede">
-              {EVENTS.length} events across {DEPARTMENTS.length} departments
-            </p>
-          </div>
-          <div className="event-tools">
-            <EventFilter key={fieldKey} query={query} change={(q) => update({ q })} />
-            <button
-              type="button"
-              disabled={!hydrated}
-              aria-label={`Saved (${ids.length})`}
-              aria-pressed={savedOnly}
-              onClick={() => update({ view: savedOnly ? 'all' : 'saved' })}
-              className="event-saved"
-            >
-              <Bookmark aria-hidden className="size-4 shrink-0" fill={savedOnly ? 'currentColor' : 'none'} />
-              <span className="hidden sm:inline">Saved</span>
-              <span className="event-saved-count tabular-nums">({ids.length})</span>
-            </button>
-          </div>
+        <div className="event-intro">
+          <Heading id="events-heading" className="event-heading">
+            Events
+          </Heading>
+          <p className="event-lede">
+            {EVENTS.length} events across {DEPARTMENTS.length} departments
+          </p>
         </div>
         <div className="event-filter-row">
           <Tabs
@@ -232,11 +216,29 @@ export function EventsExplorer({ standalone = false }: { standalone?: boolean })
             </div>
           </div>
         </div>
+        <div className="event-controls">
+          <h3 className="deck-title">{deckTitle}</h3>
+          <div className="event-tools">
+            <EventFilter key={fieldKey} query={query} change={(q) => update({ q })} />
+            <button
+              type="button"
+              disabled={!hydrated}
+              aria-label={`Saved (${ids.length})`}
+              aria-pressed={savedOnly}
+              onClick={() => update({ view: savedOnly ? 'all' : 'saved' })}
+              className="event-saved"
+            >
+              <Bookmark aria-hidden className="size-4 shrink-0" fill={savedOnly ? 'currentColor' : 'none'} />
+              <span className="hidden sm:inline">Saved</span>
+              <span className="event-saved-count tabular-nums">({ids.length})</span>
+            </button>
+          </div>
+        </div>
         {filtered.length ? (
           <EventDeck
             key={`${dept?.id}:${q}:${savedOnly}`}
             events={filtered}
-            title={savedOnly ? 'Saved Events' : dept?.fullName ?? 'All Events'}
+            title={deckTitle}
           />
         ) : (
           <div className="py-16">
