@@ -6,6 +6,7 @@ import { ButtonGroup, ButtonGroupItem, ButtonGroupSeparator } from '@/components
 import { DEPARTMENT_BY_ID } from '@/data/departments'
 import type { FestEvent } from '@/data/types'
 import { useHydrated } from '@/lib/glassReady'
+import { preloadEventDetail } from '@/lib/preloadDetails'
 import { getMotionEnabled, useMotionEnabled } from '@/state/motion'
 import { startRegisterRedirect } from '@/state/registerRedirect'
 import { toggleSavedEvent, useSaved } from '@/state/saved'
@@ -76,6 +77,7 @@ export const EventDeck = memo(function EventDeck({ title, events, filtered }: De
       if (cancelled || started) return
       started = true
       window.clearTimeout(timer)
+      preloadEventDetail()
       loadMotionDeck().then(
         (mod) => {
           if (!cancelled) setMotionKit(mod)
@@ -185,7 +187,12 @@ export const EventDeck = memo(function EventDeck({ title, events, filtered }: De
                     'Details on registration form'}
                 </p>
                 <div className="event-actions">
-                  <Link {...details} data-glass-host={glass ? '' : undefined}>
+                  <Link
+                    {...details}
+                    onPointerEnter={preloadEventDetail}
+                    onFocus={preloadEventDetail}
+                    data-glass-host={glass ? '' : undefined}
+                  >
                     {glass && (
                       <Suspense fallback={null}>
                         <GlassLayer

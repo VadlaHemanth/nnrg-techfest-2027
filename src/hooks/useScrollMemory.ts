@@ -43,6 +43,7 @@ export function useScrollMemory() {
       let f2 = 0
       const f1 = requestAnimationFrame(() => {
         hold()
+        if (previous.current?.isConnected) previous.current.focus({ preventScroll: true })
         f2 = requestAnimationFrame(() => {
           hold()
           if (previous.current?.isConnected) previous.current.focus({ preventScroll: true })

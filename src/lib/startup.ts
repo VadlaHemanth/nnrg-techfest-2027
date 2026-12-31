@@ -1,8 +1,8 @@
 import { graphicsSettled } from './capabilities'
 import { getFxMode, setFxDegraded } from './fx'
-import { loadGlassDialog } from '@/components/ui/Dialog'
 import { loadGlassTabs } from '@/components/ui/Tabs'
 import { loadGlassSweep, warmPageSweep } from '@/lib/glassSweep'
+import { preloadEventDetail } from '@/lib/preloadDetails'
 import { getMotionEnabled, pauseForPerformance } from '@/state/motion'
 
 const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
@@ -84,8 +84,7 @@ export function startCurtain() {
     if (getFxMode() === 'full' && getMotionEnabled()) {
       const warm = () => {
         if (getFxMode() !== 'full' || !getMotionEnabled()) return
-        void import('@/pages/EventDetailPage').catch(() => {})
-        void loadGlassDialog().catch(() => {})
+        preloadEventDetail()
       }
       setTimeout(warm, 50)
       // Warm theme sweep shaders after the velvet curtain parts.

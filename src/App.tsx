@@ -7,12 +7,24 @@ import { useScrollMemory } from '@/hooks/useScrollMemory'
 import { EventsPage } from '@/pages/EventsPage'
 import { HomePage } from '@/pages/HomePage'
 
+import { getLoadedEventDetail, loadEventDetail } from '@/lib/preloadDetails'
+
 const EventDetailPage = lazy(() =>
-  import('@/pages/EventDetailPage').then((m) => ({ default: m.EventDetailPage })),
+  loadEventDetail().then((m) => ({ default: m.EventDetailPage })),
 )
-const EventDetailModal = lazy(() =>
-  import('@/pages/EventDetailPage').then((m) => ({ default: m.EventDetailModal })),
+const LazyEventDetailModal = lazy(() =>
+  loadEventDetail().then((m) => ({ default: m.EventDetailModal })),
 )
+
+function EventDetailModalSlot() {
+  const loaded = getLoadedEventDetail()
+  if (loaded) return <loaded.EventDetailModal />
+  return (
+    <Suspense fallback={null}>
+      <LazyEventDetailModal />
+    </Suspense>
+  )
+}
 const SavedPage = lazy(() => import('@/pages/SavedPage').then((m) => ({ default: m.SavedPage })))
 const RegisterPage = lazy(() =>
   import('@/pages/RegisterPage').then((m) => ({ default: m.RegisterPage })),
@@ -56,11 +68,9 @@ export function App() {
         </Routes>
       </Suspense>
       {background && (
-        <Suspense fallback={null}>
-          <Routes>
-            <Route path="/events/:eventId" element={<EventDetailModal />} />
-          </Routes>
-        </Suspense>
+        <Routes>
+          <Route path="/events/:eventId" element={<EventDetailModalSlot />} />
+        </Routes>
       )}
       <div aria-hidden="true" data-glass-skip="" className="nnrg-page-vignette" />
       <ToastRegion />

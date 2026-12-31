@@ -107,12 +107,38 @@ export function Dialog({
     if (glassActive) return
     const el = nativeRef.current
     if (!el) return
+    const root = document.documentElement
+    const lockScroll = () => {
+      const gap = window.innerWidth - root.clientWidth
+      root.dataset.dialogLock = ''
+      root.style.overflow = 'hidden'
+      if (gap > 0) root.style.paddingRight = `${gap}px`
+    }
+    const unlockScroll = () => {
+      delete root.dataset.dialogLock
+      root.style.removeProperty('overflow')
+      root.style.removeProperty('padding-right')
+    }
     if (open) {
       prevFocusRef.current = (document.activeElement as HTMLElement | null) ?? null
+      lockScroll()
       if (!el.open) el.showModal()
     } else if (el.open) {
       el.close()
-      ;(returnFocusTo ?? prevFocusRef.current)?.focus?.()
+      unlockScroll()
+      ;(returnFocusTo ?? prevFocusRef.current)?.focus?.({ preventScroll: true })
+    }
+    return () => {
+      if (el.open) el.close()
+      unlockScroll()
+      const restore = returnFocusTo ?? prevFocusRef.current
+      if (restore?.isConnected) {
+        requestAnimationFrame(() => {
+          if (restore.isConnected && document.activeElement === document.body) {
+            restore.focus({ preventScroll: true })
+          }
+        })
+      }
     }
   }, [glassActive, open, returnFocusTo])
 
@@ -138,7 +164,7 @@ export function Dialog({
           onOpenChange(false)
         }}
         className={cn(
-          'm-auto w-[min(94vw,36rem)] rounded-3xl border border-[#E5DDDF] bg-[#FAF8F5] p-6 text-[#171417] shadow-2xl backdrop:bg-[#110E12]/55 backdrop:backdrop-blur-xs dark:border-white/16 dark:bg-[#180e14]/96 dark:text-[#F8F3F5] dark:backdrop:bg-black/70',
+          'nnrg-native-dialog m-auto w-[min(94vw,36rem)] rounded-[28px] border border-[#E5DDDF] bg-[#FAF8F5]/95 p-6 text-[#171417] shadow-[0_28px_80px_rgba(25,6,14,0.26),inset_0_1px_1px_rgba(255,255,255,0.9)] backdrop-blur-2xl backdrop:bg-[#110E12]/52 backdrop:backdrop-blur-sm dark:border-white/18 dark:bg-[#190d14]/94 dark:text-[#F8F3F5] dark:shadow-[0_28px_80px_rgba(0,0,0,0.62),inset_0_1px_1px_rgba(255,255,255,0.16)] dark:backdrop:bg-black/68',
           className,
         )}
       >
@@ -181,7 +207,7 @@ export function Dialog({
   }
 
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={fallback}>
       <EnhancedDialog
         open={open}
         onOpenChange={onOpenChange}

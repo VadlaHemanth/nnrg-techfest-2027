@@ -1160,6 +1160,62 @@ html.dark .hero-nav-solid { background: rgb(11 7 10 / 92%); }
   .event-copy p { margin: 4px 0 10px; }
 }
 
+/* Viewport-wide top-to-bottom theme sweep fallback (Motion On + lite) */
+@keyframes nnrg-theme-top-clip {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+@keyframes nnrg-theme-ribbon {
+  0% { transform: translate3d(0, -100%, 0); opacity: 0; }
+  12% { opacity: 0.95; }
+  88% { opacity: 0.85; }
+  100% { transform: translate3d(0, 102vh, 0); opacity: 0; }
+}
+html[data-theme-sweep="top"]::view-transition-old(root) {
+  animation: none;
+  z-index: 1;
+}
+html[data-theme-sweep="top"]::view-transition-new(root) {
+  animation: nnrg-theme-top-clip 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  z-index: 2;
+}
+.nnrg-theme-sweep-ribbon {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 54px;
+  z-index: 9998;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(255, 198, 210, 0.24) 44%,
+    rgba(255, 245, 248, 0.72) 52%,
+    rgba(166, 25, 46, 0.26) 62%,
+    transparent 100%
+  );
+  animation: nnrg-theme-ribbon 540ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Smooth GPU-composited entrance for Event Details native frosted glass dialog */
+@keyframes nnrg-dialog-in {
+  from { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.97); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes nnrg-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.motion-off) .nnrg-native-dialog[open] {
+    animation: nnrg-dialog-in 210ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  html:not(.motion-off) .nnrg-native-dialog[open]::backdrop {
+    animation: nnrg-backdrop-in 190ms ease-out both;
+  }
+}
+
 /* Branded Welcome Loader + Theatrical Layered Pleated Black Cherry Velvet Curtain Reveal */
 .campus-intro {
   position: fixed;

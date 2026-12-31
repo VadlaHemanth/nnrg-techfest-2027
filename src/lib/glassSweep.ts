@@ -16,11 +16,22 @@ export function loadGlassSweep(): Promise<SweepModule> {
   return sweepPromise
 }
 
+function reducedMotion(): boolean {
+  if (typeof window === 'undefined') return true
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
 function sweepAllowed(): boolean {
   if (typeof window === 'undefined') return false
   if (getFxMode() !== 'full' || !getMotionEnabled()) return false
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false
+  if (reducedMotion()) return false
   return typeof document.startViewTransition === 'function'
+}
+
+function liteThemeSweepAllowed(): boolean {
+  if (typeof window === 'undefined') return false
+  if (!getMotionEnabled() || reducedMotion()) return false
+  return true
 }
 
 /**
@@ -37,7 +48,7 @@ export function refreshAllGlass(): void {
 }
 
 /** Idle-warm the sweep WebGL shaders once full glass + motion are active. */
-export function warmPageSweep(anchor?: Element | null, from: SweepFrom = 'center'): () => void {
+export function warmPageSweep(anchor?: Element | null, from: SweepFrom = 'top'): () => void {
   if (!sweepAllowed()) return () => {}
   let stop = () => {}
   let cancelled = false
@@ -55,31 +66,70 @@ export function warmPageSweep(anchor?: Element | null, from: SweepFrom = 'center
 }
 
 /**
- * Run official Liquid Glass sweepPage for theme toggle (instant fallback when Motion Off / lite / no WebGL).
+ * Lightweight viewport-wide top-to-bottom theme sweep for Motion On without WebGL2 Liquid Glass.
+ * Uses GPU-composited View Transition clip-path when available plus a subtle luminous glass ribbon.
  */
-export function runThemeSweep(originEl: Element | null | undefined, applyTheme: () => void): void {
+function runLiteTopThemeSweep(applyTheme: () => void): void {
+  const root = document.documentElement
+  const spawnRibbon = () => {
+    const ribbon = document.createElement('div')
+    ribbon.className = 'nnrg-theme-sweep-ribbon'
+    ribbon.setAttribute('aria-hidden', 'true')
+    ribbon.setAttribute('data-glass-skip', '')
+    document.body.appendChild(ribbon)
+    window.setTimeout(() => ribbon.remove(), 620)
+  }
+
+  if (typeof document.startViewTransition === 'function') {
+    root.dataset.themeSweep = 'top'
+    spawnRibbon()
+    try {
+      const vt = document.startViewTransition(() => {
+        applyTheme()
+        refreshAllGlass()
+      })
+      void vt.finished.finally(() => {
+        delete root.dataset.themeSweep
+      })
+      return
+    } catch {
+      delete root.dataset.themeSweep
+    }
+  }
+
+  spawnRibbon()
+  applyTheme()
+  refreshAllGlass()
+}
+
+/**
+ * Run viewport-wide top-to-bottom Liquid Glass sweep for theme toggling in BOTH directions
+ * (never button-origin / radial). Uses genuine Liquid Glass when supported, lightweight top-down
+ * fallback when Motion On (lite), and instant swap when Motion Off or reduced motion.
+ */
+export function runThemeSweep(_originEl: Element | null | undefined, applyTheme: () => void): void {
   if (!sweepAllowed()) {
-    applyTheme()
-    refreshAllGlass()
+    if (liteThemeSweepAllowed()) {
+      runLiteTopThemeSweep(applyTheme)
+    } else {
+      applyTheme()
+      refreshAllGlass()
+    }
     return
   }
   const run = (mod: SweepModule) => {
-    const origin =
-      originEl && originEl.isConnected
-        ? mod.sweepFrom(originEl, 'center')
-        : { at: { x: window.innerWidth - 40, y: 32 }, from: 'center' as SweepFrom }
     const started = mod.sweepPage({
-      ...origin,
-      from: 'center',
+      at: { x: window.innerWidth / 2, y: 0 },
+      from: 'top',
       under: null,
       tune: {
-        gather: 80,
-        snap: 120,
-        run: 620,
-        release: 380,
-        letGo: 200,
-        hold: 0.28,
-        strike: 0.45,
+        gather: 60,
+        snap: 100,
+        run: 640,
+        release: 360,
+        letGo: 180,
+        hold: 0.22,
+        strike: 0.36,
         peek: 0.04,
       },
       work: Promise.resolve(),
@@ -89,8 +139,7 @@ export function runThemeSweep(originEl: Element | null | undefined, applyTheme: 
       },
     })
     if (!started) {
-      applyTheme()
-      refreshAllGlass()
+      runLiteTopThemeSweep(applyTheme)
     } else {
       window.setTimeout(refreshAllGlass, 760)
     }
@@ -99,8 +148,7 @@ export function runThemeSweep(originEl: Element | null | undefined, applyTheme: 
     run(cachedSweep)
   } else {
     void loadGlassSweep().then(run, () => {
-      applyTheme()
-      refreshAllGlass()
+      runLiteTopThemeSweep(applyTheme)
     })
   }
 }
