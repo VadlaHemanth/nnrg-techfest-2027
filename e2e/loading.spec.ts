@@ -51,7 +51,7 @@ test('Logo Red and the full light logo are the defaults in both themes', async (
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
     await expect(page.locator('header img')).toHaveAttribute('src', '/media/nnrg-logo-192.webp')
     await expect(page.locator('footer img').last()).toHaveAttribute('src', '/media/nnrg-logo-192.webp')
-    await expect(page.locator('link[rel=icon]').first()).toHaveAttribute('href', '/media/favicon-nnrg-16.png')
+    await expect(page.locator('link[rel=icon]').first()).toHaveAttribute('href', '/media/favicon-nnrg-16.png?v=round2')
     await expect(page.locator('#departments .tab-indicator')).toHaveCSS(
       'background-color', theme === 'light' ? 'rgb(253, 236, 235)' : 'rgb(121, 36, 33)',
     )

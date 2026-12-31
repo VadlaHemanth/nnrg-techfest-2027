@@ -306,14 +306,12 @@ html.dark .nnrg-page-vignette {
   }
 }
 
-/* A single line can use the full sky band on landscape phones. */
+/* Keep NNRG on its own line even when the sky is shallow. */
 @media (orientation: landscape) and (max-height: 649px), (min-aspect-ratio: 19/10) {
   .hero-type-position {
-    width: 13em;
-    font-size: max(24px, min(7.1vw, (35lvh - var(--header-h) - 10px) / 0.98,
-      (100lvh - var(--header-h) - 61px - 25.25vw) / 0.96));
+    font-size: min(9.65vw, (35lvh - var(--header-h) - 9px) / 1.78,
+      max(20px, (100lvh - var(--header-h) - 61px - 25.25vw) / 1.8));
   }
-  .hero-type-position h1 { flex-direction: row; justify-content: center; gap: 0.25em; }
   .campus-actions { padding-bottom: max(8px, env(safe-area-inset-bottom)); gap: 0; }
   .hero-reveal { order: -1; }
   .hero-scroll-cue { display: none; }
