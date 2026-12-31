@@ -1,3 +1,4 @@
+import anchors from '../src/scene/anchors.json' with { type: 'json' }
 import { allowTestRenderer } from './glassProbe'
 import { expect, test, type Page } from '@playwright/test'
 
@@ -8,7 +9,7 @@ const open = async (page: Page) => {
   await expect(page.locator('.event-deck')).toHaveAttribute('data-dealing', 'true')
 }
 
-test('full campus at rest, title emerges behind roof, slight zoom on same photo, and seamless fade into Events', async ({ page, isMobile }) => {
+test('full campus at rest, title emerges behind roof, entrance zoom on same photo, and seamless fade into Events', async ({ page, isMobile }) => {
   const media: string[] = []
   page.on('request', request => {
     const path = new URL(request.url()).pathname
@@ -58,27 +59,29 @@ test('full campus at rest, title emerges behind roof, slight zoom on same photo,
   expect(media.some(url => /hero-v2|gate-|portico-/.test(url))).toBe(false)
 
   // Scroll into title emergence: title rises cleanly behind real roof and stays risen on forward progress
-  await go(0.45)
+  await go(0.23)
   await expect(title).toHaveCSS('opacity', '1')
-  const risenY = await page.evaluate(() => window.__nnrgTitleY ?? 999)
-  expect(risenY).toBeLessThan(1)
   const width0 = (await world1.boundingBox())!.width
+  expect(await page.evaluate(() => window.__nnrgTitleY ?? 0)).toBeGreaterThan(10)
+  await go(0.42)
+  await expect.poll(() => page.evaluate(() => window.__nnrgTitleY ?? 999)).toBeLessThan(1)
+  await expect(title).toHaveCSS('opacity', '1')
+  expect((await world1.boundingBox())!.width / width0).toBeCloseTo(1, 3)
   const stars = () => page.evaluate(() => window.__nnrgQA?.ambientStarsSpawned ?? 0)
   await expect.poll(stars).toBeGreaterThan(0)
 
-  // Forward progression applies only slight smooth zoom (~1.1-1.15x) on the SAME photo while keeping title risen
-  await go(0.95)
-  await expect
-    .poll(() => page.evaluate(() => (window as Window & { __nnrgZoom?: number }).__nnrgZoom ?? 0))
-    .toBeGreaterThan(1.08)
+  // No dissolve while the four pillars move into frame.
+  await go(0.83)
+  const peak = isMobile ? 1.48 : 1.34
+  await expect.poll(async () => (await world1.boundingBox())!.width / width0).toBeCloseTo(peak, 3)
+  await expect(page.locator('.hero-fade-veil')).toHaveCSS('opacity', '0')
   expect(await page.evaluate(() => window.__nnrgTitleY ?? 999)).toBeLessThan(1)
-  const zoomNow = await page.evaluate(() => (window as Window & { __nnrgZoom?: number }).__nnrgZoom ?? 0)
-  expect(zoomNow).toBeLessThanOrEqual(1.16)
-  const widthEnd = (await world1.boundingBox())!.width
-  expect(widthEnd / width0).toBeGreaterThan(1.05)
-  expect(widthEnd / width0).toBeLessThan(1.16)
   expect(media.some(url => url.includes('portico-'))).toBe(false)
   await expect.poll(stars).toBeGreaterThan(await stars())
+
+  await go(0.92)
+  await expect.poll(() => page.locator('.hero-fade-veil').evaluate(el => Number(getComputedStyle(el).opacity))).toBeCloseTo(0.5, 1)
+  expect((await world1.boundingBox())!.width / width0).toBeCloseTo(peak, 3)
 
   // Seamless fade into Events (no blades, no lingering rAF loop)
   await page.locator('#departments').evaluate(el => el.scrollIntoView({ behavior: 'instant' }))
@@ -90,6 +93,42 @@ test('full campus at rest, title emerges behind roof, slight zoom on same photo,
   await expect.poll(stars).toBeGreaterThan(await stars())
   await go(0)
   await expect(title).toHaveCSS('opacity', '0')
+})
+
+test('camera keeps the roof, title and pillar centre clear across aspect ratios', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Explicitly sizes the viewport from phone to ultrawide')
+  await open(page)
+  await page.evaluate(() => document.fonts.ready)
+  for (const [width, height] of [[320, 568], [390, 844], [568, 320], [844, 390], [768, 1024], [1024, 768], [1440, 900], [2560, 1080]]) {
+    await page.setViewportSize({ width, height })
+    const model = width / height <= 0.8 ? anchors.mobile : anchors.desktop
+    const camera = await page.evaluate(async ({ master, portico, signTopY }) => {
+      const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect()
+      const go = async (p: number) => {
+        scrollTo(0, (rect('#home').height - rect('.campus-stage').height) * p)
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      }
+      await go(0.42)
+      const lifted = rect('h1')
+      await go(0.83)
+      const world = rect('.hero-world')
+      const title = rect('h1')
+      const cta = rect('.campus-actions a')
+      const x = world.x + world.width * (portico.colLeftOuter + portico.colRightOuter) / (2 * master.w)
+      const right = world.x + world.width * portico.colRightOuter / master.w
+      const steps = world.y + world.height * portico.stepsBottom / master.h
+      const sign = world.y + world.height * signTopY / master.h
+      const covered = world.left <= 1 && world.right >= innerWidth - 1 && world.top <= 1 && world.bottom >= innerHeight - 1
+      const clear = cta.top >= steps || cta.left >= right
+      const fits = title.left >= 0 && title.right <= innerWidth && title.top > rect('header').bottom &&
+        title.top <= lifted.top + 1 && title.bottom < sign
+      await go(0)
+      const home = rect('.campus-actions a')
+      return { covered, fits, clear, centred: Math.abs(x - innerWidth / 2) < 1,
+        restored: Math.abs(home.left + home.width / 2 - innerWidth / 2) < 1 }
+    }, model)
+    expect(camera, `${width}×${height}`).toEqual({ covered: true, fits: true, clear: true, centred: true, restored: true })
+  }
 })
 
 test('a fresh Events link overrides an old homepage offset and reverse scroll wakes the stars', async ({ page }) => {

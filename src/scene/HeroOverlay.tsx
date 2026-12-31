@@ -9,7 +9,7 @@ export function HeroOverlay({ onExplore }: {
     <div className="campus-controls pointer-events-none absolute inset-x-0 top-0 z-40 flex items-end justify-center">
       <div aria-hidden className="hero-edge-vignette absolute inset-0" />
       <div aria-hidden className="hero-bottom-scrim absolute inset-x-0 bottom-0 h-52" />
-      <div className="safe-x relative mx-auto flex w-full max-w-[1440px] flex-col items-center gap-3 pb-[max(20px,env(safe-area-inset-bottom))] text-center md:gap-3.5 md:pb-9">
+      <div className="campus-actions safe-x relative mx-auto flex w-fit flex-col items-center gap-3 pb-[max(20px,env(safe-area-inset-bottom))] text-center md:gap-3.5 md:pb-9">
         <Button
           asChild
           size="lg"

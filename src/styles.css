@@ -167,7 +167,7 @@ html.dark .nnrg-page-vignette {
 
 /* Reserve the native scroll distance before hydration.
    Single full campus photo rests cleanly; title emerges behind the roof,
-   slight zoom eases toward the building, then dissolves seamlessly into Events. */
+   zoom centres the entrance, then dissolves seamlessly into Events. */
 .nnrg-hero-track {
   position: relative;
   min-height: 235lvh;
@@ -191,10 +191,12 @@ html.dark .nnrg-page-vignette {
 .hero-world {
   position: absolute;
   left: 50%;
-  top: 50%;
-  width: max(100%, 177.778lvh);
-  aspect-ratio: 16 / 9;
-  transform: translate3d(-50%, -50%, 0);
+  /* Pin the sign to its position in the master, even on ultrawide screens. */
+  --sign: calc(330 / 941);
+  top: calc(100% * var(--sign));
+  width: max(100%, 100lvh * 1672 / 941);
+  aspect-ratio: 1672 / 941;
+  translate: -50% calc(-100% * var(--sign));
   transform-origin: center center;
   contain: layout style;
 }
@@ -228,9 +230,18 @@ html.dark .nnrg-page-vignette {
 .hero-type-position {
   position: absolute;
   left: 50%;
-  top: 12%;
-  transform: translateX(-50%);
-  width: max-content;
+  /* Reserve the final type box before either hydration or font loading.
+     The mask covers the top 56% of the wide master and 50% of portrait. */
+  bottom: calc(100% - 100% * var(--sign) / 0.56 + 0.08em);
+  translate: -50% 0;
+  transform-origin: bottom center;
+  font-size: min(8.3vw, (35lvh - var(--header-h) - 20px) / 2.04);
+  width: 9.4em;
+}
+.nnrg-title-tail {
+  display: flex;
+  align-items: center;
+  gap: 0.25em;
 }
 .nnrg-title-move { position: relative; }
 
@@ -262,6 +273,7 @@ html.dark .nnrg-page-vignette {
 @media (max-aspect-ratio: 4/5) {
   .nnrg-hero-track { min-height: 220lvh; }
   .hero-world {
+    --sign: calc(1690 / 3840);
     width: max(100%, 56.25lvh);
     aspect-ratio: 9 / 16;
   }
@@ -272,9 +284,27 @@ html.dark .nnrg-page-vignette {
     -webkit-mask-size: 100% 200%;
     mask-size: 100% 200%;
   }
-  @media (width < 600px) {
-    .nnrg-title-line:nth-child(3) { margin-top: 0.14em; }
+  .hero-type-position {
+    bottom: calc(100% - 100% * var(--sign) / 0.5 + 0.08em);
+    font-size: min(8.3vw, (44lvh - var(--header-h) - 20px) / 2.04);
   }
+  @media (width < 600px) {
+    .hero-type-position {
+      font-size: min(14vw, (44lvh - var(--header-h) - 20px) / 2.9);
+      width: 6em;
+    }
+    .nnrg-title-tail { flex-direction: column; gap: 0.14em; }
+  }
+}
+
+/* A single line can use the full sky band on landscape phones. */
+@media (orientation: landscape) and (max-height: 649px) {
+  .hero-type-position {
+    width: 13em;
+    font-size: min(7vw, (35lvh - var(--header-h) - 14px) / 1.18);
+  }
+  .hero-type-position h1 { flex-direction: row; justify-content: center; gap: 0.25em; }
+  .campus-actions { padding-bottom: max(10px, env(safe-area-inset-bottom)); gap: 6px; }
 }
 
 /* SSR and hydration keep title hidden behind roof until scroll/Explore in Motion On. */
@@ -1441,7 +1471,8 @@ html:not(.dark) .campus-welcome-kicker {
   color: rgba(69, 13, 32, 0.78);
 }
 .campus-welcome-title {
-  font: 400 clamp(18px, 4.4vw, 24px)/1.12 var(--font-display);
+  width: 100%;
+  font: 400 clamp(16px, 4.4vw, 24px)/1.12 var(--font-display);
   letter-spacing: 0.04em;
   color: #fff9f5;
   text-shadow: 0 2px 18px rgba(0, 0, 0, 0.42);

@@ -2,6 +2,10 @@ import { useEffect, useRef, type MouseEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { getMotionEnabled, subscribeMotion } from '@/state/motion'
 
+export const LIFT_END = 0.42
+export const ZOOM_END = 0.82
+export const FADE_START = 0.84
+
 export function useExploreEvents() {
   const navigate = useNavigate()
   const location = useLocation()
@@ -49,18 +53,34 @@ export function useExploreEvents() {
       active.current = null
     })
 
-    // Smooth, interruptible playback across title rise, gentle zoom, and seamless fade into Events.
-    const distance = target - from
-    const duration = Math.max(850, Math.min(2600, 2350 * distance / home.offsetHeight))
-    let elapsed = 0
+    // Keep the native scroll range. Each leg plays only its remaining fraction
+    // when Explore is pressed partway through a manual scroll.
+    const track = home.offsetHeight - home.firstElementChild!.clientHeight
+    const stops = [
+      [track * LIFT_END, 1300],
+      [track * ZOOM_END, 1100],
+      [track * FADE_START, 60],
+      [track, 360],
+      [target, 920],
+    ]
+    let leg = 0
+    while (stops[leg][0] <= from) leg++
+    const start = leg ? stops[leg - 1][0] : 0
+    let elapsed = stops[leg][1] * (from - start) / (stops[leg][0] - start)
     let previous = 0
     function tick(now: number) {
       if (signal.aborted) return
       if (previous) elapsed += Math.min(now - previous, 64)
       previous = now
+      while (leg < stops.length - 1 && elapsed >= stops[leg][1]) {
+        elapsed -= stops[leg++][1]
+      }
+      const [end, duration] = stops[leg]
+      const begin = leg ? stops[leg - 1][0] : 0
       const t = Math.min(1, elapsed / duration)
-      const ease = t < 0.1 ? (t * t) / 0.18 : t > 0.9 ? 1 - (1 - t) ** 2 / 0.18 : (t - 0.05) / 0.9
-      window.scrollTo({ top: from + distance * ease, behavior: 'instant' })
+      // HeroScene eases the camera. Only ease the final move to the heading here.
+      const progress = leg === stops.length - 1 ? t * t * (3 - 2 * t) : t
+      window.scrollTo({ top: begin + (end - begin) * progress, behavior: 'instant' })
       if (t === 1) {
         cancel()
         finish()
