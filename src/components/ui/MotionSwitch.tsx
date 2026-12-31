@@ -1,15 +1,12 @@
-import { lazy, Suspense } from 'react'
-import { useGlassActive } from '@/lib/glassReady'
 import { cn } from '@/lib/utils'
-
-const LazyGlassSwitch = lazy(() =>
-  import('@/components/liquid-glass/controls/Switch').then((m) => ({ default: m.Switch })),
-)
 
 export interface MotionSwitchProps {
   checked: boolean
   onChange: (checked: boolean) => void
   label?: string
+  'aria-label'?: string
+  title?: string
+  disabled?: boolean
   size?: 'sm' | 'md' | 'lg'
   className?: string
   dark?: boolean
@@ -19,6 +16,9 @@ function NativeSwitchFallback({
   checked,
   onChange,
   label,
+  'aria-label': ariaLabel,
+  title,
+  disabled = false,
   size = 'sm',
   className,
   dark = false,
@@ -41,15 +41,19 @@ function NativeSwitchFallback({
           : 'translate-x-[3px]'
 
   return (
-    <span className={cn('inline-flex items-center gap-2', className)}>
+    <span className={cn('inline-flex items-center gap-2', disabled && 'opacity-55', className)} title={title}>
       <button
         type="button"
         role="switch"
         aria-checked={checked}
-        aria-label={label ?? 'Motion effects'}
-        onClick={() => onChange(!checked)}
+        aria-label={ariaLabel ?? label ?? 'Liquid Glass'}
+        disabled={disabled}
+        onClick={() => {
+          if (!disabled) onChange(!checked)
+        }}
         className={cn(
-          'relative inline-flex shrink-0 cursor-pointer items-center rounded-full border transition-colors duration-150',
+          'relative inline-flex shrink-0 items-center rounded-full border transition-colors duration-150',
+          disabled ? 'cursor-not-allowed' : 'cursor-pointer',
           dims,
           checked
             ? 'border-[#A6192E] bg-[#A6192E]'
@@ -83,24 +87,7 @@ function NativeSwitchFallback({
 }
 
 export function MotionSwitch(props: MotionSwitchProps) {
-  const glassActive = useGlassActive()
-
-  if (!glassActive) {
-    return <NativeSwitchFallback {...props} />
-  }
-
-  return (
-    <span className={cn('inline-flex items-center', props.className)}>
-      <Suspense fallback={<NativeSwitchFallback {...props} />}>
-        <LazyGlassSwitch
-          checked={props.checked}
-          onChange={props.onChange}
-          label={props.label ?? 'Motion'}
-          size={props.size ?? 'sm'}
-          color="#A6192E"
-          theme={props.dark ? 'dark' : 'light'}
-        />
-      </Suspense>
-    </span>
-  )
+  // Always use the crisp lightweight switch so the header never spawns a second
+  // independent WebGL2 context alongside engine.ts on cold load or refresh.
+  return <NativeSwitchFallback {...props} />
 }

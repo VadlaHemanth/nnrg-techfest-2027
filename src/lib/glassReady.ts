@@ -4,6 +4,49 @@ import { useFxMode } from '@/lib/fx'
 
 const emptySubscribe = () => () => {}
 
+let startupSettled =
+  typeof document !== 'undefined' && !document.documentElement.hasAttribute('data-campus-loading')
+const startupListeners = new Set<() => void>()
+let startupListening = false
+
+function ensureStartupListener() {
+  if (startupSettled || startupListening || typeof window === 'undefined') return
+  startupListening = true
+  const release = () => {
+    if (startupSettled) return
+    // Yield one frame so the loader dissolve & first painted frame commit before WebGL compile begins.
+    requestAnimationFrame(() => {
+      if (startupSettled) return
+      startupSettled = true
+      for (const l of startupListeners) l()
+      startupListeners.clear()
+    })
+  }
+  if (!document.documentElement.hasAttribute('data-campus-loading')) {
+    release()
+    return
+  }
+  window.addEventListener('campus:ready', release, { once: true })
+  window.addEventListener('campus:timeout', release, { once: true })
+}
+
+function subscribeStartup(listener: () => void): () => void {
+  if (startupSettled || typeof window === 'undefined') return () => {}
+  ensureStartupListener()
+  startupListeners.add(listener)
+  return () => {
+    startupListeners.delete(listener)
+  }
+}
+
+function getStartupSettled(): boolean {
+  if (typeof document === 'undefined') return false
+  if (!startupSettled && !document.documentElement.hasAttribute('data-campus-loading')) {
+    ensureStartupListener()
+  }
+  return startupSettled
+}
+
 export function useHydrated(): boolean {
   return useSyncExternalStore(
     emptySubscribe,
@@ -35,13 +78,14 @@ export function useGlassActive(options?: {
   const fx = useFxMode()
   const motion = useMotionEnabled()
   const hydrated = useHydrated()
+  const revealed = useSyncExternalStore(subscribeStartup, getStartupSettled, () => false)
   const deferUntilVisible = Boolean(options?.deferUntilVisible)
   const targetRef = options?.targetRef
 
   const [visible, setVisible] = useState(false)
 
   useEffect(() => {
-    if (!deferUntilVisible || visible || !hydrated || fx !== 'full') return
+    if (!deferUntilVisible || visible || !hydrated || !revealed || fx !== 'full') return
     const el = targetRef?.current
     if (!el || typeof IntersectionObserver === 'undefined') return
     const io = new IntersectionObserver(
@@ -55,9 +99,9 @@ export function useGlassActive(options?: {
     )
     io.observe(el)
     return () => io.disconnect()
-  }, [deferUntilVisible, visible, hydrated, fx, targetRef])
+  }, [deferUntilVisible, visible, hydrated, revealed, fx, targetRef])
 
-  if (!motion || !hydrated || fx !== 'full') return false
+  if (!motion || !hydrated || !revealed || fx !== 'full') return false
   if (deferUntilVisible) return visible
   return true
 }

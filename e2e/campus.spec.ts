@@ -147,19 +147,13 @@ test('Explore follows the remaining camera, then hands off to the event heading'
 
 test('wheel, keyboard, touch and navigation can interrupt Explore', async ({ page, isMobile }) => {
   const explore = page.getByRole('link', { name: 'Explore Events' })
-  for (const method of isMobile ? ['touch', 'motion'] : ['wheel', 'keyboard', 'navigation']) {
+  for (const method of isMobile ? ['touch', 'navigation'] : ['wheel', 'keyboard', 'navigation']) {
     await open(page)
     await explore.click()
     await page.waitForFunction(() => scrollY > 80)
     if (method === 'navigation') {
       await page.locator('header').getByRole('link', { name: 'Register', exact: true }).click()
       await expect(page.locator('#events-heading')).toBeInViewport()
-    } else if (method === 'motion') {
-      await page
-        .locator('header')
-        .getByRole('button', { name: /Motion On/ })
-        .tap()
-      await expect(page.locator('html')).toHaveAttribute('data-motion', 'off')
     } else if (method === 'touch') await page.touchscreen.tap(50, 260)
     else if (method === 'wheel') await page.mouse.wheel(0, -50)
     else await page.keyboard.press('Escape')
@@ -170,7 +164,7 @@ test('wheel, keyboard, touch and navigation can interrupt Explore', async ({ pag
   }
 })
 
-test('static devices skip camera, glass, gate and entrance requests, with working Explore and About', async ({
+test('constrained devices disable Liquid Glass while keeping lightweight motion, and reduced motion stays static', async ({
   page,
   isMobile,
 }) => {
@@ -178,6 +172,12 @@ test('static devices skip camera, glass, gate and entrance requests, with workin
   page.on('request', (r) => requests.push(r.url()))
   await page.addInitScript(() => Object.defineProperty(navigator, 'deviceMemory', { value: 1 }))
   await page.goto('/')
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'on')
+  await expect(page.locator('html')).toHaveAttribute('data-glass', 'unavailable')
+  expect(
+    requests.filter((u) => /glass-layer|glass-button|glass-dialog|glass-sweep|portico-|gate-/.test(u)),
+  ).toEqual([])
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'off')
   await expect(page.locator('#home + #departments')).toHaveCount(1)
   await expect
@@ -195,13 +195,6 @@ test('static devices skip camera, glass, gate and entrance requests, with workin
   expect(await photo.evaluate((img: HTMLImageElement) => img.currentSrc)).toContain(
     isMobile ? 'about-m' : 'about-d',
   )
-  expect(
-    requests.filter((u) =>
-      /vendor-gsap|cameraRuntime|glass-layer|glass-button|MotionDeck|portico-|gate-(d|m)-|sky-(d|m)-|trees-(d|m)-|campus-(d|m)-fg-/.test(
-        u,
-      ),
-    ),
-  ).toEqual([])
   await expect(page.locator('#team [aria-pressed]')).toHaveCount(0)
   await page.goto('/#team', { waitUntil: 'networkidle' })
   await expect(page.locator('.event-deck')).toHaveAttribute('data-deck-ready', '')
@@ -335,7 +328,7 @@ test('logo loader waits for delayed photo, does not dismiss on tap, replays on w
   await expect(page.getByRole('link', { name: 'Explore Events' })).toBeVisible()
 })
 
-test('events search keeps genuine glass without white box or overlap across Motion toggles', async ({
+test('events search keeps genuine glass without white box or overlap across Liquid Glass toggles', async ({
   page,
   isMobile,
   browserName,
@@ -343,10 +336,11 @@ test('events search keeps genuine glass without white box or overlap across Moti
   test.skip(browserName !== 'chromium', 'WebGL2 glass verification runs in Chromium')
   await page.addInitScript(() => {
     localStorage.setItem('nnrg.theme.v1', 'light')
-    localStorage.setItem('nnrg.motion.v1', 'on')
+    localStorage.setItem('nnrg.glass.v1', 'on')
   })
   await page.goto('/events?fx=full')
-  await expect(page.locator('html')).not.toHaveAttribute('data-campus-loading', '', { timeout: 30000 })
+  await expect(page.locator('html')).not.toHaveAttribute('data-campus-loading', '', { timeout: 15000 })
+  await expect(page.locator('.event-search [data-glass-ready]')).toBeVisible({ timeout: 30000 })
   const check = async (expectGlass: boolean) => {
     const info = await page.evaluate(() => {
       const s = document.querySelector('.event-search')!
@@ -386,12 +380,15 @@ test('events search keeps genuine glass without white box or overlap across Moti
     }
   }
   await check(true)
-  const toggle = page.locator('header').getByRole(isMobile ? 'button' : 'switch', { name: /^Motion/ })
+  const toggle = page.locator('header').getByRole(isMobile ? 'button' : 'switch', { name: /Glass/i })
   await (isMobile ? toggle.tap() : toggle.click())
-  await expect(page.locator('html')).toHaveAttribute('data-motion', 'off')
+  await expect(page.locator('html')).toHaveAttribute('data-glass', 'off')
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'on')
+  await expect(page.locator('[data-glass-host]')).toHaveCount(0)
   await check(false)
   await (isMobile ? toggle.tap() : toggle.click())
-  await expect(page.locator('.event-search [data-glass-ready]')).toBeVisible({ timeout: 25000 })
+  await expect(page.locator('html')).toHaveAttribute('data-glass', 'on')
+  await expect(page.locator('.event-search [data-glass-ready]')).toBeVisible({ timeout: 30000 })
   await check(true)
 })
 

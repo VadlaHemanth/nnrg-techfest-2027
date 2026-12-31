@@ -80,15 +80,10 @@ export function useCardGlass(root: RefObject<HTMLElement | null>, deckKey: strin
           if (entry.isIntersecting) visible.add(el)
           else visible.delete(el)
         }
-        // Allow immediate initial selection on cold load before any scroll so startup
-        // loader readiness resolves promptly; during scroll wait for scrollend/idle.
+        // Stagger initial card-glass attachment slightly so header and tabs glass
+        // render cleanly first without competing on cold load or refresh.
         if (!hasScrolled && !chosen && visible.size) {
-          if (!frame) {
-            frame = requestAnimationFrame(() => {
-              frame = 0
-              if (!scrolling && !touching) select()
-            })
-          }
+          settle(280)
           return
         }
         if (!scrolling && !touching) settle(240)

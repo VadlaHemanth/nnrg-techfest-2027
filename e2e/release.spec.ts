@@ -126,11 +126,11 @@ test('front poster is ready, dragging it stays put without opening a link, Next 
   await expect(page.getByRole('searchbox')).toHaveValue('')
 })
 
-test('Register jumps straight to Events and toggling motion preserves the active section and selection', async ({
+test('Register jumps straight to Events and toggling Liquid Glass or reduced motion preserves the active section and selection', async ({
   page,
   isMobile,
 }) => {
-  await page.goto('/?fx=lite')
+  await page.goto('/?fx=full')
   await expect(page.locator('.event-deck')).toHaveAttribute('data-dealing', 'true')
   await page.locator('header').getByRole('link', { name: 'Register', exact: true }).click()
   const section = page.locator('#departments')
@@ -138,15 +138,18 @@ test('Register jumps straight to Events and toggling motion preserves the active
   await expect(section.locator('article img').first()).toHaveJSProperty('naturalWidth', 800)
   await section.getByRole('radio', { name: /CSE \(AI/ }).click()
   await expect(section.locator('[data-deck-card]')).toHaveCount(6)
-  const toggle = page.locator('header').getByRole(isMobile ? 'button' : 'switch', { name: /^Motion/ })
+  const toggle = page.locator('header').getByRole(isMobile ? 'button' : 'switch', { name: /Glass/i })
   await toggle.click()
-  await expect(page.locator('html')).toHaveAttribute('data-motion', 'off')
-  await expect(section.locator('[data-dealt]')).toHaveCount(0)
+  await expect(page.locator('html')).toHaveAttribute('data-glass', 'off')
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'on')
   await expect(section.getByRole('radio', { name: /CSE \(AI/ })).toHaveAttribute('aria-checked', 'true')
   await expect(section.locator('.event-controls')).toBeInViewport()
-  await toggle.click()
-  await expect(section.locator('.event-deck')).toHaveAttribute('data-dealing', 'true')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'off')
+  await expect(section.locator('[data-dealt]')).toHaveCount(0)
   await expect(section.locator('.event-controls')).toBeInViewport()
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await expect(section.locator('.event-deck')).toHaveAttribute('data-dealing', 'true')
   await expect(section.locator('[data-deck-card]')).toHaveCount(6)
 })
 

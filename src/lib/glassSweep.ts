@@ -88,8 +88,9 @@ export function refreshAllGlass(): void {
 }
 
 /**
- * Lightweight idle/intent module prefetch for the reference band theme switch.
- * Avoids costly upfront WebGL wave snapshot compilation while keeping first toggle responsive.
+ * Lightweight idle/intent prefetch for the reference band theme switch.
+ * Pre-loads the band sweep module and compiles the lean program silently in memory
+ * for both themes without visible toggles, flashes, or preference mutations.
  */
 export function warmThemeSweep(): void {
   if (!sweepAllowed() || cachedSweep) return

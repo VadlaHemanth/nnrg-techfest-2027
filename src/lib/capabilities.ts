@@ -62,15 +62,30 @@ export function hasHardwareGlass() {
   return false
 }
 
+export function isGraphicsSettled() {
+  return supported !== undefined
+}
+
 export function defaultMotion() {
   if (typeof window === 'undefined') return true
-  if (constrainedDevice(navigator)) return false
-  // The layered hero and section transitions use pure CSS/DOM transforms and
-  // do not require WebGL; Liquid Glass remains gated on hasHardwareGlass().
+  // Lightweight CSS/DOM hero and section motion defaults ON even on older or
+  // constrained phones (respecting OS prefers-reduced-motion and failure safeguards).
+  // Hardware WebGL2 Liquid Glass remains independently gated on hasHardwareGlass()
+  // and !constrainedDevice().
   return true
 }
 
-export function graphicsSettled(): Promise<void> {
+export function graphicsSettled(maxWaitMs = 240): Promise<void> {
   if (!checking || supported !== undefined) return Promise.resolve()
-  return new Promise(resolve => onGraphicsReady(resolve))
+  return new Promise((resolve) => {
+    let done = false
+    const finish = () => {
+      if (done) return
+      done = true
+      clearTimeout(timer)
+      resolve()
+    }
+    const timer = setTimeout(finish, maxWaitMs)
+    onGraphicsReady(finish)
+  })
 }

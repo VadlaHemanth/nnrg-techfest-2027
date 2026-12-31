@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router'
-import { Bookmark, Moon, Activity, Sun } from 'lucide-react'
+import { Bookmark, Moon, Sparkles, Sun } from 'lucide-react'
 import { SITE } from '@/data/site'
 import { Button } from '@/components/ui/Button'
 import { MotionSwitch } from '@/components/ui/MotionSwitch'
 import { NavMenu, type NavMenuItemSpec } from '@/components/ui/NavMenu'
 import { useSaved } from '@/state/saved'
-import { setMotionEnabled, useMotionEnabled } from '@/state/motion'
+import { setGlassEnabled, useGlassStatus } from '@/state/glass'
+import { useMotionEnabled } from '@/state/motion'
 import { toggleThemeWithSweep, useTheme } from '@/state/theme'
 import { warmThemeSweep } from '@/lib/glassSweep'
 import { useHydrated, useMediaQuery } from '@/lib/glassReady'
@@ -16,7 +17,7 @@ export function Header() {
   const location = useLocation()
   const { ids: savedIds } = useSaved()
   const motionOn = useMotionEnabled()
-  const osReduced = useMediaQuery('(prefers-reduced-motion: reduce)')
+  const glassStatus = useGlassStatus()
   const theme = useTheme()
   const isDark = theme === 'dark'
   const hydrated = useHydrated()
@@ -69,14 +70,36 @@ export function Header() {
     }
   }, [motionOn])
 
-  const handleToggleMotion = (next: boolean) => {
-    setMotionEnabled(next)
+  const handleToggleGlass = (next: boolean) => {
+    if (!glassStatus.supported) return
+    setGlassEnabled(next)
     requestAnimationFrame(() => {
       document
-        .querySelector<HTMLElement>('header [role=switch], header [aria-label^="Motion"]')
+        .querySelector<HTMLElement>('header [role=switch], header [aria-label^="Liquid Glass"]')
         ?.focus({ preventScroll: true })
     })
   }
+
+  const glassUnavailableTitle =
+    glassStatus.reason === 'reduced-transparency'
+      ? 'Liquid Glass is disabled by system reduced-transparency preference'
+      : glassStatus.reason === 'reduced-motion'
+        ? 'Liquid Glass is disabled by system reduced-motion preference'
+        : glassStatus.reason === 'context-lost'
+          ? 'Liquid Glass paused after graphics context loss'
+          : 'Liquid Glass is unavailable on this browser or device'
+
+  const glassLabel = glassStatus.enabled ? 'Glass On' : 'Glass Off'
+  const glassAriaDesktop = glassStatus.supported
+    ? glassStatus.enabled
+      ? 'Liquid Glass On'
+      : 'Liquid Glass Off'
+    : `Liquid Glass unavailable (${glassStatus.reason})`
+  const glassAriaMobile = glassStatus.supported
+    ? glassStatus.enabled
+      ? 'Liquid Glass On — tap to turn off'
+      : 'Liquid Glass Off — tap to turn on'
+    : 'Liquid Glass unavailable on this device'
 
   const activeNavId = (() => {
     if (location.pathname.startsWith('/departments') || location.pathname.startsWith('/events')) {
@@ -218,17 +241,18 @@ export function Header() {
               )}
             </Button>
 
-            {!osReduced && (
-              <div className={cn('mx-2 inline-flex min-h-10 items-center', darkOverSky && 'sky-motion')}>
-                <MotionSwitch
-                  checked={motionOn}
-                  onChange={handleToggleMotion}
-                  label={motionOn ? 'Motion On' : 'Motion Off'}
-                  size="sm"
-                  dark={useDarkControls}
-                />
-              </div>
-            )}
+            <div className={cn('mx-2 inline-flex min-h-10 items-center', darkOverSky && 'sky-motion')}>
+              <MotionSwitch
+                checked={glassStatus.enabled}
+                disabled={!glassStatus.supported}
+                onChange={handleToggleGlass}
+                label={glassLabel}
+                aria-label={glassAriaDesktop}
+                title={glassStatus.supported ? 'Toggle real Liquid Glass effects' : glassUnavailableTitle}
+                size="sm"
+                dark={useDarkControls}
+              />
+            </div>
 
             <Button
               asChild
@@ -256,18 +280,18 @@ export function Header() {
               </Link>
             </Button>
 
-            {!osReduced && (
-              <Button
-                size="lg"
-                tone={useDarkControls ? 'dark' : 'default'}
-                aria-label={motionOn ? 'Motion On — tap to turn off' : 'Motion Off — tap to turn on'}
-                aria-pressed={motionOn}
-                onClick={() => handleToggleMotion(!motionOn)}
-                className="w-11 !px-0"
-              >
-                <Activity aria-hidden="true" className="size-4" />
-              </Button>
-            )}
+            <Button
+              size="lg"
+              tone={useDarkControls ? 'dark' : 'default'}
+              disabled={!glassStatus.supported}
+              title={glassStatus.supported ? 'Toggle real Liquid Glass effects' : glassUnavailableTitle}
+              aria-label={glassAriaMobile}
+              aria-pressed={glassStatus.enabled}
+              onClick={() => handleToggleGlass(!glassStatus.enabled)}
+              className={cn('w-11 !px-0', !glassStatus.supported && 'opacity-50')}
+            >
+              <Sparkles aria-hidden="true" className={cn('size-4', glassStatus.enabled && 'text-[#FF8C9A]')} />
+            </Button>
 
             <Button asChild size="lg" tone="cherry" className="!px-2.5 !text-sm font-semibold">
               <Link to="/#departments">
