@@ -32,7 +32,7 @@ export function loadGlassDialog(): Promise<GlassModule> {
 // Keep the real Liquid Glass dialog hidden until its WebGL surface finishes its first draw
 // (`data-glass-ready`), then animate smoothly in — zero un-styled flash or fallback swap,
 // with a bounded safety reveal so an unsupported or lost GPU never leaves a stuck popup.
-const GLASS_READY_BOUND_MS = 2200
+const GLASS_READY_BOUND_MS = 600
 
 function GlassDialogSurface({
   glass,
@@ -64,7 +64,7 @@ function GlassDialogSurface({
       if (settled) return
       settled = true
       cleanup()
-      const pane = document.querySelector<HTMLElement>('[role="dialog"].nnrg-glass-dialog-pane')
+      const pane = document.querySelector<HTMLElement>('.nnrg-glass-dialog-pane')
       if (pane) {
         pane.removeAttribute('data-glass-awaiting')
         pane.setAttribute('data-glass-revealed', '')
@@ -73,7 +73,7 @@ function GlassDialogSurface({
       requestAnimationFrame(() => {
         const el = pane?.isConnected
           ? pane
-          : document.querySelector<HTMLElement>('[role="dialog"].nnrg-glass-dialog-pane')
+          : document.querySelector<HTMLElement>('.nnrg-glass-dialog-pane')
         if (el && !el.contains(document.activeElement)) {
           el.focus({ preventScroll: true })
         }
@@ -86,7 +86,7 @@ function GlassDialogSurface({
       onUnavailableRef.current()
     }
     const check = () => {
-      const pane = document.querySelector<HTMLElement>('[role="dialog"].nnrg-glass-dialog-pane')
+      const pane = document.querySelector<HTMLElement>('.nnrg-glass-dialog-pane')
       if (pane?.hasAttribute('data-glass-ready')) reveal()
     }
     const observer = new MutationObserver(check)
@@ -165,42 +165,12 @@ export function Dialog({
   className = '',
   returnFocusTo,
 }: DialogProps) {
-  // When Liquid Glass is ON, keep a single surface (never mount native then swap mid-open).
-  // If pre-warmed, render GlassDialogSurface immediately; if still fetching on a cold click,
-  // wait briefly (bounded at 1200ms) before falling back to native so there is no flash or hang.
+  // Choose a single surface on open. A cold or slow chunk must never block
+  // the Details link or replace an already focused native dialog mid-read.
   const available = useGlassActive()
-  const [wantGlass] = useState(available)
-  const [glassMod, setGlassMod] = useState<GlassModule | null>(() =>
-    wantGlass ? getLoadedGlassDialog() : null,
-  )
+  const [glassMod] = useState(() => available ? getLoadedGlassDialog() : null)
   const [glassTimedOut, setGlassTimedOut] = useState(false)
-
-  useEffect(() => {
-    if (!wantGlass || glassMod || glassTimedOut) return
-    let cancelled = false
-    const bound = window.setTimeout(() => {
-      if (!cancelled) setGlassTimedOut(true)
-    }, GLASS_READY_BOUND_MS)
-    loadGlassDialog().then(
-      (mod) => {
-        if (cancelled) return
-        window.clearTimeout(bound)
-        setGlassMod(mod)
-      },
-      () => {
-        if (cancelled) return
-        window.clearTimeout(bound)
-        setGlassTimedOut(true)
-      },
-    )
-    return () => {
-      cancelled = true
-      window.clearTimeout(bound)
-    }
-  }, [wantGlass, glassMod, glassTimedOut])
-
-  const useNative = !wantGlass || !available || glassTimedOut
-  const awaitingModule = wantGlass && available && !glassMod && !glassTimedOut
+  const useNative = !glassMod || !available || glassTimedOut
   const titleId = useId()
   const nativeRef = useRef<HTMLDialogElement>(null)
   const prevFocusRef = useRef<HTMLElement | null>(null)
@@ -254,8 +224,6 @@ export function Dialog({
     el.addEventListener('click', onBackdropClick)
     return () => el.removeEventListener('click', onBackdropClick)
   }, [useNative, alert, onOpenChange])
-
-  if (awaitingModule) return null
 
   if (!useNative && glassMod) {
     return (

@@ -58,7 +58,7 @@ export function ButtonGroup({
         role="group"
         aria-label={ariaLabel}
         className={cn(
-          'inline-flex items-center overflow-hidden rounded-full border border-[#E5DDDF] bg-white/85 backdrop-blur-sm dark:border-white/15 dark:bg-white/10',
+          'glass-control inline-flex items-center overflow-hidden rounded-full border border-[#E5DDDF] bg-white/85 backdrop-blur-sm dark:border-white/15 dark:bg-white/10',
           orientation === 'vertical' ? 'flex-col' : 'flex-row',
           size === 'lg' ? 'h-12' : size === 'md' ? 'h-10' : 'h-8',
           className,

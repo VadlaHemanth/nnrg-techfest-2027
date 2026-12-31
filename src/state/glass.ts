@@ -1,251 +1,122 @@
 import { useSyncExternalStore } from 'react'
-import { constrainedDevice, hasHardwareGlass, isGraphicsSettled, onGraphicsReady } from '@/lib/capabilities'
+import { checkGraphics, constrainedDevice } from '@/lib/capabilities'
 import { getMotionEnabled, subscribeMotion } from '@/state/motion'
 
-export type GlassPreference = 'on' | 'off'
-export type GlassReason =
-  | 'supported'
-  | 'checking'
-  | 'unsupported'
-  | 'reduced-motion'
-  | 'reduced-transparency'
-  | 'constrained'
-  | 'context-lost'
-  | 'forced-lite'
-
+type GlassPreference = 'on' | 'off'
 export interface GlassStatus {
-  /** Whether genuine WebGL2 Liquid Glass is actively enabled right now. */
   enabled: boolean
-  /** Whether this device/browser can run genuine Liquid Glass when switched On. */
-  supported: boolean
-  /** Whether the async hardware GPU probe is still in flight. */
-  checking: boolean
-  /** Persisted user preference ('on' | 'off' | null for auto). */
+  mode: 'webgl' | 'css' | 'opaque' | 'off'
   preference: GlassPreference | null
-  reason: GlassReason
 }
 
 const STORAGE_KEY = 'nnrg.glass.v1'
-type Listener = () => void
-
+const initial: GlassStatus = { enabled: true, mode: 'css', preference: null }
+let snapshot = initial
 let initialized = false
-let initialOverride: 'full' | 'lite' | null = null
+let revealed = false
+let forcedLite = false
+let reducedTransparency = false
 let userPref: GlassPreference | null = null
-let degradedByLoss = false
-let osReducedTransparency = false
-let snapshot: GlassStatus = {
-  enabled: false,
-  supported: false,
-  checking: false,
-  preference: null,
-  reason: 'unsupported',
+let graphics: boolean | undefined
+let checking = false
+let probe: Promise<boolean> | undefined
+const listeners = new Set<() => void>()
+
+function eligible() {
+  return graphics !== false && revealed && userPref !== 'off' && !forcedLite && !reducedTransparency &&
+    getMotionEnabled() && !constrainedDevice(navigator)
 }
 
-const listeners = new Set<Listener>()
-
-function notify() {
-  for (const l of listeners) l()
+// The engine draws on a detached canvas. A loss there never bubbles to window.
+// Its public canRead binding is cleared before it removes the hosts' ready flags.
+function watchEngine(engine: typeof import('@/components/liquid-glass/engine')) {
+  const header = document.querySelector('header')
+  if (!header) return
+  const observer = new MutationObserver(() => {
+    if (engine.canRead) return
+    observer.disconnect()
+    setGlassDegraded(true)
+  })
+  observer.observe(header, { subtree: true, attributeFilter: ['data-glass-ready'] })
 }
 
-function readStored(): GlassPreference | null {
+async function upgrade() {
   try {
-    const v = window.localStorage.getItem(STORAGE_KEY)
-    return v === 'on' || v === 'off' ? v : null
+    if (!eligible()) return
+    probe ??= checkGraphics()
+    if (!(await probe)) {
+      graphics = false
+      return
+    }
+    // The preference can change while either the worker or the chunk is pending.
+    if (!eligible()) return
+    const engine = await import('@/components/liquid-glass/engine')
+    if (!eligible()) return
+    graphics = Boolean(engine.getGlassEngine())
+    if (graphics) watchEngine(engine)
   } catch {
-    return null
-  }
-}
-
-function getQueryOverride(): 'full' | 'lite' | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const p = new URLSearchParams(window.location.search).get('fx')
-    if (p === 'full' || p === 'lite') return p
-  } catch {
-    // ignore malformed URL
-  }
-  return null
-}
-
-function syncHtmlAttr(status: GlassStatus) {
-  if (typeof document === 'undefined') return
-  const root = document.documentElement
-  root.dataset.glass = status.enabled
-    ? 'on'
-    : status.supported
-      ? 'off'
-      : status.checking
-        ? 'checking'
-        : 'unavailable'
-}
-
-function computeStatus(): GlassStatus {
-  if (typeof window === 'undefined') {
-    return {
-      enabled: false,
-      supported: false,
-      checking: false,
-      preference: null,
-      reason: 'unsupported',
-    }
-  }
-
-  const override = getQueryOverride() ?? initialOverride
-  if (override === 'lite') {
-    return {
-      enabled: false,
-      supported: false,
-      checking: false,
-      preference: userPref,
-      reason: 'forced-lite',
-    }
-  }
-
-  if (degradedByLoss) {
-    return {
-      enabled: false,
-      supported: false,
-      checking: false,
-      preference: userPref,
-      reason: 'context-lost',
-    }
-  }
-
-  if (!getMotionEnabled()) {
-    return {
-      enabled: false,
-      supported: false,
-      checking: false,
-      preference: userPref,
-      reason: 'reduced-motion',
-    }
-  }
-
-  if (osReducedTransparency && override !== 'full') {
-    return {
-      enabled: false,
-      supported: false,
-      checking: false,
-      preference: userPref,
-      reason: 'reduced-transparency',
-    }
-  }
-
-  if (constrainedDevice(navigator) && override !== 'full') {
-    return {
-      enabled: false,
-      supported: false,
-      checking: false,
-      preference: userPref,
-      reason: 'constrained',
-    }
-  }
-
-  if (override === 'full') {
-    const enabled = userPref !== 'off'
-    return {
-      enabled,
-      supported: true,
-      checking: false,
-      preference: userPref,
-      reason: 'supported',
-    }
-  }
-
-  const hw = hasHardwareGlass()
-  const settled = isGraphicsSettled()
-  if (!settled) {
-    return {
-      enabled: false,
-      supported: false,
-      checking: true,
-      preference: userPref,
-      reason: 'checking',
-    }
-  }
-
-  if (!hw) {
-    return {
-      enabled: false,
-      supported: false,
-      checking: false,
-      preference: userPref,
-      reason: 'unsupported',
-    }
-  }
-
-  const enabled = userPref !== 'off'
-  return {
-    enabled,
-    supported: true,
-    checking: false,
-    preference: userPref,
-    reason: 'supported',
+    graphics = false
+  } finally {
+    checking = false
+    recompute()
   }
 }
 
 function recompute() {
-  const next = computeStatus()
-  if (
-    next.enabled !== snapshot.enabled ||
-    next.supported !== snapshot.supported ||
-    next.checking !== snapshot.checking ||
-    next.preference !== snapshot.preference ||
-    next.reason !== snapshot.reason
-  ) {
-    snapshot = next
-    syncHtmlAttr(snapshot)
-    notify()
-  } else {
-    syncHtmlAttr(snapshot)
+  const enabled = userPref !== 'off'
+  const allow = eligible()
+  const mode = !enabled ? 'off' : reducedTransparency ? 'opaque' : allow && graphics ? 'webgl' : 'css'
+  if (mode !== snapshot.mode || userPref !== snapshot.preference) {
+    snapshot = { enabled, mode, preference: userPref }
+    for (const listener of listeners) listener()
+  }
+  const root = document.documentElement
+  root.dataset.glass = enabled ? 'on' : 'off'
+  root.dataset.glassMode = mode
+  if (allow && graphics === undefined && !checking) {
+    checking = true
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(upgrade, { timeout: 1200 })
+    else window.setTimeout(upgrade, 80)
   }
 }
 
 function ensureInit() {
   if (initialized || typeof window === 'undefined') return
   initialized = true
-  initialOverride = getQueryOverride()
-  userPref = readStored()
-
+  // A URL may request less work, never bypass a failed probe or OS setting.
+  forcedLite = new URLSearchParams(window.location.search).get('fx') === 'lite'
   try {
-    const mq = window.matchMedia('(prefers-reduced-transparency: reduce)')
-    osReducedTransparency = mq.matches
-    mq.addEventListener?.('change', (e) => {
-      osReducedTransparency = e.matches
-      recompute()
-    })
+    const value = window.localStorage.getItem(STORAGE_KEY)
+    userPref = value === 'on' || value === 'off' ? value : null
   } catch {
-    osReducedTransparency = false
+    // Storage is optional.
   }
-
+  const mq = window.matchMedia('(prefers-reduced-transparency: reduce)')
+  reducedTransparency = mq.matches
+  mq.addEventListener?.('change', (event) => {
+    reducedTransparency = event.matches
+    recompute()
+  })
   subscribeMotion(recompute)
-  onGraphicsReady(recompute)
-
-  window.addEventListener(
-    'webglcontextlost',
-    (ev) => {
-      ev.preventDefault?.()
-      if (!degradedByLoss) {
-        degradedByLoss = true
-        recompute()
-      }
-    },
-    true,
-  )
-
-  window.addEventListener('storage', (ev) => {
-    if (ev.key === STORAGE_KEY) {
-      userPref = ev.newValue === 'on' || ev.newValue === 'off' ? ev.newValue : null
+  window.addEventListener('webglcontextlost', () => setGlassDegraded(true), true)
+  window.addEventListener('storage', (event) => {
+    if (event.key === STORAGE_KEY || event.key === null) {
+      userPref = event.newValue === 'on' || event.newValue === 'off' ? event.newValue : null
       recompute()
     }
   })
 
-  snapshot = computeStatus()
-  syncHtmlAttr(snapshot)
+  revealed = !document.documentElement.hasAttribute('data-campus-loading')
+  if (!revealed) {
+    window.addEventListener('campus:ready', () => {
+      revealed = true
+      recompute()
+    }, { once: true })
+  }
+  recompute()
 }
 
 export function getGlassStatus(): GlassStatus {
-  if (typeof window === 'undefined') return snapshot
   ensureInit()
   return snapshot
 }
@@ -253,24 +124,23 @@ export function getGlassStatus(): GlassStatus {
 export function setGlassEnabled(enabled: boolean): void {
   if (typeof window === 'undefined') return
   ensureInit()
-  if (!snapshot.supported && enabled) return
   userPref = enabled ? 'on' : 'off'
   try {
     window.localStorage.setItem(STORAGE_KEY, userPref)
   } catch {
-    // storage optional
+    // Still apply for this session.
   }
   recompute()
 }
 
 export function setGlassDegraded(degraded: boolean): void {
-  degradedByLoss = degraded
   if (typeof window === 'undefined') return
   ensureInit()
+  graphics = degraded ? false : undefined
   recompute()
 }
 
-export function subscribeGlass(listener: Listener): () => void {
+export function subscribeGlass(listener: () => void): () => void {
   if (typeof window === 'undefined') return () => {}
   ensureInit()
   listeners.add(listener)
@@ -280,5 +150,5 @@ export function subscribeGlass(listener: Listener): () => void {
 }
 
 export function useGlassStatus(): GlassStatus {
-  return useSyncExternalStore(subscribeGlass, getGlassStatus, () => snapshot)
+  return useSyncExternalStore(subscribeGlass, getGlassStatus, () => initial)
 }

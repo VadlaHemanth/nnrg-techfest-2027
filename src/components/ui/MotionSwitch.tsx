@@ -12,7 +12,7 @@ export interface MotionSwitchProps {
   dark?: boolean
 }
 
-function NativeSwitchFallback({
+export function MotionSwitch({
   checked,
   onChange,
   label,
@@ -41,53 +41,45 @@ function NativeSwitchFallback({
           : 'translate-x-[3px]'
 
   return (
-    <span className={cn('inline-flex items-center gap-2', disabled && 'opacity-55', className)} title={title}>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        aria-label={ariaLabel ?? label ?? 'Liquid Glass'}
-        disabled={disabled}
-        onClick={() => {
-          if (!disabled) onChange(!checked)
-        }}
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={ariaLabel ?? label ?? 'Liquid Glass'}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className={cn(
+        'glass-switch inline-flex min-h-11 items-center gap-2 rounded-full',
+        disabled ? 'cursor-not-allowed opacity-55' : 'cursor-pointer',
+        className,
+      )}
+      title={title}
+    >
+      <span
+        aria-hidden="true"
         className={cn(
-          'relative inline-flex shrink-0 items-center rounded-full border transition-colors duration-150',
-          disabled ? 'cursor-not-allowed' : 'cursor-pointer',
+          'glass-track inline-flex shrink-0 items-center rounded-full border',
           dims,
           checked
-            ? 'border-[#A6192E] bg-[#A6192E]'
+            ? 'border-[var(--crimson)] bg-[var(--crimson)]'
             : dark
               ? 'border-white/30 bg-white/20'
-              : 'border-[#171417]/20 bg-[#171417]/15',
+              : 'border-black/20 bg-black/15',
         )}
       >
-        <span
-          aria-hidden="true"
-          className={cn(
-            'inline-block rounded-full bg-white shadow-sm transition-transform duration-150',
-            knob,
-            shift,
-          )}
-        />
-      </button>
+        <span className={cn('glass-thumb inline-block rounded-full bg-white', knob, shift)} />
+      </span>
       {label && (
         <span
           aria-hidden="true"
           className={cn(
             'min-w-[98px] text-left text-xs font-medium whitespace-nowrap select-none',
-            dark ? 'text-white' : 'text-[#171417]',
+            dark ? 'text-white' : 'text-[var(--foreground)]',
           )}
         >
           {label}
         </span>
       )}
-    </span>
+    </button>
   )
-}
-
-export function MotionSwitch(props: MotionSwitchProps) {
-  // Always use the crisp lightweight switch so the header never spawns a second
-  // independent WebGL2 context alongside engine.ts on cold load or refresh.
-  return <NativeSwitchFallback {...props} />
 }

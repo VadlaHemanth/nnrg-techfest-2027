@@ -1,3 +1,4 @@
+import { allowTestRenderer } from './glassProbe'
 import { AxeBuilder } from '@axe-core/playwright'
 import { chromium, expect, test } from '@playwright/test'
 import fs from 'node:fs/promises'
@@ -345,6 +346,7 @@ test('no horizontal overflow across desktop & mobile viewports + 0 WebGL context
   )
   expect(overflowHome).toBe(false)
 
+  if (browserName === 'chromium') await allowTestRenderer(page)
   await page.goto('/events?fx=full&qa=1', { waitUntil: 'domcontentloaded' })
   if (browserName === 'chromium') {
     // Count from the initialized kit so shader compilation isn't mistaken for a leak.

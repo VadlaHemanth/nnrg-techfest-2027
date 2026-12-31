@@ -12,6 +12,7 @@ import { toggleThemeWithSweep, useTheme } from '@/state/theme'
 import { warmThemeSweep } from '@/lib/glassSweep'
 import { useHydrated, useMediaQuery } from '@/lib/glassReady'
 import { cn } from '@/lib/utils'
+import '@/components/ui/glass.css'
 
 export function Header() {
   const location = useLocation()
@@ -57,49 +58,20 @@ export function Header() {
     }
   }, [isHome, motionOn])
 
-  // Idle-warm the reference theme-sweep module once the page settles (no-op in lite/static mode).
+  // Only fetch the reference turn after the actual engine is available.
   useEffect(() => {
-    if (!motionOn) return
-    const idleId =
-      typeof requestIdleCallback === 'function'
-        ? requestIdleCallback(() => warmThemeSweep(), { timeout: 2500 })
-        : window.setTimeout(() => warmThemeSweep(), 1200)
-    return () => {
-      if (typeof cancelIdleCallback === 'function') cancelIdleCallback(idleId as number)
-      else window.clearTimeout(idleId as number)
-    }
-  }, [motionOn])
+    if (glassStatus.mode !== 'webgl') return
+    const timer = window.setTimeout(warmThemeSweep, 1200)
+    return () => window.clearTimeout(timer)
+  }, [glassStatus.mode])
 
-  const handleToggleGlass = (next: boolean) => {
-    if (!glassStatus.supported) return
-    setGlassEnabled(next)
-    requestAnimationFrame(() => {
-      document
-        .querySelector<HTMLElement>('header [role=switch], header [aria-label^="Liquid Glass"]')
-        ?.focus({ preventScroll: true })
-    })
-  }
-
-  const glassUnavailableTitle =
-    glassStatus.reason === 'reduced-transparency'
-      ? 'Liquid Glass is disabled by system reduced-transparency preference'
-      : glassStatus.reason === 'reduced-motion'
-        ? 'Liquid Glass is disabled by system reduced-motion preference'
-        : glassStatus.reason === 'context-lost'
-          ? 'Liquid Glass paused after graphics context loss'
-          : 'Liquid Glass is unavailable on this browser or device'
-
-  const glassLabel = glassStatus.enabled ? 'Liquid Glass On' : 'Liquid Glass Off'
-  const glassAriaDesktop = glassStatus.supported
-    ? glassStatus.enabled
-      ? 'Liquid Glass On'
-      : 'Liquid Glass Off'
-    : `Liquid Glass unavailable (${glassStatus.reason})`
-  const glassAriaMobile = glassStatus.supported
-    ? glassStatus.enabled
-      ? 'Liquid Glass On — tap to turn off'
-      : 'Liquid Glass Off — tap to turn on'
-    : 'Liquid Glass unavailable on this device'
+  const glassState = glassStatus.enabled ? 'On' : 'Off'
+  const glassLabel = `Liquid Glass ${glassState}`
+  const glassTitle = glassStatus.mode === 'opaque'
+    ? 'Liquid Glass On · Solid controls for reduced transparency'
+    : glassStatus.mode === 'css'
+      ? motionOn ? 'Liquid Glass On · Lightweight effects' : 'Liquid Glass On · Still effects'
+      : glassLabel
 
   const activeNavId = (() => {
     if (location.pathname.startsWith('/departments') || location.pathname.startsWith('/events')) {
@@ -136,14 +108,14 @@ export function Header() {
           const closing =
             document.querySelector('[data-glass-morphing]') ||
             document.querySelector('[role="menu"]')
-          if (!closing || performance.now() - start >= 900) {
+          if (!closing || performance.now() - start >= 420) {
             const menuBtn = document.querySelector('header button[aria-label*="navigation menu"]')
             toggleThemeWithSweep(menuBtn)
             return
           }
           requestAnimationFrame(trigger)
         }
-        requestAnimationFrame(() => requestAnimationFrame(trigger))
+        requestAnimationFrame(trigger)
       },
     },
   ]
@@ -244,11 +216,10 @@ export function Header() {
             <div className={cn('mx-2 inline-flex min-h-10 items-center', darkOverSky && 'sky-motion')}>
               <MotionSwitch
                 checked={glassStatus.enabled}
-                disabled={!glassStatus.supported}
-                onChange={handleToggleGlass}
+                onChange={setGlassEnabled}
                 label={glassLabel}
-                aria-label={glassAriaDesktop}
-                title={glassStatus.supported ? 'Toggle real Liquid Glass effects' : glassUnavailableTitle}
+                aria-label={glassTitle}
+                title={glassTitle}
                 size="sm"
                 dark={useDarkControls}
               />
@@ -283,14 +254,15 @@ export function Header() {
             <Button
               size="lg"
               tone={useDarkControls ? 'dark' : 'default'}
-              disabled={!glassStatus.supported}
-              title={glassStatus.supported ? 'Toggle real Liquid Glass effects' : glassUnavailableTitle}
-              aria-label={glassAriaMobile}
+              plain
+              title={glassTitle}
+              aria-label={glassTitle}
               aria-pressed={glassStatus.enabled}
-              onClick={() => handleToggleGlass(!glassStatus.enabled)}
-              className={cn('w-11 !px-0', !glassStatus.supported && 'opacity-50')}
+              onClick={() => setGlassEnabled(!glassStatus.enabled)}
+              className="glass-toggle w-11 !px-0"
             >
-              <Sparkles aria-hidden="true" className={cn('size-4', glassStatus.enabled && 'text-[#FF8C9A]')} />
+              <Sparkles aria-hidden="true" className="size-4" />
+              <span aria-hidden="true">{glassState}</span>
             </Button>
 
             <Button asChild size="lg" tone="cherry" className="!px-2.5 !text-sm font-semibold">

@@ -42,7 +42,7 @@ export function SelectField({
         id={id}
         value={value}
         onChange={(e) => onValueChange(e.target.value)}
-        className="h-12 w-full min-w-[200px] rounded-full border border-[#E5DDDF] bg-white px-4 pr-10 text-sm font-medium text-[#171417] shadow-xs"
+        className="glass-control h-12 w-full min-w-[200px] rounded-full border border-[#E5DDDF] bg-white px-4 pr-10 text-sm font-medium text-[#171417] shadow-xs"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value} disabled={o.disabled}>

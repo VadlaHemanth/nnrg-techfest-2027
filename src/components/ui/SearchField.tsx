@@ -94,7 +94,7 @@ export function SearchField({
       <label htmlFor={inputId} className="sr-only">
         {label}
       </label>
-      <div className="relative flex h-12 items-center rounded-full border border-white/60 bg-white/88 px-4 shadow-xs backdrop-blur-md dark:border-white/16 dark:bg-[#1a1016]/82">
+      <div className="glass-control relative flex h-12 items-center rounded-full border border-white/60 bg-white/88 px-4 shadow-xs backdrop-blur-md dark:border-white/16 dark:bg-[#1a1016]/82">
         <Search aria-hidden="true" className="mr-2.5 size-4 shrink-0 text-[#625960] dark:text-[#C7B7BE]" />
         <input
           id={inputId}

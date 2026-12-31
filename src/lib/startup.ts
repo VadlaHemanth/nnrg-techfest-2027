@@ -1,7 +1,4 @@
-import { getFxMode, setFxDegraded } from './fx'
-import { warmThemeSweep } from '@/lib/glassSweep'
-import { preloadEventDetail } from '@/lib/preloadDetails'
-import { getMotionEnabled, pauseForPerformance } from '@/state/motion'
+import { setFxDegraded } from './fx'
 
 const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
 
@@ -25,24 +22,6 @@ async function prepare() {
   await Promise.all([fonts, assets])
 }
 
-function scheduleIdleGlassWarm() {
-  if (getFxMode() !== 'full' || !getMotionEnabled()) return
-  const run = () => {
-    if (getFxMode() !== 'full' || !getMotionEnabled()) return
-    // Lazily fetch dialog + theme-band JS chunks during late idle without forcing
-    // competing WebGL shader compilations during the initial post-refresh frame burst.
-    preloadEventDetail()
-    warmThemeSweep()
-  }
-  window.setTimeout(() => {
-    if (typeof requestIdleCallback === 'function') {
-      requestIdleCallback(run, { timeout: 2500 })
-    } else {
-      run()
-    }
-  }, 1200)
-}
-
 export function startCurtain() {
   const root = document.documentElement
   if (!root.hasAttribute('data-campus-loading')) return
@@ -53,17 +32,15 @@ export function startCurtain() {
     if (signal.aborted) return
     controller.abort()
     window.dispatchEvent(new Event('campus:ready'))
-    scheduleIdleGlassWarm()
   }
 
-  function fallback(glassOnly = false) {
+  function fallback() {
     if (signal.aborted) return
     setFxDegraded(true)
-    if (!glassOnly) pauseForPerformance()
     finish()
   }
 
-  window.addEventListener('campus:timeout', () => fallback(true), { signal })
+  window.addEventListener('campus:timeout', fallback, { signal })
   window.addEventListener('pagehide', finish, { signal })
 
   async function boot() {
@@ -73,7 +50,7 @@ export function startCurtain() {
     try {
       await prepare()
     } catch {
-      fallback(false)
+      fallback()
       return
     }
     if (signal.aborted) return

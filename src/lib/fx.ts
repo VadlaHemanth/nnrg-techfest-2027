@@ -5,7 +5,7 @@ export type FxMode = 'full' | 'lite'
 
 export function getFxMode(): FxMode {
   if (typeof window === 'undefined') return 'lite'
-  return getGlassStatus().enabled ? 'full' : 'lite'
+  return getGlassStatus().mode === 'webgl' ? 'full' : 'lite'
 }
 
 export function setFxDegraded(degraded: boolean): void {

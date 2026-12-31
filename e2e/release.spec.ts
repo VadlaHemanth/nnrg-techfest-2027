@@ -1,10 +1,12 @@
+import { allowTestRenderer } from './glassProbe'
 import { test, expect } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { revealAllEvents } from './event-deck'
 
 test('campus has one title and no edition or statistics badges in HTML and both render paths', async ({
-  page,
+  page, browserName,
 }) => {
+  if (browserName === 'chromium') await allowTestRenderer(page)
   const home = await readFile('dist/index.html', 'utf8')
   expect(home.match(/<h1\b/g)).toHaveLength(1)
   expect(home.match(/data-deck-card=/g)).toHaveLength(6)
@@ -24,7 +26,11 @@ test('campus has one title and no edition or statistics badges in HTML and both 
     )
     await expect(hero.locator('article')).toHaveCount(0)
     await expect(page.locator('header img')).toHaveAttribute('src', /nnrg-logo/)
-    if (mode === 'full') await expect(page.locator('header [data-glass-host]').first()).toBeVisible()
+    if (mode === 'full' && browserName === 'chromium') {
+      await expect(page.locator('header [data-glass-host]').first()).toBeVisible()
+    } else {
+      await expect(page.locator('html')).toHaveAttribute('data-glass', 'on')
+    }
   }
 })
 
@@ -203,6 +209,7 @@ test('enhanced controls, context loss and search keep the same department and ac
 }) => {
   test.skip(browserName !== 'chromium', 'SwiftShader WebGL2 context check')
   test.setTimeout(150000)
+  await allowTestRenderer(page)
   await page.goto('/events?qa=1&fx=full', { waitUntil: 'domcontentloaded' })
   const tabs = page.getByRole('radiogroup', { name: 'Filter events by department' })
   // Cold SwiftShader startup can block the first accessible tree query on high-DPR phones.

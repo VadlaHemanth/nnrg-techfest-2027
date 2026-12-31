@@ -1,0 +1,166 @@
+/* A single native switch survives renderer changes, including during a press. */
+.glass-track {
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 22%), inset 0 -1px 1px rgb(255 255 255 / 22%);
+  transition: background-color 180ms var(--ease-out);
+}
+
+.glass-thumb {
+  box-shadow: 0 2px 4px rgb(0 0 0 / 22%), inset 0 -1px 2px rgb(0 0 0 / 15%);
+  transition: translate 260ms cubic-bezier(.2,.9,.28,1.14), transform 160ms var(--ease-out);
+}
+
+.glass-toggle.lite-btn {
+  flex-direction: column;
+  gap: 1px;
+  font-size: 10px;
+  line-height: 1.1;
+  font-weight: 700;
+}
+
+html[data-glass=on] .glass-toggle[aria-pressed=true] {
+  background-color: var(--crimson);
+  border-color: rgb(255 255 255 / 42%);
+  color: white;
+}
+
+/* On the CSS path the rim and soft reflection still work without backdrop-filter.
+   Keep scrolling cards and large surfaces free of live backdrop sampling. */
+html[data-glass-mode=css] {
+  --glass-edge: inset 0 1px 1px rgb(255 255 255 / 42%),
+    inset 0 -1px 1px rgb(0 0 0 / 14%), inset 0 0 0 1px var(--border);
+  --glass-sheen: linear-gradient(155deg, rgb(255 255 255 / 14%), transparent 46%,
+    transparent 71%, rgb(255 255 255 / 7%));
+}
+
+html[data-glass-mode=css] :is(.lite-btn, .glass-menu-trigger, .glass-control, .event-actions a,
+  .event-input, .event-saved, .tab-indicator, .tab-track, .glass-menu-panel, .nnrg-native-dialog) {
+  background-image: var(--glass-sheen);
+  box-shadow: var(--glass-edge), 0 3px 8px rgb(0 0 0 / 9%);
+}
+
+html[data-glass-mode=css] .tab-track[data-tracking] .tab-indicator {
+  box-shadow: var(--glass-edge), 0 7px 14px rgb(0 0 0 / 20%);
+}
+
+html[data-glass-mode=css] :is(.nnrg-glass-panel, .glass-control, .nnrg-native-dialog,
+  .glass-menu-panel, .tab-indicator, .hero-nav-solid .lite-btn, .hero-nav-solid .glass-menu-trigger),
+html[data-glass-mode=css] .nnrg-native-dialog::backdrop {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html[data-glass-mode=css] :is(.lite-btn-clear, .lite-btn-dark, .glass-menu-trigger, .hero-nav-solid) {
+  -webkit-backdrop-filter: blur(5px) saturate(125%);
+  backdrop-filter: blur(5px) saturate(125%);
+}
+
+html[data-glass-mode=css] .btn-cherry::after {
+  transition: opacity 140ms var(--ease-out);
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / 24%);
+}
+
+/* Off is solid throughout. Reduced transparency retains the On interaction and
+   selected state on opaque surfaces, including the menu and the native dialog. */
+html:is([data-glass-mode=off], [data-glass-mode=opaque]) :is(.lite-btn, .glass-control,
+  .nnrg-glass-panel, .nnrg-native-dialog, .glass-menu-trigger, .glass-menu-panel,
+  .hero-nav-solid, .event-input, .event-saved, .tab-track, .tab-indicator),
+html:is([data-glass-mode=off], [data-glass-mode=opaque]) .nnrg-native-dialog::backdrop {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html:is([data-glass-mode=off], [data-glass-mode=opaque]) :is(.lite-btn-clear, .glass-control,
+  .nnrg-glass-panel, .nnrg-native-dialog, .glass-menu-panel, .hero-nav-solid, .event-input,
+  .event-saved, .glass-menu-trigger, .tab-track) {
+  background: var(--background);
+}
+
+html:is([data-glass-mode=off], [data-glass-mode=opaque]) :is(.lite-btn-dark, .hero-sky-scrim .glass-menu-trigger) {
+  background: var(--dark-glass);
+}
+
+html:is([data-glass-mode=off], [data-glass-mode=opaque]) .tab-track .tab-indicator {
+  background: var(--rose-tint);
+}
+
+html.dark:is([data-glass-mode=off], [data-glass-mode=opaque]) .tab-track .tab-indicator {
+  background: var(--cherry);
+}
+
+html[data-glass-mode=opaque] .hero-sky-scrim { background: var(--dark-glass); }
+html:is([data-glass-mode=off], [data-glass-mode=opaque]) select.glass-control {
+  color: var(--foreground);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.motion-off) .glass-switch:active .glass-thumb {
+    transform: scale(1.18, 1.13);
+  }
+
+  html:not(.motion-off)[data-glass=on] .glass-toggle svg {
+    animation: glass-lift 320ms var(--ease-out);
+  }
+
+  /* Transient press bloom. No animation loop, layout reads or pointer tracking. */
+  html:not(.motion-off):is([data-glass-mode=css], [data-glass-mode=opaque])
+    :is(.lite-btn, .glass-menu-trigger, .event-actions a, .event-input) {
+    position: relative;
+    transition: transform 240ms cubic-bezier(.2,.85,.32,1.18);
+  }
+
+  html:not(.motion-off):is([data-glass-mode=css], [data-glass-mode=opaque])
+    :is(.lite-btn, .glass-menu-trigger, .event-actions a, .event-input)::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 48% 16%, rgb(255 255 255 / 30%), transparent 73%);
+    transform: scale(.65, .82);
+    opacity: 0;
+    transition: opacity 260ms var(--ease-out), transform 300ms var(--ease-out);
+  }
+
+  html:not(.motion-off):is([data-glass-mode=css], [data-glass-mode=opaque])
+    :is(.lite-btn, .glass-menu-trigger, .event-actions a):active {
+    transform: scale(.95, .98);
+    transition-duration: 70ms;
+  }
+
+  html:not(.motion-off):is([data-glass-mode=css], [data-glass-mode=opaque])
+    :is(.lite-btn, .glass-menu-trigger, .event-actions a, .event-input):is(:active, :focus-visible, :focus-within)::before {
+    opacity: 1;
+    transform: scale(1);
+    transition-duration: 90ms;
+  }
+
+  html:not(.motion-off)[data-glass=on] .glass-menu-panel {
+    animation: glass-lift 180ms var(--ease-out);
+    transform-origin: top right;
+  }
+}
+
+@keyframes glass-lift {
+  from { transform: translateY(2px) scale(.87); opacity: .45; }
+  to { transform: none; opacity: 1; }
+}
+
+/* The standalone band and the View Transition use the same 76px strip,
+   palettes and keyframes. Give the strip its own layer above both pages. */
+html[data-theme-sweep=top] .nnrg-theme-sweep-band {
+  animation: none;
+  view-transition-name: nnrg-band;
+}
+html[data-theme-sweep=top]::view-transition { pointer-events: none; }
+html[data-theme-sweep=top]::view-transition-group(nnrg-band) {
+  animation: none;
+  z-index: 3;
+}
+html[data-theme-sweep=top]::view-transition-new(nnrg-band) {
+  animation: nnrg-theme-band 620ms cubic-bezier(.22, 1, .36, 1) both;
+}
+html:is([data-glass-mode=css], [data-glass-mode=off], [data-glass-mode=opaque]) .nnrg-theme-sweep-band {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html.motion-off .nnrg-theme-sweep-band { display: none; }

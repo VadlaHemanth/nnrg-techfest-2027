@@ -1,3 +1,4 @@
+import { allowTestRenderer } from './glassProbe'
 import { expect, test, type Page } from '@playwright/test'
 
 const open = async (page: Page) => {
@@ -164,7 +165,7 @@ test('wheel, keyboard, touch and navigation can interrupt Explore', async ({ pag
   }
 })
 
-test('constrained devices disable Liquid Glass while keeping lightweight motion, and reduced motion stays static', async ({
+test('constrained devices use CSS Liquid Glass while keeping lightweight motion, and reduced motion stays static', async ({
   page,
   isMobile,
 }) => {
@@ -173,7 +174,8 @@ test('constrained devices disable Liquid Glass while keeping lightweight motion,
   await page.addInitScript(() => Object.defineProperty(navigator, 'deviceMemory', { value: 1 }))
   await page.goto('/')
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'on')
-  await expect(page.locator('html')).toHaveAttribute('data-glass', 'unavailable')
+  await expect(page.locator('html')).toHaveAttribute('data-glass-mode', 'css')
+  await expect(page.locator('html')).toHaveAttribute('data-glass', 'on')
   expect(
     requests.filter((u) => /glass-layer|glass-button|glass-dialog|glass-sweep|portico-|gate-/.test(u)),
   ).toEqual([])
@@ -338,6 +340,7 @@ test('events search keeps genuine glass without white box or overlap across Liqu
     localStorage.setItem('nnrg.theme.v1', 'light')
     localStorage.setItem('nnrg.glass.v1', 'on')
   })
+  await allowTestRenderer(page)
   await page.goto('/events?fx=full')
   await expect(page.locator('html')).not.toHaveAttribute('data-campus-loading', '', { timeout: 15000 })
   await expect(page.locator('.event-search [data-glass-ready]')).toBeVisible({ timeout: 30000 })

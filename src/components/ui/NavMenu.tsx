@@ -100,7 +100,7 @@ export function NavMenu({ items, dark = false, className = '' }: NavMenuProps) {
           setOpen(!open)
         }}
         className={cn(
-          'inline-flex h-12 w-11 cursor-pointer items-center justify-center rounded-full border backdrop-blur-md transition-colors',
+          'glass-menu-trigger inline-flex h-12 w-11 cursor-pointer items-center justify-center rounded-full border backdrop-blur-md transition-colors',
           dark
             ? 'border-white/25 bg-[#110E12]/55 text-white'
             : 'border-[#E5DDDF] bg-white/90 text-[#171417]',
@@ -115,7 +115,7 @@ export function NavMenu({ items, dark = false, className = '' }: NavMenuProps) {
       {open && (
         <nav
           aria-label="Mobile menu"
-          className="absolute right-0 top-14 z-50 max-h-[calc(100dvh-84px)] min-w-[220px] overflow-y-auto rounded-2xl border border-[#E5DDDF] bg-[#FAF8F5]/95 p-2 shadow-xl backdrop-blur-xl dark:border-white/16 dark:bg-[#170e14]/95"
+          className="glass-menu-panel absolute right-0 top-14 z-50 max-h-[calc(100dvh-84px)] min-w-[220px] overflow-y-auto rounded-2xl border border-[#E5DDDF] bg-[#FAF8F5]/95 p-2 shadow-xl backdrop-blur-xl dark:border-white/16 dark:bg-[#170e14]/95"
         >
           {items.map((item) => (
             <div key={item.label}>

@@ -56,138 +56,128 @@ export function loadGlassSweep(): Promise<SweepModule> {
   return sweepPromise
 }
 
-function reducedMotion(): boolean {
-  if (typeof window === 'undefined') return true
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
-}
-
 function sweepAllowed(): boolean {
-  if (typeof window === 'undefined') return false
-  if (getFxMode() !== 'full' || !getMotionEnabled()) return false
-  if (reducedMotion()) return false
-  return typeof document.startViewTransition === 'function'
+  return typeof document !== 'undefined' && typeof document.startViewTransition === 'function' &&
+    getFxMode() === 'full' && getMotionEnabled()
 }
 
-function liteThemeSweepAllowed(): boolean {
-  if (typeof window === 'undefined') return false
-  if (!getMotionEnabled() || reducedMotion()) return false
-  return true
-}
-
-/**
- * Force every mounted Liquid Glass host to re-sample surface color & backdrop snapshot
- * cleanly when dark<->light flips, eliminating stale header pills.
- */
+// setTheme calls this once per change. Only mounted WebGL hosts need to
+// re-sample the updated DOM. CSS surfaces inherit the new palette directly.
 export function refreshAllGlass(): void {
-  if (typeof document === 'undefined') return
-  const pulse = () => {
-    window.dispatchEvent(new Event('nnrg-theme-changed'))
-  }
-  requestAnimationFrame(pulse)
-  window.setTimeout(pulse, 220)
+  if (getFxMode() !== 'full') return
+  requestAnimationFrame(() => window.dispatchEvent(new Event('nnrg-theme-changed')))
 }
 
-/**
- * Lightweight idle/intent prefetch for the reference band theme switch.
- * Pre-loads the band sweep module and compiles the lean program silently in memory
- * for both themes without visible toggles, flashes, or preference mutations.
- */
+// Fetch code only. The band, lean and their contexts are created on first use.
 export function warmThemeSweep(): void {
   if (!sweepAllowed() || cachedSweep) return
   void loadGlassSweep().catch(() => {})
 }
 
-/**
- * Lightweight full-width top-to-bottom band reveal for Motion On devices without WebGL2 glass.
- * Uses GPU-composited View Transition clip-path plus a soft palette-matched band gliding top-to-bottom.
- */
+let cancelBand: (() => void) | undefined
+
 function runLiteTopThemeSweep(nextTheme: ThemeTarget, applyTheme: () => void): void {
+  if (!getMotionEnabled() || document.hidden) {
+    applyTheme()
+    return
+  }
   const root = document.documentElement
-  const spawnBand = () => {
-    const band = document.createElement('div')
-    band.className = `nnrg-theme-sweep-band nnrg-theme-sweep-band--${nextTheme}`
-    band.setAttribute('aria-hidden', 'true')
-    band.setAttribute('data-glass-skip', '')
+  const band = document.createElement('div')
+  band.className = `nnrg-theme-sweep-band nnrg-theme-sweep-band--${nextTheme}`
+  band.setAttribute('aria-hidden', 'true')
+  band.setAttribute('data-glass-skip', '')
+  let transition: ViewTransition | undefined
+  let changed = false
+  let timer: number
+  const finish = () => {
+    if (cancelBand !== finish) return
+    cancelBand = undefined
+    window.clearTimeout(timer)
+    transition?.skipTransition()
+    band.remove()
+    delete root.dataset.themeSweep
+  }
+  cancelBand = finish
+
+  const change = () => {
+    if (changed || cancelBand !== finish) return
+    changed = true
+    applyTheme()
     document.body.appendChild(band)
-    window.setTimeout(() => band.remove(), 700)
+  }
+  const playStandalone = () => {
+    if (cancelBand !== finish) return
+    delete root.dataset.themeSweep
+    change()
+    band.addEventListener('animationend', finish, { once: true })
+    timer = window.setTimeout(finish, 900)
   }
 
-  if (typeof document.startViewTransition === 'function') {
-    root.dataset.themeSweep = 'top'
-    spawnBand()
-    try {
-      const vt = document.startViewTransition(() => {
-        applyTheme()
-        refreshAllGlass()
-      })
-      void vt.finished.finally(() => {
-        delete root.dataset.themeSweep
-      })
-      return
-    } catch {
-      delete root.dataset.themeSweep
-    }
+  if (typeof document.startViewTransition !== 'function') {
+    playStandalone()
+    return
   }
 
-  spawnBand()
-  applyTheme()
-  refreshAllGlass()
+  // A named layer in the new snapshot starts *with* the clip, even if the
+  // browser takes a while to capture the page. A rejected capture still gets
+  // the same animated band, with no second theme change.
+  root.dataset.themeSweep = 'top'
+  try {
+    transition = document.startViewTransition(change)
+    const turn = transition
+    void turn.ready.then(() => turn.finished.then(finish, finish), playStandalone)
+  } catch {
+    playStandalone()
+  }
 }
 
-/**
- * Reference header theme switch:
- * - Supported Liquid Glass (fx=full + Motion On): faithful `sweepPage` band turn (`TURN`,
- *   `PALETTE[nextTheme]`, subtle lean toward the pressed control via `sweepFrom(control, 'center')`,
- *   full-width top-down band `from: 'top'`, `colors: null`).
- * - Lite Motion On fallback: lightweight GPU View-Transition top-down band reveal both ways.
- * - Motion Off / prefers-reduced-motion: instantaneous theme swap.
- */
 export function runThemeSweep(
   originEl: Element | null | undefined,
   nextTheme: ThemeTarget,
   applyTheme: () => void,
 ): void {
-  if (!sweepAllowed()) {
-    if (liteThemeSweepAllowed()) {
-      runLiteTopThemeSweep(nextTheme, applyTheme)
-    } else {
-      applyTheme()
-      refreshAllGlass()
-    }
-    return
-  }
+  cancelBand?.()
+  const lite = () => runLiteTopThemeSweep(nextTheme, applyTheme)
+  if (!sweepAllowed()) return lite()
 
   const run = (mod: SweepModule) => {
+    if (!sweepAllowed()) return lite()
     const control = originEl && originEl.isConnected ? originEl : null
     const origin = control
       ? mod.sweepFrom(control, 'center')
       : { at: { x: window.innerWidth - 44, y: 34 }, keep: undefined, above: 0 }
-    const played = mod.sweepPage({
-      at: origin.at,
-      keep: origin.keep,
-      above: origin.above,
-      from: 'top',
-      colors: null,
-      tune: { ...THEME_TURN, palette: THEME_PALETTE[nextTheme] },
-      work: Promise.resolve(),
-      change: () => {
-        applyTheme()
-        refreshAllGlass()
-      },
-    })
-    if (!played) {
-      runLiteTopThemeSweep(nextTheme, applyTheme)
-    } else {
-      window.setTimeout(refreshAllGlass, 900)
-      window.setTimeout(refreshAllGlass, THEME_TURN.gather + THEME_TURN.run + 120)
+    try {
+      if (mod.sweepPage({
+        at: origin.at,
+        keep: origin.keep,
+        above: origin.above,
+        from: 'top',
+        colors: null,
+        tune: { ...THEME_TURN, palette: THEME_PALETTE[nextTheme] },
+        work: Promise.resolve(),
+        change: applyTheme,
+      })) return
+    } catch {
+      // The band uses a separate context which can fail even on a working engine.
     }
+    lite()
   }
 
-  if (cachedSweep) {
-    run(cachedSweep)
-  } else {
-    void loadGlassSweep().then(run, () => {
-      runLiteTopThemeSweep(nextTheme, applyTheme)
-    })
-  }
+  if (cachedSweep) return run(cachedSweep)
+  // A cold chunk on a slow connection must not hold the theme button hostage.
+  let pending = true
+  const timeout = window.setTimeout(() => {
+    pending = false
+    lite()
+  }, 180)
+  void loadGlassSweep().then(
+    (mod) => {
+      window.clearTimeout(timeout)
+      if (pending) run(mod)
+    },
+    () => {
+      window.clearTimeout(timeout)
+      if (pending) lite()
+    },
+  )
 }

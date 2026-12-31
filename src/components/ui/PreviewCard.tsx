@@ -36,7 +36,7 @@ export function PreviewCard({
   const fallback = (
     <div
       className={cn(
-        'rounded-[22px] border border-white/55 bg-[#FAF8F5]/82 text-[#171417] shadow-[0_14px_38px_rgba(17,14,18,0.18)] backdrop-blur-md dark:border-white/15 dark:bg-[#1a1016]/75 dark:text-[#F8F3F5]',
+        'glass-control rounded-[22px] border border-white/55 bg-[#FAF8F5]/82 text-[#171417] shadow-[0_14px_38px_rgba(17,14,18,0.18)] backdrop-blur-md dark:border-white/15 dark:bg-[#1a1016]/75 dark:text-[#F8F3F5]',
         className,
       )}
     >
