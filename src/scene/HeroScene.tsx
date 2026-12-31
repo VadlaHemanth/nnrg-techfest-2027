@@ -139,12 +139,14 @@ export function HeroScene() {
       const roofYNorm = mob ? a.signTopY / a.master.h : a.mainRoofY / a.master.h
       const roofYWorld = roofYNorm * w1.h
       const headerH = document.querySelector('header')?.offsetHeight ?? (mob ? 64 : 72)
-      const available = (vh - w1.h) / 2 + focalShiftPx + roofYWorld - headerH - 12
+      const topGap = mob ? 14 : 18
+      const minTopInWorld = headerH + topGap - ((vh - w1.h) / 2 + focalShiftPx)
+      const available = roofYWorld - minTopInWorld - (mob ? 10 : 14)
       // Leave enough side margin so the full headline stays cleanly inside viewport edges even at MAX_ZOOM.
       const targetW = vw * (mob ? 0.8 : 0.76)
       const fontSize = Math.min(
         targetW / emRatio,
-        Math.max(22, available / (lines.length * 0.86)),
+        Math.max(22, available / (lines.length * 0.88)),
       )
       const capPx = fontSize * capRatio
       titleEl!.style.fontSize = `${fontSize}px`
@@ -152,7 +154,10 @@ export function HeroScene() {
       const lastLine = titleEl!.querySelector<HTMLElement>('[data-title-line]:last-child')
       const lineTop = lastLine?.offsetTop ?? (lines.length - 1) * fontSize * 0.84
       const baseline = lineTop + capPx
-      const restTop = roofYWorld + capPx * (mob ? 0.14 : 0.12) - baseline
+      // Lift the risen headline slightly higher above the building roof so letters stay clear & crisp,
+      // while clamping below the fixed header for breathing room across narrow, landscape, and ultrawide screens.
+      const desiredRestTop = roofYWorld - capPx * (mob ? 0.08 : 0.14) - baseline
+      const restTop = Math.max(minTopInWorld, desiredRestTop)
       titleWrap!.style.top = `${restTop}px`
 
       // Hidden start: top of title sits cleanly below lowest visible sky edge behind building roof

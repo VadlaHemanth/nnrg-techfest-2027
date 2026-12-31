@@ -22,20 +22,35 @@ export function useCardGlass(root: RefObject<HTMLElement | null>, deckKey: strin
     function select() {
       let best = Infinity
       let id: string | null = null
+      let fallbackBest = Infinity
+      let fallbackId: string | null = null
       for (const actions of visible) {
         const card = actions.closest<HTMLElement>('[data-deck-card]')
         if (!card || !deck) continue
         const box = actions.getBoundingClientRect()
-        if (box.top < 68 || box.bottom > innerHeight) continue
         const distance =
           Math.abs(box.y - innerHeight * 0.68) + Math.abs(box.x + box.width / 2 - innerWidth / 2) * 0.25
-        if (distance < best) {
-          id = card.dataset.deckCard ?? null
-          best = distance
+        if (box.top >= 68 && box.bottom <= innerHeight) {
+          if (distance < best) {
+            id = card.dataset.deckCard ?? null
+            best = distance
+          }
+        } else if (box.bottom > 68 && box.top < innerHeight + 96) {
+          if (distance < fallbackBest) {
+            fallbackId = card.dataset.deckCard ?? null
+            fallbackBest = distance
+          }
         }
       }
-      chosen = id
-      setActive(id)
+      if (!id && !fallbackId && deck) {
+        const firstCard = deck.querySelector<HTMLElement>('[data-deck-card]')
+        const box = firstCard?.getBoundingClientRect()
+        if (firstCard && box && box.bottom > 68 && box.top < innerHeight) {
+          fallbackId = firstCard.dataset.deckCard ?? null
+        }
+      }
+      chosen = id ?? fallbackId
+      setActive(chosen)
     }
 
     const settle = (delay: number) => {

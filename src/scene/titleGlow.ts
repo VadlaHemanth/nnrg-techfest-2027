@@ -245,23 +245,23 @@ export function createTitleGlow({
   }
 
   function spawnPinpointStar(now: number, sx: number, sy: number, fromHover: boolean) {
-    const dir = Math.random() < 0.78 ? 1 : -1
-    const angle = (Math.PI / 180) * (fromHover ? 54 + Math.random() * 24 : 62 + Math.random() * 18)
-    const speed = (fromHover ? 88 : 54) + Math.random() * (fromHover ? 56 : 44)
+    const dir = Math.random() < 0.72 ? 1 : -1
+    const angle = (Math.PI / 180) * (fromHover ? 54 + Math.random() * 24 : 56 + Math.random() * 24)
+    const speed = (fromHover ? 90 : 62) + Math.random() * (fromHover ? 58 : 54)
     stars.push({
       x: sx,
       y: sy,
       vx: Math.cos(angle) * speed * dir,
       vy: Math.sin(angle) * speed,
-      tail: (fromHover ? 30 : 16) + Math.random() * (fromHover ? 22 : 18),
-      core: (fromHover ? 2.15 : 1.1) + Math.random() * (fromHover ? 1.15 : 1.05),
-      width: fromHover ? 2.2 + Math.random() * 0.75 : 1.0,
+      tail: (fromHover ? 32 : 22) + Math.random() * (fromHover ? 24 : 26),
+      core: (fromHover ? 2.15 : 1.2) + Math.random() * (fromHover ? 1.15 : 1.05),
+      width: fromHover ? 2.25 + Math.random() * 0.75 : 1.15 + Math.random() * 0.65,
       birth: now,
-      life: (fromHover ? 380 : 390) + Math.random() * 220,
+      life: (fromHover ? 380 : 440) + Math.random() * (fromHover ? 220 : 280),
       fromHover,
-      flare: fromHover,
+      flare: fromHover || Math.random() < 0.42,
     })
-    if (stars.length > 26) stars.shift()
+    if (stars.length > 32) stars.shift()
     if (fromHover) qa.starsSpawned++
     else qa.ambientStarsSpawned++
   }
@@ -280,11 +280,11 @@ export function createTitleGlow({
     const dt = Math.min(48, Math.max(8, now - lastFrame)) / 1000
     lastFrame = now
 
-    // Periodically spawn ambient pinpoint shooting stars inside visible letter ink
+    // Periodically spawn ambient pinpoint shooting stars inside visible letter ink at varied positions
     if (now >= nextAmbientSpawn && inkPoints.length > 0) {
       const [sx, sy] = inkPoints[Math.floor(Math.random() * inkPoints.length)]
       spawnPinpointStar(now, sx, sy, false)
-      nextAmbientSpawn = now + 260 + Math.random() * 260
+      nextAmbientSpawn = now + 150 + Math.random() * 190
     }
 
     ctx.clearRect(0, 0, cssW, cssH)
@@ -371,23 +371,28 @@ export function createTitleGlow({
       const hx = s.x + s.vx * elapsedSec
       const hy = s.y + s.vy * elapsedSec
       const speed = Math.hypot(s.vx, s.vy) || 1
-      const tx = hx - (s.vx / speed) * s.tail * (0.45 + 0.55 * env)
-      const ty = hy - (s.vy / speed) * s.tail * (0.45 + 0.55 * env)
+      const ux = s.vx / speed
+      const uy = s.vy / speed
+      const tailLen = s.tail * (0.42 + 0.58 * env)
+      const tx = hx - ux * tailLen
+      const ty = hy - uy * tailLen
+      const nx = -uy * (s.width * 0.65)
+      const ny = ux * (s.width * 0.65)
 
       const streak = ctx.createLinearGradient(tx, ty, hx, hy)
       streak.addColorStop(0, 'rgba(255, 118, 140, 0)')
       streak.addColorStop(
-        0.55,
-        `rgba(255, ${s.fromHover ? '194, 208' : '164, 182'}, ${((s.fromHover ? 0.82 : 0.55) * env).toFixed(2)})`,
+        0.52,
+        `rgba(255, ${s.fromHover ? '194, 208' : '168, 186'}, ${((s.fromHover ? 0.84 : 0.64) * env).toFixed(2)})`,
       )
-      streak.addColorStop(1, `rgba(255, 253, 254, ${(Math.min(1, (s.fromHover ? 1.0 : 0.95) * env)).toFixed(2)})`)
-      ctx.strokeStyle = streak
-      ctx.lineWidth = s.width
-      ctx.lineCap = 'round'
+      streak.addColorStop(1, `rgba(255, 253, 254, ${(Math.min(1, (s.fromHover ? 1.0 : 0.96) * env)).toFixed(2)})`)
+      ctx.fillStyle = streak
       ctx.beginPath()
       ctx.moveTo(tx, ty)
-      ctx.lineTo(hx, hy)
-      ctx.stroke()
+      ctx.lineTo(hx + nx, hy + ny)
+      ctx.lineTo(hx - nx, hy - ny)
+      ctx.closePath()
+      ctx.fill()
 
       // Luminous rose halo
       ctx.fillStyle = `rgba(255, ${s.fromHover ? '156, 178' : '130, 152'}, ${((s.fromHover ? 0.62 : 0.42) * env).toFixed(2)})`

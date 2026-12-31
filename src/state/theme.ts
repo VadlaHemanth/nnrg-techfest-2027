@@ -21,6 +21,22 @@ function readInitialTheme(): ThemeMode {
 
 let currentTheme: ThemeMode = readInitialTheme()
 
+function syncFavicons(mode: ThemeMode) {
+  if (typeof document === 'undefined') return
+  const t = mode === 'light' ? 'light' : 'dark'
+  const hrefs: Record<string, string> = {
+    webp: `/media/favicon-${t}.webp`,
+    '64': `/media/favicon-${t}-64.png`,
+    '192': `/media/favicon-${t}-192.png`,
+    apple: `/media/apple-touch-icon-${t}.png`,
+  }
+  document.querySelectorAll<HTMLLinkElement>('link[data-favicon]').forEach((el) => {
+    const key = el.getAttribute('data-favicon')
+    const href = key ? hrefs[key] : undefined
+    if (href && el.getAttribute('href') !== href) el.setAttribute('href', href)
+  })
+}
+
 function syncDocumentTheme(mode: ThemeMode) {
   if (typeof document === 'undefined') return
   const root = document.documentElement
@@ -31,6 +47,7 @@ function syncDocumentTheme(mode: ThemeMode) {
   if (meta) {
     meta.setAttribute('content', mode === 'dark' ? '#0B070A' : '#FAF8F5')
   }
+  syncFavicons(mode)
 }
 
 if (typeof document !== 'undefined') {

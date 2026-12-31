@@ -64,11 +64,18 @@ function GlassDialogSurface({
       if (settled) return
       settled = true
       cleanup()
+      const pane = document.querySelector<HTMLElement>('[role="dialog"].nnrg-glass-dialog-pane')
+      if (pane) {
+        pane.removeAttribute('data-glass-awaiting')
+        pane.setAttribute('data-glass-revealed', '')
+      }
       setSurfaceReady(true)
       requestAnimationFrame(() => {
-        const pane = document.querySelector<HTMLElement>('[role="dialog"].nnrg-glass-dialog-pane')
-        if (pane && !pane.contains(document.activeElement)) {
-          pane.focus({ preventScroll: true })
+        const el = pane?.isConnected
+          ? pane
+          : document.querySelector<HTMLElement>('[role="dialog"].nnrg-glass-dialog-pane')
+        if (el && !el.contains(document.activeElement)) {
+          el.focus({ preventScroll: true })
         }
       })
     }
@@ -104,6 +111,16 @@ function GlassDialogSurface({
 
   return (
     <DialogGlassContext.Provider value={glass}>
+      {open && !revealed && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="nnrg-dialog-wait-pill pointer-events-none fixed left-1/2 top-1/2 z-[60] -translate-x-1/2 -translate-y-1/2"
+        >
+          <span className="nnrg-dialog-wait-dot" aria-hidden="true" />
+          <span>Opening details…</span>
+        </div>
+      )}
       <glass.GlassDialog open={open} onOpenChange={onOpenChange} alert={alert}>
         <glass.GlassDialogContent
           className={cn('max-w-lg', className)}

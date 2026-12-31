@@ -9,8 +9,10 @@
         const root = document.documentElement
         const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
         let motion
+        let isLight = false
         try {
           if (localStorage.getItem('nnrg.theme.v1') === 'light') {
+            isLight = true
             root.classList.remove('dark')
             root.dataset.theme = 'light'
             document.querySelector('meta[name="theme-color"]').content = '#FAF8F5'
@@ -18,13 +20,30 @@
           motion = localStorage.getItem('nnrg.motion.v1')
         } catch { /* Storage is optional. */ }
         if (motion === 'off' || reduced) root.classList.add('motion-off')
+        window.__nnrgSyncFavicons = (mode) => {
+          const t = mode === 'light' ? 'light' : 'dark'
+          const map = {
+            webp: '/media/favicon-' + t + '.webp',
+            '64': '/media/favicon-' + t + '-64.png',
+            '192': '/media/favicon-' + t + '-192.png',
+            apple: '/media/apple-touch-icon-' + t + '.png',
+          }
+          document.querySelectorAll('link[data-favicon]').forEach((el) => {
+            const href = map[el.getAttribute('data-favicon')]
+            if (href && el.getAttribute('href') !== href) el.setAttribute('href', href)
+          })
+        }
+        if (isLight) {
+          addEventListener('DOMContentLoaded', () => window.__nnrgSyncFavicons('light'), { once: true })
+        }
       })()
     </script>
     <style>.skip-link:not(:focus-visible){position:fixed!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important;opacity:0!important;pointer-events:none!important}</style>
-    <link rel="icon" type="image/webp" href="/media/favicon-circle.webp" />
-    <link rel="icon" type="image/png" sizes="64x64" href="/media/favicon-circle-64.png" />
-    <link rel="icon" type="image/png" sizes="192x192" href="/media/favicon-circle-192.png" />
-    <link rel="apple-touch-icon" sizes="192x192" href="/media/favicon-circle-192.png" />
+    <link rel="icon" data-favicon="webp" type="image/webp" href="/media/favicon-dark.webp" />
+    <link rel="icon" data-favicon="64" type="image/png" sizes="64x64" href="/media/favicon-dark-64.png" />
+    <link rel="icon" data-favicon="192" type="image/png" sizes="192x192" href="/media/favicon-dark-192.png" />
+    <link rel="apple-touch-icon" data-favicon="apple" sizes="180x180" href="/media/apple-touch-icon-dark.png" />
+    <script>if (document.documentElement.dataset.theme === 'light' && window.__nnrgSyncFavicons) window.__nnrgSyncFavicons('light')</script>
     <!--app-head-->
     <title>NNRG Tech Fest 2027</title>
     <meta
@@ -63,7 +82,8 @@
       <div class="campus-intro-mark">
         <div class="campus-emblem">
           <img
-            src="/media/nnrg-logo-384.webp"
+            data-dark-src="/media/nnrg-logo-dark-384.webp"
+            data-light-src="/media/nnrg-logo-384.webp"
             width="192"
             height="149"
             alt="NNRG Integrated Campus"
@@ -79,19 +99,43 @@
     <script>
       (() => {
         const root = document.documentElement
+        const isDark = () => root.classList.contains('dark')
         const embImg = document.querySelector('#campus-loader .campus-emblem img')
-        if (embImg && embImg.complete) {
-          if (embImg.naturalWidth > 0) embImg.parentElement.dataset.ready = 'true'
-          else embImg.parentElement.style.display = 'none'
+        if (embImg) {
+          const wanted = isDark() ? embImg.getAttribute('data-dark-src') : embImg.getAttribute('data-light-src')
+          if (wanted) embImg.src = wanted
+          if (embImg.complete) {
+            if (embImg.naturalWidth > 0) embImg.parentElement.dataset.ready = 'true'
+            else embImg.parentElement.style.display = 'none'
+          }
         }
         const canvas = document.getElementById('campus-loader-stars')
         if (!canvas || !root.hasAttribute('data-campus-loading')) return
         if (root.classList.contains('motion-off') || matchMedia('(prefers-reduced-motion: reduce)').matches) return
         const ctx = canvas.getContext('2d')
         if (!ctx) return
+        const fine = matchMedia('(hover: hover) and (pointer: fine)')
         let raf = 0, w = 0, h = 0, dpr = 1, last = 0, stopTimer = 0, dead = false
-        const stars = []
-        const isDark = () => root.classList.contains('dark')
+        let field = []
+        const meteors = []
+        let hoverOn = false, px = 0, py = 0, aimX = 0, aimY = 0, lastMove = -Infinity, glowStrength = 0, lastHoverSpawn = -Infinity
+
+        const buildField = () => {
+          field = []
+          const count = Math.max(26, Math.min(44, Math.round((w * h) / 36000)))
+          for (let i = 0; i < count; i++) {
+            field.push({
+              x: Math.random() * w,
+              y: Math.random() * h,
+              r: 0.45 + Math.random() * 0.95,
+              base: 0.22 + Math.random() * 0.62,
+              amp: 0.12 + Math.random() * 0.26,
+              speed: 0.0012 + Math.random() * 0.0019,
+              phase: Math.random() * Math.PI * 2,
+              warm: Math.random() < 0.38,
+            })
+          }
+        }
         const resize = () => {
           dpr = Math.min(1.5, devicePixelRatio || 1)
           w = innerWidth || 1024
@@ -99,25 +143,44 @@
           canvas.width = Math.ceil(w * dpr)
           canvas.height = Math.ceil(h * dpr)
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+          buildField()
         }
-        const spawn = (now, initial) => {
-          const ang = (Math.PI / 180) * (66 + Math.random() * 16)
-          const spd = 64 + Math.random() * 58
-          const dir = Math.random() < 0.8 ? 1 : -1
-          const life = 900 + Math.random() * 750
-          stars.push({
-            x: Math.random() * w,
-            y: initial ? Math.random() * h * 0.85 : -12 + Math.random() * h * 0.45,
+        const spawnMeteor = (now, initial, sx, sy, fromHover) => {
+          const ang = (Math.PI / 180) * (fromHover ? 52 + Math.random() * 26 : 58 + Math.random() * 24)
+          const spd = (fromHover ? 96 : 86) + Math.random() * (fromHover ? 64 : 84)
+          const dir = Math.random() < 0.72 ? 1 : -1
+          const life = fromHover ? 360 + Math.random() * 220 : 720 + Math.random() * 680
+          meteors.push({
+            x: sx !== undefined ? sx : Math.random() * w,
+            y: sy !== undefined ? sy : (initial ? Math.random() * h * 0.8 : -10 + Math.random() * h * 0.52),
             vx: Math.cos(ang) * spd * dir,
             vy: Math.sin(ang) * spd,
-            tail: 24 + Math.random() * 28,
-            core: 1.25 + Math.random() * 1.15,
-            width: 1.15 + Math.random() * 0.75,
-            birth: initial ? now - Math.random() * life * 0.85 : now,
+            tail: (fromHover ? 34 : 38) + Math.random() * (fromHover ? 24 : 44),
+            core: (fromHover ? 1.85 : 1.15) + Math.random() * (fromHover ? 0.95 : 1.05),
+            width: fromHover ? 2.1 + Math.random() * 0.7 : 1.2 + Math.random() * 0.9,
+            birth: initial ? now - Math.random() * life * 0.82 : now,
             life,
-            flare: Math.random() < 0.5,
+            fromHover: !!fromHover,
+            flare: !!fromHover || Math.random() < 0.52,
           })
-          if (stars.length > 22) stars.shift()
+          if (meteors.length > 26) meteors.shift()
+        }
+        const clearPointer = () => { hoverOn = false }
+        const onPointerMove = (e) => {
+          if (dead || !fine.matches || !e.isTrusted || e.pointerType !== 'mouse' || e.buttons) return
+          const now = performance.now()
+          if (!hoverOn) {
+            px = e.clientX
+            py = e.clientY
+            hoverOn = true
+          }
+          aimX = e.clientX
+          aimY = e.clientY
+          lastMove = now
+          if (now - lastHoverSpawn > 65) {
+            spawnMeteor(now, false, aimX + (Math.random() - 0.5) * 20, aimY + (Math.random() - 0.5) * 16, true)
+            lastHoverSpawn = now
+          }
         }
         const stop = () => {
           if (dead) return
@@ -126,6 +189,10 @@
           cancelAnimationFrame(raf)
           raf = 0
           removeEventListener('resize', resize)
+          removeEventListener('pointermove', onPointerMove)
+          removeEventListener('blur', clearPointer)
+          removeEventListener('touchstart', clearPointer)
+          document.documentElement.removeEventListener('mouseleave', clearPointer)
           canvas.width = 0
           canvas.height = 0
         }
@@ -135,63 +202,129 @@
         }
         resize()
         const t0 = performance.now()
-        for (let i = 0; i < 15; i++) spawn(t0, true)
-        let nextSpawn = t0 + 140
+        for (let i = 0; i < 6; i++) spawnMeteor(t0, true)
+        let nextSpawn = t0 + 180
         const draw = (now) => {
           if (dead) return
-          if (last && now - last < 24) {
+          const interactive = hoverOn || glowStrength > 0.015
+          if (!interactive && last && now - last < 24) {
             raf = requestAnimationFrame(draw)
             return
           }
+          const dt = Math.min(48, Math.max(8, last ? now - last : 16))
           last = now
           if (now >= nextSpawn && root.hasAttribute('data-campus-loading')) {
-            spawn(now, false)
-            nextSpawn = now + 170 + Math.random() * 210
+            spawnMeteor(now, false)
+            nextSpawn = now + 260 + Math.random() * 340
           }
           ctx.clearRect(0, 0, w, h)
           const dark = isDark()
+
+          // 1. Sparse lifelike night-sky pinpricks with subtle individual twinkle
+          for (let i = 0; i < field.length; i++) {
+            const p = field[i]
+            const tw = p.base + Math.sin(now * p.speed + p.phase) * p.amp
+            const a = Math.max(0.08, Math.min(0.95, tw))
+            if (dark) {
+              ctx.fillStyle = p.warm
+                ? 'rgba(255, 224, 232, ' + a.toFixed(2) + ')'
+                : 'rgba(255, 252, 254, ' + a.toFixed(2) + ')'
+            } else {
+              ctx.fillStyle = p.warm
+                ? 'rgba(166, 25, 46, ' + (a * 0.58).toFixed(2) + ')'
+                : 'rgba(122, 18, 42, ' + (a * 0.44).toFixed(2) + ')'
+            }
+            ctx.beginPath()
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2)
+            ctx.fill()
+            if (p.r > 1.15 && a > 0.65) {
+              ctx.fillStyle = dark
+                ? 'rgba(255, 168, 188, ' + (a * 0.22).toFixed(2) + ')'
+                : 'rgba(166, 25, 46, ' + (a * 0.14).toFixed(2) + ')'
+              ctx.beginPath()
+              ctx.arc(p.x, p.y, p.r * 2.5, 0, Math.PI * 2)
+              ctx.fill()
+            }
+          }
+
+          // 2. Interactive near-pointer soft glow + fade on leave (matching hero feel)
+          const hoverAge = now - lastMove
+          const idleFade = hoverAge < 160 ? 1 : Math.max(0, 1 - (hoverAge - 160) / 520)
+          const target = hoverOn ? idleFade : 0
+          const rate = target > glowStrength ? 70 : 190
+          glowStrength += (target - glowStrength) * (1 - Math.exp(-dt / rate))
+          if (hoverOn && idleFade <= 0.001) hoverOn = false
+          if (glowStrength > 0.01) {
+            const follow = 1 - Math.exp(-dt / 72)
+            px += (aimX - px) * follow
+            py += (aimY - py) * follow
+            const auraR = 148
+            ctx.save()
+            ctx.globalAlpha = Math.min(1, glowStrength * (dark ? 0.55 : 0.36))
+            const aura = ctx.createRadialGradient(px, py, 0, px, py, auraR)
+            if (dark) {
+              aura.addColorStop(0, 'rgba(255, 224, 232, 0.72)')
+              aura.addColorStop(0.28, 'rgba(255, 92, 124, 0.52)')
+              aura.addColorStop(0.62, 'rgba(186, 20, 56, 0.22)')
+              aura.addColorStop(1, 'rgba(69, 13, 32, 0)')
+            } else {
+              aura.addColorStop(0, 'rgba(255, 118, 140, 0.52)')
+              aura.addColorStop(0.35, 'rgba(166, 25, 46, 0.26)')
+              aura.addColorStop(1, 'rgba(166, 25, 46, 0)')
+            }
+            ctx.fillStyle = aura
+            ctx.fillRect(px - auraR, py - auraR, auraR * 2, auraR * 2)
+            ctx.restore()
+          }
+
+          // 3. Occasional shooting stars + cursor glint bursts with tapered glowy trails
           let alive = 0
-          for (let i = 0; i < stars.length; i++) {
-            const s = stars[i]
+          for (let i = 0; i < meteors.length; i++) {
+            const s = meteors[i]
             const age = (now - s.birth) / s.life
             if (age < 0 || age >= 1) continue
-            stars[alive++] = s
+            meteors[alive++] = s
             const env = Math.sin(age * Math.PI)
-            const dt = (now - s.birth) / 1000
-            const hx = s.x + s.vx * dt
-            const hy = s.y + s.vy * dt
+            const sec = (now - s.birth) / 1000
+            const hx = s.x + s.vx * sec
+            const hy = s.y + s.vy * sec
             const sp = Math.hypot(s.vx, s.vy) || 1
-            const tx = hx - (s.vx / sp) * s.tail * (0.45 + 0.55 * env)
-            const ty = hy - (s.vy / sp) * s.tail * (0.45 + 0.55 * env)
+            const ux = s.vx / sp, uy = s.vy / sp
+            const len = s.tail * (0.42 + 0.58 * env)
+            const tx = hx - ux * len
+            const ty = hy - uy * len
+            const nx = -uy * (s.width * 0.65), ny = ux * (s.width * 0.65)
             const grad = ctx.createLinearGradient(tx, ty, hx, hy)
             if (dark) {
               grad.addColorStop(0, 'rgba(255, 83, 103, 0)')
-              grad.addColorStop(0.58, 'rgba(255, 168, 186, ' + (0.62 * env).toFixed(2) + ')')
-              grad.addColorStop(1, 'rgba(255, 252, 254, ' + (0.96 * env).toFixed(2) + ')')
+              grad.addColorStop(0.55, 'rgba(255, ' + (s.fromHover ? '194, 208' : '168, 186') + ', ' + ((s.fromHover ? 0.78 : 0.6) * env).toFixed(2) + ')')
+              grad.addColorStop(1, 'rgba(255, 253, 254, ' + (0.98 * env).toFixed(2) + ')')
             } else {
               grad.addColorStop(0, 'rgba(166, 25, 46, 0)')
-              grad.addColorStop(0.58, 'rgba(166, 25, 46, ' + (0.48 * env).toFixed(2) + ')')
-              grad.addColorStop(1, 'rgba(255, 92, 118, ' + (0.88 * env).toFixed(2) + ')')
+              grad.addColorStop(0.55, 'rgba(166, 25, 46, ' + ((s.fromHover ? 0.62 : 0.46) * env).toFixed(2) + ')')
+              grad.addColorStop(1, 'rgba(255, 92, 118, ' + (0.92 * env).toFixed(2) + ')')
             }
-            ctx.strokeStyle = grad
-            ctx.lineWidth = s.width
-            ctx.lineCap = 'round'
+            ctx.fillStyle = grad
             ctx.beginPath()
             ctx.moveTo(tx, ty)
-            ctx.lineTo(hx, hy)
-            ctx.stroke()
-            ctx.fillStyle = dark
-              ? 'rgba(255, 128, 152, ' + (0.42 * env).toFixed(2) + ')'
-              : 'rgba(186, 28, 56, ' + (0.28 * env).toFixed(2) + ')'
-            ctx.beginPath()
-            ctx.arc(hx, hy, s.core * 2.8, 0, Math.PI * 2)
+            ctx.lineTo(hx + nx, hy + ny)
+            ctx.lineTo(hx - nx, hy - ny)
+            ctx.closePath()
             ctx.fill()
-            if (s.flare && env > 0.25) {
-              const arm = s.core * 3.8 * env
+
+            ctx.fillStyle = dark
+              ? 'rgba(255, 138, 162, ' + ((s.fromHover ? 0.52 : 0.36) * env).toFixed(2) + ')'
+              : 'rgba(186, 28, 56, ' + ((s.fromHover ? 0.34 : 0.24) * env).toFixed(2) + ')'
+            ctx.beginPath()
+            ctx.arc(hx, hy, s.core * (s.fromHover ? 3.1 : 2.6), 0, Math.PI * 2)
+            ctx.fill()
+
+            if (s.flare && env > 0.22) {
+              const arm = s.core * (s.fromHover ? 4.2 : 3.4) * env
               ctx.strokeStyle = dark
-                ? 'rgba(255, 250, 252, ' + (0.85 * env).toFixed(2) + ')'
-                : 'rgba(166, 25, 46, ' + (0.68 * env).toFixed(2) + ')'
-              ctx.lineWidth = 1
+                ? 'rgba(255, 252, 254, ' + (0.88 * env).toFixed(2) + ')'
+                : 'rgba(166, 25, 46, ' + (0.72 * env).toFixed(2) + ')'
+              ctx.lineWidth = s.fromHover ? 1.15 : 0.95
               ctx.beginPath()
               ctx.moveTo(hx - arm, hy)
               ctx.lineTo(hx + arm, hy)
@@ -199,17 +332,22 @@
               ctx.lineTo(hx, hy + arm * 0.85)
               ctx.stroke()
             }
+
             ctx.fillStyle = dark
-              ? 'rgba(255, 253, 254, ' + (0.98 * env).toFixed(2) + ')'
-              : 'rgba(138, 16, 40, ' + (0.92 * env).toFixed(2) + ')'
+              ? 'rgba(255, 253, 254, ' + (0.99 * env).toFixed(2) + ')'
+              : 'rgba(138, 16, 40, ' + (0.94 * env).toFixed(2) + ')'
             ctx.beginPath()
             ctx.arc(hx, hy, s.core, 0, Math.PI * 2)
             ctx.fill()
           }
-          stars.length = alive
+          meteors.length = alive
           raf = requestAnimationFrame(draw)
         }
         addEventListener('resize', resize, { passive: true })
+        addEventListener('pointermove', onPointerMove, { passive: true })
+        addEventListener('blur', clearPointer)
+        addEventListener('touchstart', clearPointer, { passive: true })
+        document.documentElement.addEventListener('mouseleave', clearPointer)
         addEventListener('campus:ready', onReady, { once: true })
         addEventListener('pagehide', stop, { once: true })
         raf = requestAnimationFrame(draw)

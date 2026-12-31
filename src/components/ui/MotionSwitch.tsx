@@ -75,7 +75,7 @@ function NativeSwitchFallback({
         <span
           aria-hidden="true"
           className={cn(
-            'text-xs font-medium whitespace-nowrap select-none',
+            'min-w-[98px] text-left text-xs font-medium whitespace-nowrap select-none',
             dark ? 'text-white' : 'text-[#171417]',
           )}
         >
