@@ -9,7 +9,6 @@
         const root = document.documentElement
         const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
         const qs = new URLSearchParams(location.search)
-        if (qs.get('palette') === 'logo-red') root.dataset.palette = 'logo-red'
         const qTheme = qs.get('theme')
         let motion
         try {
@@ -29,10 +28,11 @@
       })()
     </script>
     <style>.skip-link:not(:focus-visible){position:fixed!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important;opacity:0!important;pointer-events:none!important}</style>
-    <link rel="icon" type="image/webp" href="/media/favicon-light.webp" />
-    <link rel="icon" type="image/png" sizes="64x64" href="/media/favicon-light-64.png" />
-    <link rel="icon" type="image/png" sizes="192x192" href="/media/favicon-light-192.png" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/media/apple-touch-icon-light.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/media/favicon-nnrg-16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/media/favicon-nnrg-32.png" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/media/favicon-nnrg-64.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/media/favicon-nnrg-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/media/apple-touch-icon-nnrg-180.png" />
     <!--app-head-->
     <title>NNRG Tech Fest 2027</title>
     <meta
@@ -89,7 +89,6 @@
       (() => {
         const root = document.documentElement
         const isDark = () => root.classList.contains('dark')
-        const isLogoRed = () => root.dataset.palette === 'logo-red'
         const embImg = document.querySelector('#campus-loader .campus-emblem img')
         if (embImg && embImg.complete) {
           if (embImg.naturalWidth > 0) embImg.parentElement.dataset.ready = 'true'
@@ -206,7 +205,6 @@
           }
           ctx.clearRect(0, 0, w, h)
           const dark = isDark()
-          const lr = isLogoRed()
 
           // 1. Sparse lifelike night-sky pinpricks with subtle individual twinkle
           for (let i = 0; i < field.length; i++) {
@@ -215,12 +213,12 @@
             const a = Math.max(0.08, Math.min(0.95, tw))
             if (dark) {
               ctx.fillStyle = p.warm
-                ? 'rgba(255, ' + (lr ? '218, 214' : '224, 232') + ', ' + a.toFixed(2) + ')'
+                ? 'rgba(255, 218, 214, ' + a.toFixed(2) + ')'
                 : 'rgba(255, 252, 254, ' + a.toFixed(2) + ')'
             } else {
               ctx.fillStyle = p.warm
-                ? 'rgba(' + (lr ? '222, 3, 1' : '166, 25, 46') + ', ' + (a * 0.58).toFixed(2) + ')'
-                : 'rgba(' + (lr ? '156, 8, 6' : '122, 18, 42') + ', ' + (a * 0.44).toFixed(2) + ')'
+                ? 'rgba(222, 3, 1, ' + (a * 0.58).toFixed(2) + ')'
+                : 'rgba(156, 8, 6, ' + (a * 0.44).toFixed(2) + ')'
             }
             if (p.r < 0.9) {
               const d = p.r * 2

@@ -98,7 +98,7 @@ export function OpticsLab() {
                 className="h-16 w-12 rounded-lg object-cover"
               />
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-[#A6192E]">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-crimson">
                   {DEPARTMENT_BY_ID[featured.dept].fullName}
                 </p>
                 <p className="text-sm font-bold text-[#171417]">{featured.name}</p>

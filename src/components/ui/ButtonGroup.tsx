@@ -109,7 +109,7 @@ export function ButtonGroupItem({
     <button
       type={type}
       className={cn(
-        'inline-flex h-full min-w-[44px] cursor-pointer items-center justify-center gap-1.5 px-3 text-sm font-medium text-[#171417] transition-colors hover:bg-[#F7E9EC] disabled:cursor-not-allowed disabled:opacity-45 dark:text-[#F8F3F5] dark:hover:bg-white/12',
+        'inline-flex h-full min-w-[44px] cursor-pointer items-center justify-center gap-1.5 px-3 text-sm font-medium text-[#171417] transition-colors hover:bg-rose-tint disabled:cursor-not-allowed disabled:opacity-45 dark:text-[#F8F3F5] dark:hover:bg-white/12',
         className,
       )}
       {...rest}

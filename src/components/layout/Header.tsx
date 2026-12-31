@@ -170,7 +170,7 @@ export function Header() {
                     aria-hidden="true"
                     className={cn(
                       'absolute inset-x-0 -bottom-0.5 h-[2px] rounded-full',
-                      useDarkControls ? 'bg-[#FF5367]' : 'bg-[#A6192E]',
+                      useDarkControls ? 'bg-ruby-fx' : 'bg-crimson',
                     )}
                   />
                 )}
@@ -191,7 +191,7 @@ export function Header() {
             >
               <Link to="/#departments?view=saved">
                 <span>Saved</span>
-                <span className="ml-0.5 inline-flex min-w-[20px] items-center justify-center rounded-full bg-[#A6192E]/20 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-current">
+                <span className="ml-0.5 inline-flex min-w-[20px] items-center justify-center rounded-full bg-crimson/20 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-current">
                   {savedIds.length}
                 </span>
               </Link>

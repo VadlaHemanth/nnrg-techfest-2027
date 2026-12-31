@@ -66,7 +66,7 @@ export function ArrivalSection() {
           >
             {mapState !== 'ready' && (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-sm font-medium text-[var(--muted-foreground)]">
-                <MapPin aria-hidden className="size-7 text-[#A6192E] dark:text-[#FF5367]" />
+                <MapPin aria-hidden className="size-7 text-crimson dark:text-ruby-fx" />
                 Loading campus map…
               </div>
             )}
@@ -87,7 +87,7 @@ export function ArrivalSection() {
 
         {/* Verified address & directions actions */}
         <div>
-          <p className="text-xs font-semibold tracking-[0.14em] text-[#A6192E] uppercase dark:text-[#FF8C9A]">
+          <p className="text-xs font-semibold tracking-[0.14em] text-crimson uppercase dark:text-[#FF7A73]">
             Arrival
           </p>
           <h2
@@ -98,7 +98,7 @@ export function ArrivalSection() {
           </h2>
 
           <address className="mt-4 flex items-start gap-3 text-base leading-relaxed text-[#423A40] not-italic dark:text-[#DFD1D7]">
-            <MapPin aria-hidden="true" className="mt-1 size-5 shrink-0 text-[#A6192E] dark:text-[#FF5367]" />
+            <MapPin aria-hidden="true" className="mt-1 size-5 shrink-0 text-crimson dark:text-ruby-fx" />
             <span>{SITE.addressFull}</span>
           </address>
           <p className="mt-2 pl-8 text-xs text-[#625960] dark:text-[#C7B7BE]">
@@ -107,7 +107,7 @@ export function ArrivalSection() {
               href={SITE.addressSource}
               target="_blank"
               rel="noopener noreferrer"
-              className="underline hover:text-[#A6192E] dark:hover:text-[#FF8C9A]"
+              className="underline hover:text-crimson dark:hover:text-[#FF7A73]"
             >
               nnrg.edu.in
             </a>
@@ -138,7 +138,7 @@ export function ArrivalSection() {
           </div>
 
           {locStatus && (
-            <p role="status" className="mt-3 text-sm text-[#450D20] dark:text-[#FFD6DC]">
+            <p role="status" className="mt-3 text-sm text-cherry dark:text-[#FFD6D4]">
               {locStatus}
             </p>
           )}

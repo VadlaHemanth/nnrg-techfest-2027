@@ -117,7 +117,7 @@ export function SearchField({
               setNativeQ('')
               onQueryChange?.('')
             }}
-            className="ml-2 inline-flex size-8 items-center justify-center rounded-full text-[#625960] hover:bg-[#F7E9EC] hover:text-[#450D20] dark:text-[#C7B7BE] dark:hover:bg-white/12 dark:hover:text-white"
+            className="ml-2 inline-flex size-8 items-center justify-center rounded-full text-[#625960] hover:bg-rose-tint hover:text-cherry dark:text-[#C7B7BE] dark:hover:bg-white/12 dark:hover:text-white"
           >
             <X className="size-4" />
           </button>
@@ -139,7 +139,7 @@ export function SearchField({
                 role="option"
                 aria-selected="false"
                 onClick={() => onAction(item, layer)}
-                className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-sm hover:bg-[#F7E9EC] dark:hover:bg-white/10"
+                className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-sm hover:bg-rose-tint dark:hover:bg-white/10"
               >
                 <span className="font-medium text-[#171417] dark:text-[#F8F3F5]">{item.label}</span>
                 {item.description && (

@@ -41,13 +41,17 @@ test('About and Team load on approach and keep usable content during real waits'
   expect(requests).toEqual(['photo', 'team'])
 })
 
-test('logo red previews the active tab without changing the original palette or theme logos', async ({ page }) => {
+test('Logo Red and the full light logo are the defaults in both themes', async ({ page }) => {
+  await page.goto('/#departments')
   for (const theme of ['dark', 'light']) {
-    await page.goto('/?fx=lite&theme=' + theme + '&palette=logo-red#departments')
+    if (theme === 'light') {
+      await page.evaluate(() => localStorage.setItem('nnrg.theme.v1', 'light'))
+      await page.reload()
+    }
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
     await expect(page.locator('header img')).toHaveAttribute('src', '/media/nnrg-logo-192.webp')
     await expect(page.locator('footer img').last()).toHaveAttribute('src', '/media/nnrg-logo-192.webp')
-    await expect(page.locator('link[rel=icon]').first()).toHaveAttribute('href', '/media/favicon-light.webp')
+    await expect(page.locator('link[rel=icon]').first()).toHaveAttribute('href', '/media/favicon-nnrg-16.png')
     await expect(page.locator('#departments .tab-indicator')).toHaveCSS(
       'background-color', theme === 'light' ? 'rgb(253, 236, 235)' : 'rgb(121, 36, 33)',
     )
@@ -56,7 +60,6 @@ test('logo red previews the active tab without changing the original palette or 
     await expect(front).toHaveJSProperty('naturalWidth', 800)
     await expect(front).toHaveCSS('opacity', '1')
   }
-  await page.goto('/?fx=lite')
-  await expect(page.locator('html')).not.toHaveAttribute('data-palette', 'logo-red')
-  await expect(page.locator('header .btn-cherry')).toHaveCSS('background-color', 'rgb(166, 25, 46)')
+  await page.goto('/departments/ece')
+  await expect(page.locator('header .btn-cherry')).toHaveCSS('background-color', 'rgb(222, 3, 1)')
 })

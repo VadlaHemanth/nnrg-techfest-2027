@@ -297,7 +297,7 @@ export function DialogCloseButton({
         variant === 'solid'
           ? 'lite-btn-tinted'
           : variant === 'destructive'
-            ? 'border border-[#A6192E]/30 bg-[#F7E9EC] text-[#A6192E] hover:bg-[#f0d8de] dark:border-[#FF5367]/35 dark:bg-[#A6192E]/25 dark:text-[#FF8C9A] dark:hover:bg-[#A6192E]/35'
+            ? 'border border-crimson/30 bg-rose-tint text-crimson hover:bg-[#f0d8de] dark:border-ruby-fx/35 dark:bg-crimson/25 dark:text-[#FF7A73] dark:hover:bg-crimson/35'
             : 'lite-btn-clear',
       )}
     >

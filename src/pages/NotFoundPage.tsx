@@ -10,7 +10,7 @@ export function NotFoundPage() {
         className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center px-4 py-20 text-center"
       >
         <div className="nnrg-glass-panel w-full rounded-[28px] p-10">
-          <p className="text-xs font-semibold tracking-[0.14em] text-[#A6192E] uppercase dark:text-[#FF8C9A]">
+          <p className="text-xs font-semibold tracking-[0.14em] text-crimson uppercase dark:text-[#FF7A73]">
             404
           </p>
           <h1 className="mt-2 text-4xl font-bold tracking-tight text-[#171417] dark:text-[#F8F3F5]">

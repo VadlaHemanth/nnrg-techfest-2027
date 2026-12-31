@@ -192,14 +192,10 @@ for (const h of [96, 192, 384]) {
   record(`nnrg-logo-${h}.png`, 'logo.png', `${w}x${h} PNG (untinted)`, ip.size)
 }
 
-// 8. OG image (1200x630 clean crop of 01, no baked text)
-const ogSrc = path.join(MASTER_DIR, 'NNRG-Shot-01-Desktop-Master-V3.png')
-const ogPath = path.join(OUT_DIR, 'og-campus.jpg')
-const ogInfo = await sharp(ogSrc)
-  .resize({ width: 1200, height: 630, fit: 'cover', position: 'centre' })
-  .jpeg({ quality: 84, mozjpeg: true })
-  .toFile(ogPath)
-record('og-campus.jpg', 'NNRG-Shot-01-Desktop-Master-V3.png', '1200x630 JPEG (no text)', ogInfo.size)
+// 8. Generate the full-artwork favicons and branded social card.
+await import('./prepare-brand.mjs')
+const share = 'nnrg-tech-fest-2027.jpg'
+record(share, 'Campus master + light NNRG logo', '1200x630 JPEG', (await fs.stat(path.join(OUT_DIR, share))).size)
 
 // 9. Remove Vite template demo files we don't need later
 const totalKb = assetRows.reduce((s, r) => s + Number(r.kb), 0)

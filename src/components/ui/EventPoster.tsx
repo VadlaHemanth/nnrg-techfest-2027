@@ -55,7 +55,7 @@ export function EventPoster({ event, eager = false, nearOnly = false }: PosterPr
       <span
         role="img"
         aria-label={label}
-        className="grid aspect-video w-full place-items-center bg-[#450D20] px-4 text-center text-lg font-bold text-white"
+        className="grid aspect-video w-full place-items-center bg-cherry px-4 text-center text-lg font-bold text-white"
       >
         {event.name}
       </span>

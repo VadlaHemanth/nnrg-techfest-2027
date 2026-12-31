@@ -28,10 +28,10 @@ export function AboutChapterMotion({ chapter }: { chapter: AboutChapterContent }
             transition={{ duration: 0.34, delay: 0.02, ease: EASE }}
             className="flex items-center gap-3"
           >
-            <span className="inline-flex items-center rounded-full bg-[#A6192E]/12 px-3 py-1 text-[11px] font-semibold tracking-[0.12em] text-[#A6192E] uppercase tabular-nums dark:bg-[#FF5367]/18 dark:text-[#FFD6DC]">
+            <span className="inline-flex items-center rounded-full bg-crimson/12 px-3 py-1 text-[11px] font-semibold tracking-[0.12em] text-crimson uppercase tabular-nums dark:bg-ruby-fx/18 dark:text-[#FFD6D4]">
               {chapter.indexLabel} · {chapter.label}
             </span>
-            <span aria-hidden="true" className="h-px flex-1 bg-[#450D20]/15 dark:bg-white/14" />
+            <span aria-hidden="true" className="h-px flex-1 bg-cherry/15 dark:bg-white/14" />
           </motion.div>
 
           <motion.h3

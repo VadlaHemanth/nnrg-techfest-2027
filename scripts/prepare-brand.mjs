@@ -1,162 +1,71 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import sharp from 'sharp'
+import { chromium } from '@playwright/test'
+import { chromiumLaunchOptions } from './browser-launch.mjs'
 
-const MASTER_DIR = process.env.NNRG_BRAND_SOURCE_DIR || path.resolve('/home/ubuntu/Downloads/final')
-const OUT_DIR = path.resolve('public/media')
-const DARK_SRC = path.join(MASTER_DIR, 'darkmode logo.png')
-const LIGHT_SRC = path.join(MASTER_DIR, 'logo.png')
+// Build the icons and link preview from the same untinted artwork and campus
+// photograph as the page. The checked-in derivatives also work without masters.
+const media = path.resolve('public/media')
+const masters = process.env.NNRG_BRAND_SOURCE_DIR
+const logo = masters ? path.join(masters, 'logo.png') : path.join(media, 'nnrg-logo-384.png')
+const campus = masters
+  ? path.join(masters, 'NNRG-Shot-01-Desktop-Master-V3.png')
+  : path.join(media, 'campus-d-1672.webp')
 
-await fs.mkdir(OUT_DIR, { recursive: true })
-
-// 1. Trimmed dark-mode logo: removes only surplus top/bottom black margins while preserving
-// exact original art, lettering, crest, and the 1.2887:1 natural aspect ratio of light logo.png.
-const darkCropped = sharp(DARK_SRC).extract({ left: 19, top: 202, width: 2026, height: 1572 })
-for (const width of [96, 192, 384]) {
-  await darkCropped
-    .clone()
-    .resize({ width, kernel: 'lanczos3' })
-    .webp({ quality: 90, effort: 6 })
-    .toFile(path.join(OUT_DIR, `nnrg-logo-dark-${width}.webp`))
-  await darkCropped
-    .clone()
-    .resize({ width, kernel: 'lanczos3' })
+const icons = []
+for (const size of [16, 32, 64, 192, 180]) {
+  // Keep all the lettering. Apple masks the four corners, so allow extra inset.
+  const inset = size === 180 ? 12 : 0
+  const side = size - 2 * inset
+  const png = await sharp(logo)
+    .resize(side, side, { fit: 'contain', background: 'white', kernel: 'lanczos3' })
+    .extend({ top: inset, bottom: inset, left: inset, right: inset, background: 'white' })
     .png({ compressionLevel: 9 })
-    .toFile(path.join(OUT_DIR, `nnrg-logo-dark-${width}.png`))
+    .toBuffer()
+  const name = size === 180 ? 'apple-touch-icon' : 'favicon'
+  await fs.writeFile(path.join(media, `${name}-nnrg-${size}.png`), png)
+  if (size <= 64) icons.push({ size, png })
 }
 
-// 2. Locate exact upper-left circular crest emblem (flame + NR circle + book + Learn to Lead)
-async function findEmblem(filePath, isDark) {
-  const { data, info } = await sharp(filePath).raw().toBuffer({ resolveWithObject: true })
-  const xEnd = Math.floor(info.width * 0.37)
-  const yEnd = Math.floor(info.height * 0.5)
-  const isInk = (x, y) => {
-    const i = (y * info.width + x) * info.channels
-    const r = data[i]
-    const g = data[i + 1]
-    const b = data[i + 2]
-    return isDark ? r > 32 || g > 32 || b > 32 : r < 235 || g < 235 || b < 235
-  }
-  const rowCount = new Array(yEnd).fill(0)
-  for (let y = 0; y < yEnd; y++) {
-    for (let x = 0; x < xEnd; x++) {
-      if (isInk(x, y)) rowCount[y]++
-    }
-  }
-  let startY = 0
-  while (startY < yEnd && rowCount[startY] < 3) startY++
-  let endY = startY
-  let emptyRun = 0
-  for (let y = startY; y < yEnd; y++) {
-    if (rowCount[y] < 3) {
-      emptyRun++
-      if (emptyRun >= 8 && y > startY + info.height * 0.2) {
-        endY = y - emptyRun
-        break
-      }
-    } else {
-      emptyRun = 0
-      endY = y
-    }
-  }
-  const colCount = new Array(xEnd).fill(0)
-  for (let x = 0; x < xEnd; x++) {
-    for (let y = startY; y <= endY; y++) {
-      if (isInk(x, y)) colCount[x]++
-    }
-  }
-  let startX = 0
-  while (startX < xEnd && colCount[startX] < 3) startX++
-  let endX = startX
-  let cEmpty = 0
-  for (let x = startX; x < xEnd; x++) {
-    if (colCount[x] < 3) {
-      cEmpty++
-      if (cEmpty >= 12 && x > startX + info.width * 0.14) {
-        endX = x - cEmpty
-        break
-      }
-    } else {
-      cEmpty = 0
-      endX = x
-    }
-  }
-  const sx = Math.max(0, startX + 2)
-  const sy = Math.max(0, startY + 2)
-  const idx = (sy * info.width + sx) * info.channels
-  const bg = isDark
-    ? { r: data[idx], g: data[idx + 1], b: data[idx + 2], alpha: 1 }
-    : { r: 255, g: 255, b: 255, alpha: 1 }
-  return { minX: startX, minY: startY, w: endX - startX, h: endY - startY, bg }
+// Browser requests to /favicon.ico should also receive the full logo.
+const header = Buffer.alloc(6 + icons.length * 16)
+header.writeUInt16LE(1, 2)
+header.writeUInt16LE(icons.length, 4)
+let offset = header.length
+icons.forEach(({ size, png }, i) => {
+  const entry = 6 + i * 16
+  header[entry] = header[entry + 1] = size
+  header.writeUInt16LE(1, entry + 4)
+  header.writeUInt16LE(24, entry + 6)
+  header.writeUInt32LE(png.length, entry + 8)
+  header.writeUInt32LE(offset, entry + 12)
+  offset += png.length
+})
+await fs.writeFile('public/favicon.ico', Buffer.concat([header, ...icons.map(icon => icon.png)]))
+await fs.writeFile('public/favicon.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><image width="64" height="64" href="data:image/png;base64,${icons.at(-1).png.toString('base64')}"/></svg>\n`)
+
+// Use the site's actual Archivo Black font for the two lines over the sky.
+const font = await fs.readFile('node_modules/@fontsource/archivo-black/files/archivo-black-latin-400-normal.woff2')
+const browser = await chromium.launch(chromiumLaunchOptions())
+try {
+  const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 2 })
+  await page.setContent(`<!doctype html><style>
+    @font-face { font-family: Archivo; src: url(data:font/woff2;base64,${font.toString('base64')}) }
+    body { margin: 0; text-align: center; padding-top: 43px; font: 93px/.86 Archivo; letter-spacing: -.015em; }
+    div { background: linear-gradient(#160404, #7d0504 46%, #de0301); background-clip: text; color: transparent; }
+    img { position: absolute; left: 28px; top: 28px; width: 108px; background: white;
+          border-radius: 14px; padding: 8px; box-shadow: 0 3px 12px #15386730; }
+  </style>
+  <div>NNRG</div><div>TECH FEST 2027</div>
+  <img alt="" src="data:image/png;base64,${(await fs.readFile(logo)).toString('base64')}">`)
+  await page.evaluate(async () => { await document.fonts.ready })
+  const layer = await sharp(await page.screenshot({ omitBackground: true })).resize(1200).png().toBuffer()
+  await sharp(campus)
+    .resize(1200, 630, { fit: 'cover', position: 'top' })
+    .composite([{ input: layer }])
+    .jpeg({ quality: 82, mozjpeg: true, chromaSubsampling: '4:4:4' })
+    .toFile(path.join(media, 'nnrg-tech-fest-2027.jpg'))
+} finally {
+  await browser.close()
 }
-
-async function buildFaviconSet(filePath, isDark, name) {
-  const box = await findEmblem(filePath, isDark)
-  const diag = Math.hypot(box.w, box.h)
-  const side = Math.ceil(diag / 0.85)
-  const emblemBuf = await sharp(filePath)
-    .extract({
-      left: Math.max(0, box.minX - 2),
-      top: Math.max(0, box.minY - 2),
-      width: box.w + 4,
-      height: box.h + 4,
-    })
-    .toBuffer()
-  const emMeta = await sharp(emblemBuf).metadata()
-  const square = await sharp({
-    create: { width: side, height: side, channels: 4, background: box.bg },
-  })
-    .composite([
-      {
-        input: emblemBuf,
-        left: Math.floor((side - emMeta.width) / 2),
-        top: Math.floor((side - emMeta.height) / 2),
-      },
-    ])
-    .png()
-    .toBuffer()
-
-  for (const sz of [64, 192]) {
-    const mask = Buffer.from(
-      `<svg width="${sz}" height="${sz}" viewBox="0 0 ${sz} ${sz}" xmlns="http://www.w3.org/2000/svg"><circle cx="${sz / 2}" cy="${sz / 2}" r="${sz / 2}" fill="#fff"/></svg>`,
-    )
-    const resized = await sharp(square)
-      .resize(sz, sz, { kernel: 'lanczos3' })
-      .ensureAlpha()
-      .png()
-      .toBuffer()
-    const masked = sharp(resized).composite([{ input: mask, blend: 'dest-in' }])
-    await masked.clone().png({ compressionLevel: 9 }).toFile(path.join(OUT_DIR, `favicon-${name}-${sz}.png`))
-    if (sz === 192) {
-      await masked.clone().webp({ quality: 92, effort: 6 }).toFile(path.join(OUT_DIR, `favicon-${name}.webp`))
-    }
-  }
-
-  const aSide = Math.ceil(Math.max(box.w, box.h) / 0.78)
-  const aSquare = await sharp({
-    create: { width: aSide, height: aSide, channels: 4, background: box.bg },
-  })
-    .composite([
-      {
-        input: emblemBuf,
-        left: Math.floor((aSide - emMeta.width) / 2),
-        top: Math.floor((aSide - emMeta.height) / 2),
-      },
-    ])
-    .png()
-    .toBuffer()
-  await sharp(aSquare)
-    .resize(180, 180, { kernel: 'lanczos3' })
-    .png({ compressionLevel: 9 })
-    .toFile(path.join(OUT_DIR, `apple-touch-icon-${name}.png`))
-
-  if (isDark) {
-    await fs.copyFile(path.join(OUT_DIR, 'favicon-dark-64.png'), path.join(OUT_DIR, 'favicon-circle-64.png'))
-    await fs.copyFile(path.join(OUT_DIR, 'favicon-dark-192.png'), path.join(OUT_DIR, 'favicon-circle-192.png'))
-    await fs.copyFile(path.join(OUT_DIR, 'favicon-dark.webp'), path.join(OUT_DIR, 'favicon-circle.webp'))
-  }
-}
-
-await buildFaviconSet(LIGHT_SRC, false, 'light')
-await buildFaviconSet(DARK_SRC, true, 'dark')
-console.log('Brand dark/light logos & circular favicons regenerated in public/media/.')

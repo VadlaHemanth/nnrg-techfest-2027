@@ -126,7 +126,7 @@ export function NavMenu({ items, dark = false, className = '' }: NavMenuProps) {
                   e.preventDefault()
                   handleSelect(item)
                 }}
-                className="flex min-h-[44px] items-center rounded-xl px-3.5 text-sm font-medium text-[#171417] hover:bg-[#F7E9EC] hover:text-[#450D20] dark:text-[#F8F3F5] dark:hover:bg-white/10 dark:hover:text-white"
+                className="flex min-h-[44px] items-center rounded-xl px-3.5 text-sm font-medium text-[#171417] hover:bg-rose-tint hover:text-cherry dark:text-[#F8F3F5] dark:hover:bg-white/10 dark:hover:text-white"
               >
                 {item.label}
               </a>

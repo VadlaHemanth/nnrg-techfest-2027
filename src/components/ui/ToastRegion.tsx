@@ -35,7 +35,7 @@ export function ToastRegion() {
                   toast.onUndo?.()
                   dismissToast()
                 }}
-                className="inline-flex h-8 cursor-pointer items-center rounded-full bg-[#F7E9EC] px-3 text-xs font-semibold text-[#A6192E] hover:bg-[#efd8de] dark:bg-[#A6192E]/25 dark:text-[#FF8C9A] dark:hover:bg-[#A6192E]/35"
+                className="inline-flex h-8 cursor-pointer items-center rounded-full bg-rose-tint px-3 text-xs font-semibold text-crimson hover:bg-[#efd8de] dark:bg-crimson/25 dark:text-[#FF7A73] dark:hover:bg-crimson/35"
               >
                 {toast.undoLabel ?? 'Undo'}
               </button>

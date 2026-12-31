@@ -56,13 +56,13 @@ export function Accordion({
         <details
           key={item.value}
           open={defaultOpen.includes(item.value)}
-          className="nnrg-glass-panel group rounded-2xl p-5 transition-colors open:border-[#A6192E]/45 dark:open:border-[#FF5367]/45"
+          className="nnrg-glass-panel group rounded-2xl p-5 transition-colors open:border-crimson/45 dark:open:border-ruby-fx/45"
         >
           <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-base font-semibold text-[#171417] dark:text-[#F8F3F5] [&::-webkit-details-marker]:hidden">
             <span>{item.question}</span>
             <ChevronDown
               aria-hidden="true"
-              className="size-5 shrink-0 text-[#A6192E] transition-transform duration-200 group-open:rotate-180 dark:text-[#FF5367]"
+              className="size-5 shrink-0 text-crimson transition-transform duration-200 group-open:rotate-180 dark:text-ruby-fx"
             />
           </summary>
           <p className="mt-3 text-[15px] leading-relaxed text-[#625960] dark:text-[#D9CBD1]">{item.answer}</p>

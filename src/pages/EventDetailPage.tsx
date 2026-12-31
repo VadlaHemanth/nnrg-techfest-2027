@@ -56,7 +56,7 @@ function EventDetailBody({ eventId, inModal = false }: EventDetailContentProps) 
         <div>
           <Link
             to={`/departments/${dept.id}`}
-            className="inline-flex items-center rounded-full bg-[#F7E9EC] px-3 py-1 text-xs font-semibold text-[#450D20] hover:bg-[#efd8de] dark:bg-[#A6192E]/30 dark:text-[#FFD6DC] dark:hover:bg-[#A6192E]/45"
+            className="inline-flex items-center rounded-full bg-rose-tint px-3 py-1 text-xs font-semibold text-cherry hover:bg-[#efd8de] dark:bg-crimson/30 dark:text-[#FFD6D4] dark:hover:bg-crimson/45"
           >
             {dept.fullName}
           </Link>
@@ -73,7 +73,7 @@ function EventDetailBody({ eventId, inModal = false }: EventDetailContentProps) 
               {ev.fee && (
                 <div className="rounded-2xl border border-[#E5DDDF] bg-white px-3.5 py-2.5 dark:border-white/14 dark:bg-white/[0.06]">
                   <dt className="flex items-center gap-1.5 text-[11px] font-medium text-[#625960] dark:text-[#C7B7BE]">
-                    <IndianRupee aria-hidden="true" className="size-3.5 shrink-0 text-[#A6192E] dark:text-[#FF8C9A]" />
+                    <IndianRupee aria-hidden="true" className="size-3.5 shrink-0 text-crimson dark:text-[#FF7A73]" />
                     <span>Fee</span>
                   </dt>
                   <dd className="mt-0.5 pl-5 text-sm font-semibold text-[#171417] dark:text-[#F8F3F5]">
@@ -84,7 +84,7 @@ function EventDetailBody({ eventId, inModal = false }: EventDetailContentProps) 
               {ev.team && (
                 <div className="rounded-2xl border border-[#E5DDDF] bg-white px-3.5 py-2.5 dark:border-white/14 dark:bg-white/[0.06]">
                   <dt className="flex items-center gap-1.5 text-[11px] font-medium text-[#625960] dark:text-[#C7B7BE]">
-                    <Users aria-hidden="true" className="size-3.5 shrink-0 text-[#A6192E] dark:text-[#FF8C9A]" />
+                    <Users aria-hidden="true" className="size-3.5 shrink-0 text-crimson dark:text-[#FF7A73]" />
                     <span>Team Size</span>
                   </dt>
                   <dd className="mt-0.5 pl-5 text-sm font-semibold text-[#171417] dark:text-[#F8F3F5]">
@@ -95,7 +95,7 @@ function EventDetailBody({ eventId, inModal = false }: EventDetailContentProps) 
               {ev.date && (
                 <div className="rounded-2xl border border-[#E5DDDF] bg-white px-3.5 py-2.5 dark:border-white/14 dark:bg-white/[0.06]">
                   <dt className="flex items-center gap-1.5 text-[11px] font-medium text-[#625960] dark:text-[#C7B7BE]">
-                    <Calendar aria-hidden="true" className="size-3.5 shrink-0 text-[#A6192E] dark:text-[#FF8C9A]" />
+                    <Calendar aria-hidden="true" className="size-3.5 shrink-0 text-crimson dark:text-[#FF7A73]" />
                     <span>Date</span>
                   </dt>
                   <dd className="mt-0.5 pl-5 text-sm font-semibold text-[#171417] dark:text-[#F8F3F5]">
@@ -106,7 +106,7 @@ function EventDetailBody({ eventId, inModal = false }: EventDetailContentProps) 
               {ev.venue && (
                 <div className="rounded-2xl border border-[#E5DDDF] bg-white px-3.5 py-2.5 dark:border-white/14 dark:bg-white/[0.06]">
                   <dt className="flex items-center gap-1.5 text-[11px] font-medium text-[#625960] dark:text-[#C7B7BE]">
-                    <MapPin aria-hidden="true" className="size-3.5 shrink-0 text-[#A6192E] dark:text-[#FF8C9A]" />
+                    <MapPin aria-hidden="true" className="size-3.5 shrink-0 text-crimson dark:text-[#FF7A73]" />
                     <span>Venue</span>
                   </dt>
                   <dd className="mt-0.5 pl-5 text-sm font-semibold text-[#171417] dark:text-[#F8F3F5]">
@@ -124,7 +124,7 @@ function EventDetailBody({ eventId, inModal = false }: EventDetailContentProps) 
           </p>
 
           <div className="mt-4 rounded-2xl border border-[#E5DDDF] bg-white/80 p-4 dark:border-white/12 dark:bg-white/[0.05]">
-            <h3 className="text-xs font-semibold tracking-wider text-[#450D20] uppercase dark:text-[#FF8C9A]">
+            <h3 className="text-xs font-semibold tracking-wider text-cherry uppercase dark:text-[#FF7A73]">
               How registration works
             </h3>
             <ol className="mt-2 space-y-1.5 text-sm text-[#625960] dark:text-[#C7B7BE]">

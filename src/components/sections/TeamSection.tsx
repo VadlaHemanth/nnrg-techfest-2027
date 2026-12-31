@@ -49,13 +49,13 @@ function PersonRow({ p }: { p: TeamPerson }) {
           'inline-flex size-10 shrink-0 items-center justify-center rounded-full text-xs font-bold',
           isTba
             ? 'border border-[#E5DDDF] bg-white text-[#625960] dark:border-white/15 dark:bg-white/10 dark:text-[#C7B7BE]'
-            : 'bg-[#450D20] text-white ring-1 ring-white/15',
+            : 'bg-cherry text-white ring-1 ring-white/15',
         )}
       >
         {initialsOf(p.name)}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-[11px] font-semibold tracking-wider text-[#A6192E] uppercase dark:text-[#FF8C9A]">
+        <p className="text-[11px] font-semibold tracking-wider text-crimson uppercase dark:text-[#FF7A73]">
           {p.role}
         </p>
         <p
@@ -70,7 +70,7 @@ function PersonRow({ p }: { p: TeamPerson }) {
         {phoneDigits && (
           <a
             href={`tel:+91${phoneDigits}`}
-            className="mt-1 inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold text-[#450D20] hover:text-[#A6192E] dark:text-[#FFD6DC] dark:hover:text-white"
+            className="mt-1 inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold text-cherry hover:text-crimson dark:text-[#FFD6D4] dark:hover:text-white"
           >
             <Phone aria-hidden="true" className="size-3.5" />
             <span>+91 {phoneDigits}</span>

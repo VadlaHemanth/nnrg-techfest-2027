@@ -59,10 +59,10 @@ export function AboutSection() {
   const staticCopy = (
     <div>
       <div className="flex items-center gap-3">
-        <span className="inline-flex items-center rounded-full bg-[#A6192E]/12 px-3 py-1 text-[11px] font-semibold tracking-[0.12em] text-[#A6192E] uppercase tabular-nums dark:bg-[#FF5367]/18 dark:text-[#FFD6DC]">
+        <span className="inline-flex items-center rounded-full bg-crimson/12 px-3 py-1 text-[11px] font-semibold tracking-[0.12em] text-crimson uppercase tabular-nums dark:bg-ruby-fx/18 dark:text-[#FFD6D4]">
           {indexLabel} · {chapter.label}
         </span>
-        <span aria-hidden="true" className="h-px flex-1 bg-[#450D20]/15 dark:bg-white/14" />
+        <span aria-hidden="true" className="h-px flex-1 bg-cherry/15 dark:bg-white/14" />
       </div>
       <h3 className="mt-4 text-[clamp(22px,2.4vw,30px)] leading-[1.15] font-bold tracking-[-0.02em] text-[#171417] dark:text-[#F8F3F5]">
         {chapter.heading}
@@ -127,7 +127,7 @@ export function AboutSection() {
       {/* Floating editorial header + Liquid Glass interactive stage */}
       <div className="relative z-10 mx-auto grid max-w-[1280px] grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:gap-12">
         <div>
-          <p className="text-xs font-semibold tracking-[0.14em] text-[#A6192E] uppercase dark:text-[#FF8C9A]">
+          <p className="text-xs font-semibold tracking-[0.14em] text-crimson uppercase dark:text-[#FF7A73]">
             {SITE.about.eyebrow}
           </p>
           <h2

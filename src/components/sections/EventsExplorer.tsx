@@ -219,7 +219,7 @@ export function EventsExplorer({ standalone = false }: { standalone?: boolean })
                 <Link
                   to="/register?mode=saved"
                   onClick={() => startQueue(ids)}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#A6192E] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#8e1427] sm:text-sm"
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-crimson px-4 text-xs font-semibold text-white transition-colors hover:bg-[#c60200] sm:text-sm"
                 >
                   <span>Register Saved ({ids.length})</span>
                   <ArrowRight aria-hidden className="size-3.5" />

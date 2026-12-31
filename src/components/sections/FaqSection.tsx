@@ -10,7 +10,7 @@ export function FaqSection() {
     >
       <div className="mx-auto max-w-3xl">
         <div className="text-center">
-          <p className="text-xs font-semibold tracking-[0.14em] text-[#A6192E] uppercase dark:text-[#FF8C9A]">
+          <p className="text-xs font-semibold tracking-[0.14em] text-crimson uppercase dark:text-[#FF7A73]">
             Good to know
           </p>
           <h2

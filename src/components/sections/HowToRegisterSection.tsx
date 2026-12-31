@@ -9,7 +9,7 @@ export function HowToRegisterSection() {
     >
       <div className="mx-auto max-w-[1280px]">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="text-xs font-semibold tracking-[0.14em] text-[#A6192E] uppercase dark:text-[#FF8C9A]">
+          <p className="text-xs font-semibold tracking-[0.14em] text-crimson uppercase dark:text-[#FF7A73]">
             {SITE.howToRegister.eyebrow}
           </p>
           <h2
@@ -30,7 +30,7 @@ export function HowToRegisterSection() {
               className="border-t border-[var(--hairline)] pt-5"
             >
               <div>
-                <span className="text-lg font-semibold tabular-nums text-[#A6192E] dark:text-[#FF8C9A]">
+                <span className="text-lg font-semibold tabular-nums text-crimson dark:text-[#FF7A73]">
                   {step.num}
                 </span>
                 <h3 className="mt-3 text-xl font-bold tracking-tight text-[#171417] dark:text-[#F8F3F5]">
@@ -44,7 +44,7 @@ export function HowToRegisterSection() {
           ))}
         </ol>
 
-        <div className="mt-8 max-w-3xl border-l-2 border-[#A6192E] pl-5 text-sm leading-relaxed text-[#450D20] dark:text-[#F3E6EB]">
+        <div className="mt-8 max-w-3xl border-l-2 border-crimson pl-5 text-sm leading-relaxed text-cherry dark:text-[#F3E6EB]">
           <strong className="font-semibold text-[#171417] dark:text-white">
             Payment verification &amp; retry:
           </strong>{' '}

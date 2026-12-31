@@ -41,7 +41,7 @@ export function RegisterPage() {
     <div className="nnrg-gallery-bg flex min-h-screen flex-col pt-[76px]">
       <main id="main" className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
         <div className="max-w-2xl">
-          <p className="text-xs font-semibold tracking-[0.14em] text-[#A6192E] uppercase dark:text-[#FF8C9A]">
+          <p className="text-xs font-semibold tracking-[0.14em] text-crimson uppercase dark:text-[#FF7A73]">
             Guided registration
           </p>
           <h1 className="mt-2 text-[clamp(32px,4.5vw,52px)] leading-[1.06] font-bold tracking-[-0.025em] text-[#171417] dark:text-[#F8F3F5]">
@@ -63,7 +63,7 @@ export function RegisterPage() {
             {currentEvent && (
               <div className="nnrg-glass-panel rounded-[28px] p-6 sm:p-7">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="inline-flex rounded-full bg-[#F7E9EC] px-3 py-1 text-xs font-semibold text-[#450D20] dark:bg-[#A6192E]/30 dark:text-[#FFD6DC]">
+                  <span className="inline-flex rounded-full bg-rose-tint px-3 py-1 text-xs font-semibold text-cherry dark:bg-crimson/30 dark:text-[#FFD6D4]">
                     Queue item {queue.index + 1} of {queue.ids.length}
                   </span>
                   <span className="text-xs font-medium text-[#625960] tabular-nums dark:text-[#C7B7BE]">
@@ -76,7 +76,7 @@ export function RegisterPage() {
                     <EventPoster event={currentEvent} eager />
                   </div>
                   <div>
-                    <p className="text-xs font-semibold tracking-wider text-[#A6192E] uppercase dark:text-[#FF8C9A]">
+                    <p className="text-xs font-semibold tracking-wider text-crimson uppercase dark:text-[#FF7A73]">
                       {DEPARTMENT_BY_ID[currentEvent.dept].fullName}
                     </p>
                     <h2 className="mt-1 text-2xl font-bold text-[#171417] dark:text-[#F8F3F5]">
@@ -127,7 +127,7 @@ export function RegisterPage() {
                 <button
                   type="button"
                   onClick={clearQueue}
-                  className="cursor-pointer text-xs font-medium text-[#625960] hover:text-[#A6192E] dark:text-[#C7B7BE] dark:hover:text-[#FF8C9A]"
+                  className="cursor-pointer text-xs font-medium text-[#625960] hover:text-crimson dark:text-[#C7B7BE] dark:hover:text-[#FF7A73]"
                 >
                   Clear queue
                 </button>
@@ -145,7 +145,7 @@ export function RegisterPage() {
                       className={cn(
                         'flex items-center justify-between gap-2 rounded-2xl border px-3 py-2 text-sm',
                         isCurrent
-                          ? 'border-[#A6192E]/50 bg-[#F7E9EC]/65 dark:border-[#FF5367]/50 dark:bg-[#A6192E]/25'
+                          ? 'border-crimson/50 bg-rose-tint/65 dark:border-ruby-fx/50 dark:bg-crimson/25'
                           : 'border-[#E5DDDF] bg-[#FAF8F5] dark:border-white/12 dark:bg-white/[0.05]',
                       )}
                     >
@@ -173,7 +173,7 @@ export function RegisterPage() {
                           type="button"
                           onClick={() => toggleQueueDone(id)}
                           aria-label={isDone ? `Mark ${ev.name} not done` : `Mark ${ev.name} done`}
-                          className="cursor-pointer rounded-full px-2 py-1 text-[11px] font-semibold text-[#450D20] hover:bg-white dark:text-[#FFD6DC] dark:hover:bg-white/12"
+                          className="cursor-pointer rounded-full px-2 py-1 text-[11px] font-semibold text-cherry hover:bg-white dark:text-[#FFD6D4] dark:hover:bg-white/12"
                         >
                           {isDone ? 'Undo' : 'Done'}
                         </button>
@@ -181,7 +181,7 @@ export function RegisterPage() {
                           type="button"
                           onClick={() => removeFromQueue(id)}
                           aria-label={`Remove ${ev.name} from queue`}
-                          className="inline-flex size-7 cursor-pointer items-center justify-center rounded-full text-[#625960] hover:bg-white hover:text-[#A6192E] dark:text-[#C7B7BE] dark:hover:bg-white/12 dark:hover:text-[#FF8C9A]"
+                          className="inline-flex size-7 cursor-pointer items-center justify-center rounded-full text-[#625960] hover:bg-white hover:text-crimson dark:text-[#C7B7BE] dark:hover:bg-white/12 dark:hover:text-[#FF7A73]"
                         >
                           <Trash2 aria-hidden="true" className="size-3.5" />
                         </button>
@@ -237,7 +237,7 @@ export function RegisterPage() {
                     className="nnrg-glass-panel flex flex-col justify-between gap-3 rounded-2xl p-4"
                   >
                     <div>
-                      <p className="text-[11px] font-semibold tracking-wider text-[#A6192E] uppercase dark:text-[#FF8C9A]">
+                      <p className="text-[11px] font-semibold tracking-wider text-crimson uppercase dark:text-[#FF7A73]">
                         {DEPARTMENT_BY_ID[ev.dept].fullName}
                       </p>
                       <h3 className="mt-1 text-base font-bold text-[#171417] dark:text-[#F8F3F5]">
@@ -249,7 +249,7 @@ export function RegisterPage() {
                         href={ev.registerUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1 rounded-full bg-[#A6192E] px-3 text-xs font-semibold text-white hover:bg-[#8e1427]"
+                        className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1 rounded-full bg-crimson px-3 text-xs font-semibold text-white hover:bg-[#c60200]"
                       >
                         Open Form
                       </a>
@@ -259,8 +259,8 @@ export function RegisterPage() {
                         className={cn(
                           'inline-flex min-h-[44px] cursor-pointer items-center gap-1 rounded-full border px-3 text-xs font-semibold',
                           inQueue
-                            ? 'border-[#A6192E]/40 bg-[#F7E9EC] text-[#450D20] dark:border-[#FF5367]/45 dark:bg-[#A6192E]/30 dark:text-[#FFD6DC]'
-                            : 'border-[#E5DDDF] bg-[#FAF8F5] text-[#171417] hover:border-[#A6192E]/35 dark:border-white/16 dark:bg-white/10 dark:text-[#F8F3F5] dark:hover:border-white/30',
+                            ? 'border-crimson/40 bg-rose-tint text-cherry dark:border-ruby-fx/45 dark:bg-crimson/30 dark:text-[#FFD6D4]'
+                            : 'border-[#E5DDDF] bg-[#FAF8F5] text-[#171417] hover:border-crimson/35 dark:border-white/16 dark:bg-white/10 dark:text-[#F8F3F5] dark:hover:border-white/30',
                         )}
                       >
                         {inQueue ? (

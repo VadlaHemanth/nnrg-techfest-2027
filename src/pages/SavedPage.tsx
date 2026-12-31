@@ -30,7 +30,7 @@ export function SavedPage() {
         <p className="mt-5">
           <Link
             to="/#departments?view=saved"
-            className="inline-flex min-h-[44px] items-center rounded-full bg-[#A6192E] px-5 text-sm font-semibold text-white hover:bg-[#8e1427]"
+            className="inline-flex min-h-[44px] items-center rounded-full bg-crimson px-5 text-sm font-semibold text-white hover:bg-[#c60200]"
           >
             View Saved Events
           </Link>
