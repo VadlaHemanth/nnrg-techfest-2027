@@ -94,7 +94,7 @@ export function HeroScene() {
     let lastZoomU = -1
     let lastOverlayA = -1
     let lastVeilA = -1
-    let lastLeave = -1
+    let lastW1Hidden = false
 
     const glow = activeMotion && canvasRef.current
       ? createTitleGlow({
@@ -179,11 +179,13 @@ export function HeroScene() {
           overlayWrap.style.visibility = 'visible'
         }
         if (fadeVeil) fadeVeil.style.opacity = '0'
-        stage!.style.opacity = '1'
+        world1!.style.visibility = 'visible'
         return
       }
 
-      lastY = lastTitleP = lastZoomU = lastOverlayA = lastVeilA = lastLeave = -1
+      lastY = lastTitleP = lastZoomU = lastOverlayA = lastVeilA = -1
+      lastW1Hidden = false
+      world1!.style.visibility = 'visible'
       paint()
       glow?.markDirty()
     }
@@ -233,21 +235,20 @@ export function HeroScene() {
         overlayWrap.style.visibility = overlayA <= 0.01 ? 'hidden' : 'visible'
       }
 
-      // 4. Simple seamless fade into Events (gentle ground dissolve at end of track + sticky exit)
-      const veilA = ease(ramp(p, 0.78, 1.0)) * 0.68
+      // 4. Simple seamless single-veil dissolve into Events (avoids expensive ancestor opacity on sticky stage)
+      const veilA = ease(ramp(p, 0.72, 1.0))
       if (fadeVeil && veilA !== lastVeilA) {
         lastVeilA = veilA
         fadeVeil.style.opacity = veilA.toFixed(4)
-      }
-
-      const leave = ramp(y - track, 0, vh * 0.55)
-      if (leave !== lastLeave) {
-        lastLeave = leave
-        stage!.style.opacity = String(1 - ease(leave))
+        const hideW1 = veilA >= 0.999
+        if (hideW1 !== lastW1Hidden) {
+          lastW1Hidden = hideW1
+          world1!.style.visibility = hideW1 ? 'hidden' : 'visible'
+        }
       }
 
       // Keep stars + cursor glints + proximity glow alive while title is visible on rise, slight zoom, and return
-      const titleStillVisible = titleP > 0.05 && leave < 0.9
+      const titleStillVisible = titleP > 0.05 && veilA < 0.95
       glow?.setRevealed(titleStillVisible)
 
       if (qa) {

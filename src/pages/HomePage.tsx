@@ -34,7 +34,7 @@ export function HomePage() {
           observer.disconnect()
         }
       },
-      { rootMargin: `${innerHeight * 2}px 0px` },
+      { rootMargin: `${Math.round(innerHeight * 0.9)}px 0px` },
     )
     observer.observe(events)
     const scheduleMotionPrep = () => {
@@ -42,7 +42,7 @@ export function HomePage() {
       timer = window.setTimeout(() => {
         prepare()
         observer.disconnect()
-      }, 180)
+      }, 450)
     }
     if (document.documentElement.hasAttribute('data-campus-loading')) {
       window.addEventListener('campus:ready', scheduleMotionPrep, { once: true })

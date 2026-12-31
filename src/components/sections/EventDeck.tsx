@@ -1,6 +1,6 @@
 import { EventPoster } from '@/components/ui/EventPoster'
 import { lazy, memo, Suspense, useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
-import { Link, useLocation } from 'react-router'
+import { Link, useLocation, type Location } from 'react-router'
 import { ArrowLeft, ArrowRight, Bookmark } from 'lucide-react'
 import { ButtonGroup, ButtonGroupItem, ButtonGroupSeparator } from '@/components/ui/ButtonGroup'
 import { DEPARTMENT_BY_ID } from '@/data/departments'
@@ -17,6 +17,31 @@ import { useCardGlass } from './useCardGlass'
 const GlassLayer = lazy(() =>
   import('@/components/liquid-glass/glass-layer').then((module) => ({ default: module.GlassLayer })),
 )
+
+const PLACEHOLDER_GIF = 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs='
+
+// Single shared card-level IntersectionObserver activating deferred cards just before visible.
+const cardPending = new Map<Element, () => void>()
+let cardObserver: IntersectionObserver | undefined
+function watchDeckCard(node: Element, activate: () => void) {
+  cardObserver ??= new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue
+        cardPending.get(entry.target)?.()
+        cardObserver?.unobserve(entry.target)
+        cardPending.delete(entry.target)
+      }
+    },
+    { rootMargin: '420px 0px' },
+  )
+  cardPending.set(node, activate)
+  cardObserver.observe(node)
+  return () => {
+    cardPending.delete(node)
+    cardObserver?.unobserve(node)
+  }
+}
 
 interface DeckProps {
   title: string
@@ -40,8 +65,199 @@ function EventBookmark({ event, saved }: { event: FestEvent; saved: boolean }) {
   )
 }
 
+interface CardItemProps {
+  ev: FestEvent
+  index: number
+  zIndex: number
+  eagerCard: boolean
+  eagerPoster: boolean
+  saved: boolean
+  glass: boolean
+  hydrated: boolean
+  location: Location
+  articleClass: string
+  articleKey: string
+  useMotionFallback: boolean
+  motionKit: typeof import('./MotionDeck') | null
+  onPointerDown: (e: PointerEvent<HTMLElement>) => void
+  onPointerCancel: () => void
+  onClickCapture: (e: MouseEvent<HTMLElement>) => void
+}
+
+const LazyDeckCard = memo(function LazyDeckCard({
+  ev,
+  index,
+  zIndex,
+  eagerCard,
+  eagerPoster,
+  saved,
+  glass,
+  hydrated,
+  location,
+  articleClass,
+  articleKey,
+  useMotionFallback,
+  motionKit,
+  onPointerDown,
+  onPointerCancel,
+  onClickCapture,
+}: CardItemProps) {
+  const itemRef = useRef<HTMLLIElement>(null)
+  const [active, setActive] = useState(eagerCard)
+
+  useEffect(() => {
+    if (eagerCard || active) return
+    const node = itemRef.current
+    if (!node || typeof IntersectionObserver === 'undefined') {
+      const id = requestAnimationFrame(() => setActive(true))
+      return () => cancelAnimationFrame(id)
+    }
+    const r = node.getBoundingClientRect()
+    if (r.width > 0 && r.top <= window.innerHeight + 420 && r.bottom >= -420) {
+      const id = requestAnimationFrame(() => setActive(true))
+      return () => cancelAnimationFrame(id)
+    }
+    return watchDeckCard(node, () => setActive(true))
+  }, [eagerCard, active])
+
+  const cardActive = !hydrated || eagerCard || active
+  const dept = DEPARTMENT_BY_ID[ev.dept]
+  const details = { to: `/events/${ev.id}`, state: { background: location } }
+  const label = `${ev.name}, ${dept.fullName} poster`
+  const metaText =
+    [ev.fee, ev.team, ev.date].filter(Boolean).join(' · ') || 'Details on registration form'
+
+  const cardInner = (
+    <>
+      <Link
+        {...details}
+        className="event-poster"
+        draggable={false}
+        tabIndex={-1}
+        onPointerEnter={preloadEventDetail}
+        onPointerDown={preloadEventDetail}
+        aria-label={`View ${ev.name} poster and details`}
+      >
+        {cardActive ? (
+          <EventPoster event={ev} eager={eagerPoster} nearOnly={!eagerPoster && (!hydrated || !active)} />
+        ) : (
+          <img
+            src={PLACEHOLDER_GIF}
+            alt={label}
+            width={800}
+            height={450}
+            draggable={false}
+            className="h-full w-full object-cover object-center"
+          />
+        )}
+      </Link>
+      <div className="event-copy">
+        <div className="event-meta">
+          <span>{dept.name}</span>
+          <EventBookmark event={ev} saved={saved} />
+        </div>
+        <h4>
+          <Link
+            {...details}
+            draggable={false}
+            onPointerEnter={preloadEventDetail}
+            onPointerDown={preloadEventDetail}
+            onFocus={preloadEventDetail}
+          >
+            {ev.name}
+          </Link>
+        </h4>
+        <p>{metaText}</p>
+        <div className="event-actions">
+          <Link
+            {...details}
+            draggable={false}
+            onPointerEnter={preloadEventDetail}
+            onPointerDown={preloadEventDetail}
+            onFocus={preloadEventDetail}
+            data-glass-host={cardActive && glass ? '' : undefined}
+          >
+            {cardActive && glass && (
+              <Suspense fallback={null}>
+                <GlassLayer
+                  material="clear"
+                  surface="hybrid"
+                  swell={false}
+                  pull={false}
+                  backdrop=".event-card"
+                />
+              </Suspense>
+            )}
+            Details
+          </Link>
+          <a
+            href={ev.registerUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            draggable={false}
+            className="btn-cherry"
+            data-glass-host={cardActive && glass ? '' : undefined}
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
+              e.preventDefault()
+              startRegisterRedirect(ev, e.currentTarget)
+            }}
+          >
+            {cardActive && glass && (
+              <Suspense fallback={null}>
+                <GlassLayer material="tinted" surface="hybrid" swell={false} pull={false} />
+              </Suspense>
+            )}
+            Register
+          </a>
+        </div>
+      </div>
+    </>
+  )
+
+  if (index > 0 && useMotionFallback && motionKit) {
+    const { MotionFallbackCard } = motionKit
+    return (
+      <MotionFallbackCard cardId={ev.id} index={index} zIndex={zIndex}>
+        <article
+          className="event-card"
+          draggable={false}
+          onPointerDown={onPointerDown}
+          onPointerCancel={onPointerCancel}
+          onClickCapture={onClickCapture}
+          onDragStart={(e) => e.preventDefault()}
+        >
+          {cardInner}
+        </article>
+      </MotionFallbackCard>
+    )
+  }
+
+  return (
+    <li
+      ref={itemRef}
+      data-deck-card={ev.id}
+      data-card-state={cardActive ? 'active' : 'deferred'}
+      style={{ zIndex }}
+    >
+      <article
+        key={articleKey}
+        className={articleClass}
+        draggable={false}
+        onPointerDown={onPointerDown}
+        onPointerCancel={onPointerCancel}
+        onClickCapture={onClickCapture}
+        onDragStart={(e) => e.preventDefault()}
+      >
+        {cardInner}
+      </article>
+    </li>
+  )
+})
+
 export const EventDeck = memo(function EventDeck({ title, events, filtered }: DeckProps) {
   const root = useRef<HTMLDivElement>(null)
+  const gridRef = useRef<HTMLUListElement>(null)
   const pointerOrigin = useRef<{ x: number; y: number } | null>(null)
   const [cycle, setCycle] = useState({ index: 0, dir: 0, seq: 0 })
   const [motionKit, setMotionKit] = useState<typeof import('./MotionDeck') | null>(() =>
@@ -65,6 +281,22 @@ export const EventDeck = memo(function EventDeck({ title, events, filtered }: De
       dir: delta,
       seq: c.seq + 1,
     }))
+
+  // Keep deferred offscreen cards' intrinsic height pixel-locked to the first card
+  // so content-visibility: auto introduces zero layout shift or height drift.
+  useEffect(() => {
+    const grid = gridRef.current
+    const first = grid?.firstElementChild as HTMLElement | null
+    if (!grid || !first || typeof ResizeObserver === 'undefined') return
+    const sync = () => {
+      const h = first.getBoundingClientRect().height
+      if (h > 100) grid.style.setProperty('--card-h', `${h.toFixed(2)}px`)
+    }
+    sync()
+    const ro = new ResizeObserver(sync)
+    ro.observe(first)
+    return () => ro.disconnect()
+  }, [events.length, cycle.index])
 
   // Pre-warm Event Details modal ahead of click when deck nears view, and only
   // load MotionFallbackCard on browsers lacking CSS animation-timeline: view().
@@ -130,6 +362,10 @@ export const EventDeck = memo(function EventDeck({ title, events, filtered }: De
     pointerOrigin.current = { x: e.clientX, y: e.clientY }
   }
 
+  const onCardPointerCancel = () => {
+    pointerOrigin.current = null
+  }
+
   const onCardClickCapture = (e: MouseEvent<HTMLElement>) => {
     const start = pointerOrigin.current
     pointerOrigin.current = null
@@ -141,6 +377,8 @@ export const EventDeck = memo(function EventDeck({ title, events, filtered }: De
       e.stopPropagation()
     }
   }
+
+  const isEventsRoute = location.pathname !== '/'
 
   return (
     <div
@@ -171,119 +409,30 @@ export const EventDeck = memo(function EventDeck({ title, events, filtered }: De
         )}
       </div>
 
-      <ul className="deck-grid" aria-label={`${title} events`}>
+      <ul ref={gridRef} className="deck-grid" aria-label={`${title} events`}>
         {cards.map((ev, i) => {
-          const dept = DEPARTMENT_BY_ID[ev.dept]
-          const saved = ids.includes(ev.id)
-          const glass = ev.id === glassId
-          const details = { to: `/events/${ev.id}`, state: { background: location } }
-          const zIndex = cards.length - i
-          const eagerPoster = i === 0 && location.pathname !== '/'
-
-          const cardInner = (
-            <>
-              <Link
-                {...details}
-                className="event-poster"
-                draggable={false}
-                tabIndex={-1}
-                onPointerEnter={preloadEventDetail}
-                aria-label={`View ${ev.name} poster and details`}
-              >
-                <EventPoster event={ev} eager={eagerPoster} nearOnly={!eagerPoster} />
-              </Link>
-              <div className="event-copy">
-                <div className="event-meta">
-                  <span>{dept.name}</span>
-                  <EventBookmark event={ev} saved={saved} />
-                </div>
-                <h4>
-                  <Link {...details} draggable={false} onPointerEnter={preloadEventDetail} onFocus={preloadEventDetail}>
-                    {ev.name}
-                  </Link>
-                </h4>
-                <p>
-                  {[ev.fee, ev.team, ev.date].filter(Boolean).join(' · ') ||
-                    'Details on registration form'}
-                </p>
-                <div className="event-actions">
-                  <Link
-                    {...details}
-                    draggable={false}
-                    onPointerEnter={preloadEventDetail}
-                    onFocus={preloadEventDetail}
-                    data-glass-host={glass ? '' : undefined}
-                  >
-                    {glass && (
-                      <Suspense fallback={null}>
-                        <GlassLayer
-                          material="clear"
-                          surface="hybrid"
-                          swell={false}
-                          pull={false}
-                          backdrop=".event-card"
-                        />
-                      </Suspense>
-                    )}
-                    Details
-                  </Link>
-                  <a
-                    href={ev.registerUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    draggable={false}
-                    className="btn-cherry"
-                    data-glass-host={glass ? '' : undefined}
-                    onClick={(e) => {
-                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
-                      e.preventDefault()
-                      startRegisterRedirect(ev, e.currentTarget)
-                    }}
-                  >
-                    {glass && (
-                      <Suspense fallback={null}>
-                        <GlassLayer material="tinted" surface="hybrid" swell={false} pull={false} />
-                      </Suspense>
-                    )}
-                    Register
-                  </a>
-                </div>
-              </div>
-            </>
-          )
-
-          if (i > 0 && useMotionFallback && motionKit) {
-            const { MotionFallbackCard } = motionKit
-            return (
-              <MotionFallbackCard key={ev.id} cardId={ev.id} index={i} zIndex={zIndex}>
-                <article
-                  className="event-card"
-                  draggable={false}
-                  onPointerDown={onCardPointerDown}
-                  onPointerCancel={() => { pointerOrigin.current = null }}
-                  onClickCapture={onCardClickCapture}
-                  onDragStart={(e) => e.preventDefault()}
-                >
-                  {cardInner}
-                </article>
-              </MotionFallbackCard>
-            )
-          }
-
+          const eagerCard = isEventsRoute ? i < 6 : i === 0 && filtered
+          const eagerPoster = i === 0 && isEventsRoute
           return (
-            <li key={ev.id} data-deck-card={ev.id} style={{ zIndex }}>
-              <article
-                key={i === 0 ? `${ev.id}-${cycle.seq}` : ev.id}
-                className={i === 0 ? firstCardTurnClass : 'event-card'}
-                draggable={false}
-                onPointerDown={onCardPointerDown}
-                onPointerCancel={() => { pointerOrigin.current = null }}
-                onClickCapture={onCardClickCapture}
-                onDragStart={(e) => e.preventDefault()}
-              >
-                {cardInner}
-              </article>
-            </li>
+            <LazyDeckCard
+              key={ev.id}
+              ev={ev}
+              index={i}
+              zIndex={cards.length - i}
+              eagerCard={eagerCard}
+              eagerPoster={eagerPoster}
+              saved={ids.includes(ev.id)}
+              glass={ev.id === glassId}
+              hydrated={hydrated}
+              location={location}
+              articleClass={i === 0 ? firstCardTurnClass : 'event-card'}
+              articleKey={i === 0 ? `${ev.id}-${cycle.seq}` : ev.id}
+              useMotionFallback={useMotionFallback}
+              motionKit={motionKit}
+              onPointerDown={onCardPointerDown}
+              onPointerCancel={onCardPointerCancel}
+              onClickCapture={onCardClickCapture}
+            />
           )
         })}
       </ul>

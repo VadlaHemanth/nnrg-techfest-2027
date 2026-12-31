@@ -67,9 +67,9 @@ const PANE_DARK = { borderColor: '#ffffff', borderAlpha: 0 }
  * (omega 16, zeta 0.6, sampled over 0.6 s), so it lands a little past its size and settles,
  * while it fades up. Out: it sinks to 97% and goes, in a quarter of the time.
  */
-// Keep the pane visible on frame 0 (no starting-style opacity trap) and fade cleanly on exit.
+// Keep the pane visible and frosted on frame 0 (never gated on WebGL readiness) with smooth GPU entrance/exit.
 const MOTION =
-  '[transition:opacity_.14s_ease-out] data-[ending-style]:opacity-0 data-[ending-style]:[transition:opacity_.14s_ease-in]'
+  'nnrg-glass-dialog-pane [transition:opacity_.15s_ease-out,transform_.18s_cubic-bezier(0.22,1,0.36,1)] data-[ending-style]:opacity-0 data-[ending-style]:scale-[0.97] data-[ending-style]:[transition:opacity_.13s_ease-in,transform_.13s_ease-in]'
 /**
  * The pane's layout, measured on Apple's alert: the title and message 22 px in from the edge,
  * the buttons 14 px, 48 px tall capsules 10 px apart, and corners of 14 + 24 = 38 px. An alert

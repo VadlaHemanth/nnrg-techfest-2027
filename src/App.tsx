@@ -7,23 +7,10 @@ import { useScrollMemory } from '@/hooks/useScrollMemory'
 import { EventsPage } from '@/pages/EventsPage'
 import { HomePage } from '@/pages/HomePage'
 
-import { getLoadedEventDetail, loadEventDetail } from '@/lib/preloadDetails'
-
-const EventDetailPage = lazy(() =>
-  loadEventDetail().then((m) => ({ default: m.EventDetailPage })),
-)
-const LazyEventDetailModal = lazy(() =>
-  loadEventDetail().then((m) => ({ default: m.EventDetailModal })),
-)
+import { EventDetailModal, EventDetailPage } from '@/pages/EventDetailPage'
 
 function EventDetailModalSlot() {
-  const loaded = getLoadedEventDetail()
-  if (loaded) return <loaded.EventDetailModal />
-  return (
-    <Suspense fallback={null}>
-      <LazyEventDetailModal />
-    </Suspense>
-  )
+  return <EventDetailModal />
 }
 const SavedPage = lazy(() => import('@/pages/SavedPage').then((m) => ({ default: m.SavedPage })))
 const RegisterPage = lazy(() =>

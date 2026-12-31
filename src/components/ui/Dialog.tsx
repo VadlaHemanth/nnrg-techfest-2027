@@ -1,7 +1,5 @@
 import {
   createContext,
-  lazy,
-  Suspense,
   useContext,
   useEffect,
   useId,
@@ -60,16 +58,6 @@ function GlassDialogSurface({
   )
 }
 
-// Keep the WebGL dialog and its dependencies off the static route.
-const EnhancedDialog = lazy(async () => {
-  const glass = await loadGlassDialog()
-  return {
-    default: function Surface(props: DialogProps) {
-      return <GlassDialogSurface glass={glass} {...props} />
-    },
-  }
-})
-
 export interface DialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -94,11 +82,18 @@ export function Dialog({
   className = '',
   returnFocusTo,
 }: DialogProps) {
-  // The page is already code-split. Never replace an open dialog's focus trap
-  // with a second one while its controls are upgrading after first paint.
+  // Never swap dialog implementations mid-open or gate first tap on WebGL chunk/shader readiness.
+  // If GlassDialog is already pre-warmed, render it synchronously; otherwise open crisp frosted
+  // native dialog immediately and warm GlassDialog in the background for subsequent opens.
   const available = useGlassActive()
-  const [initialGlass] = useState(available)
-  const glassActive = available && (initialGlass || alert)
+  const [loadedGlass] = useState<GlassModule | null>(() => (available ? getLoadedGlassDialog() : null))
+  const glassActive = Boolean(available && loadedGlass)
+
+  useEffect(() => {
+    if (available && !loadedGlass) {
+      void loadGlassDialog().catch(() => {})
+    }
+  }, [available, loadedGlass])
   const titleId = useId()
   const nativeRef = useRef<HTMLDialogElement>(null)
   const prevFocusRef = useRef<HTMLElement | null>(null)
@@ -184,42 +179,23 @@ export function Dialog({
     </DialogGlassContext.Provider>
   )
 
-  if (!glassActive) {
+  if (!glassActive || !loadedGlass) {
     return fallback
   }
 
-  const loadedGlass = getLoadedGlassDialog()
-  if (loadedGlass) {
-    return (
-      <GlassDialogSurface
-        glass={loadedGlass}
-        open={open}
-        onOpenChange={onOpenChange}
-        alert={alert}
-        className={className}
-        title={title}
-        description={description}
-        footer={footer}
-      >
-        {children}
-      </GlassDialogSurface>
-    )
-  }
-
   return (
-    <Suspense fallback={fallback}>
-      <EnhancedDialog
-        open={open}
-        onOpenChange={onOpenChange}
-        alert={alert}
-        className={className}
-        title={title}
-        description={description}
-        footer={footer}
-      >
-        {children}
-      </EnhancedDialog>
-    </Suspense>
+    <GlassDialogSurface
+      glass={loadedGlass}
+      open={open}
+      onOpenChange={onOpenChange}
+      alert={alert}
+      className={className}
+      title={title}
+      description={description}
+      footer={footer}
+    >
+      {children}
+    </GlassDialogSurface>
   )
 }
 
