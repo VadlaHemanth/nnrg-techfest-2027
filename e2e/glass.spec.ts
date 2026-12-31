@@ -107,6 +107,10 @@ for (const transition of ['native', 'absent', 'throwing']) {
       })
     }, transition)
     await openEvents(page, '?fx=lite')
+    if (transition === 'absent') {
+      // Simulate a late compositor start beyond the old 900ms cleanup timer.
+      await page.addStyleTag({ content: '.nnrg-theme-sweep-band { animation-delay: 1s }' })
+    }
     const html = page.locator('html')
     const native = await page.evaluate(() => typeof document.startViewTransition === 'function')
     await expect(html).not.toHaveAttribute('data-bands')

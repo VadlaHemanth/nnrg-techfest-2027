@@ -232,6 +232,7 @@ test('constrained devices use CSS Liquid Glass while keeping lightweight motion,
   await expect(page.locator('#events-heading')).toBeInViewport({ timeout: 2500 })
   const photo = page.locator('#about img')
   await photo.scrollIntoViewIfNeeded()
+  await expect(page.locator('#about picture')).toHaveAttribute('data-photo-state', 'ready')
   await photo.evaluate((img: HTMLImageElement) => img.decode())
   expect(await photo.evaluate((img: HTMLImageElement) => img.currentSrc)).toContain(
     isMobile ? 'about-m' : 'about-d',

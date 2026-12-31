@@ -88,11 +88,9 @@ function runLiteTopThemeSweep(nextTheme: ThemeTarget, applyTheme: () => void): v
   band.setAttribute('data-glass-skip', '')
   let transition: ViewTransition | undefined
   let changed = false
-  let timer: number
   const finish = () => {
     if (cancelBand !== finish) return
     cancelBand = undefined
-    window.clearTimeout(timer)
     transition?.skipTransition()
     band.remove()
     delete root.dataset.themeSweep
@@ -110,7 +108,12 @@ function runLiteTopThemeSweep(nextTheme: ThemeTarget, applyTheme: () => void): v
     delete root.dataset.themeSweep
     change()
     band.addEventListener('animationend', finish, { once: true })
-    timer = window.setTimeout(finish, 900)
+    band.addEventListener('animationcancel', finish, { once: true })
+    // On a busy phone the first paint can be later than the entire sweep.
+    // Never time out a pending animation. Handle user styles that disable it.
+    requestAnimationFrame(() => {
+      if (cancelBand === finish && !band.getAnimations().length) finish()
+    })
   }
 
   if (typeof document.startViewTransition !== 'function') {
