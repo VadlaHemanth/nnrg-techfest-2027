@@ -115,7 +115,7 @@ test('31 cards render a CSS cover-flow rail across resize and OS reduction', asy
         card.inlineTransform === '' &&
         card.height === layout[0].height &&
         card.anim === 'none' &&
-        card.transition.includes('0.68s'),
+        card.transition.includes(width > 700 ? '0.56s' : '0.46s'),
     ),
   ).toBe(true)
   // Advancing wraps the rail circularly while keeping DOM order and card boxes stable.
@@ -156,6 +156,7 @@ test('31 cards render a CSS cover-flow rail across resize and OS reduction', asy
 test('front poster is ready, drag advances without opening a link, and search restores from URL', async ({
   page,
 }) => {
+  await page.addInitScript(() => localStorage.setItem('nnrg.motion.v1', 'on'))
   await page.goto('/departments/aiml?fx=lite')
   await expect(page.locator('html')).not.toHaveAttribute('data-campus-loading', '')
   const active = page.locator('.ev-slide[data-ev-active="true"]')
@@ -167,7 +168,12 @@ test('front poster is ready, drag advances without opening a link, and search re
   await page.mouse.move(box.x + box.width / 2, box.y + 50)
   await page.mouse.down()
   await page.mouse.move(box.x + box.width / 2 - 115, box.y + 50, { steps: 6 })
+  const stage = page.locator('.ev-stage')
+  await expect(stage).toHaveAttribute('data-ev-dragging', '')
+  expect(await stage.locator('.ev-rail').evaluate((rail) => parseFloat(getComputedStyle(rail).translate)))
+    .toBeLessThan(-40)
   await page.mouse.up()
+  await expect(stage).not.toHaveAttribute('data-ev-dragging', '')
   await expect(active).toContainText('Tech Titans')
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.getByRole('searchbox').fill('speak sphere')

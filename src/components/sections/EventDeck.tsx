@@ -93,7 +93,7 @@ export const EventDeck = memo(function EventDeck({ title, events }: DeckProps) {
   const root = useRef<HTMLDivElement>(null)
   const drag = useRef<DragState | null>(null)
   const suppressClickUntil = useRef(0)
-  const [active, setActive] = useState(0)
+  const [selection, setSelection] = useState({ index: 0, previous: 0 })
   const location = useLocation()
   const { ids } = useSaved()
   const hydrated = useHydrated()
@@ -102,7 +102,8 @@ export const EventDeck = memo(function EventDeck({ title, events }: DeckProps) {
   const uid = rawId.replace(/[^a-zA-Z0-9_-]/g, '')
 
   const count = events.length
-  const current = Math.min(active, Math.max(0, count - 1))
+  const current = Math.min(selection.index, Math.max(0, count - 1))
+  const previous = Math.min(selection.previous, Math.max(0, count - 1))
   const dealing = motion && count > 1
   const glassId = useCardGlass(root, `${events[current]?.id ?? ''}:${current}`)
   const pageSize = pageSizeFor(count)
@@ -110,22 +111,26 @@ export const EventDeck = memo(function EventDeck({ title, events }: DeckProps) {
   const activePage = Math.min(pageCount - 1, Math.floor(current / pageSize))
   const activeEvent = events[current]
 
+  function select(getIndex: (index: number) => number) {
+    if (count < 2) return
+    setSelection((before) => {
+      const previous = Math.min(before.index, count - 1)
+      const index = ((getIndex(previous) % count) + count) % count
+      return index === previous ? before : { index, previous }
+    })
+  }
+
   function jump(index: number) {
-    if (count < 1) return
-    setActive(((index % count) + count) % count)
+    select(() => index)
   }
 
   function go(delta: number) {
-    if (count < 2) return
-    setActive((index) => {
-      const safe = Math.min(index, count - 1)
-      return (safe + delta + count) % count
-    })
+    select((index) => index + delta)
   }
 
   function onPointerDown(e: ReactPointerEvent<HTMLDivElement>) {
     suppressClickUntil.current = 0
-    if (!e.isPrimary || e.button !== 0) return
+    if (count < 2 || !e.isPrimary || e.button !== 0) return
     if ((e.target as Element | null)?.closest('button')) return
     drag.current = {
       pointerId: e.pointerId,
@@ -148,11 +153,15 @@ export const EventDeck = memo(function EventDeck({ title, events }: DeckProps) {
         return
       }
       state.moving = true
+      if (dealing) e.currentTarget.setAttribute('data-ev-dragging', '')
       try {
         e.currentTarget.setPointerCapture(e.pointerId)
       } catch {
         // Very fast flicks can deliver pointermove after the pointer is already gone.
       }
+    }
+    if (dealing) {
+      e.currentTarget.style.setProperty('--ev-drag-x', `${dx}px`)
     }
   }
 
@@ -160,6 +169,8 @@ export const EventDeck = memo(function EventDeck({ title, events }: DeckProps) {
     const state = drag.current
     if (!state || state.pointerId !== e.pointerId) return
     drag.current = null
+    e.currentTarget.removeAttribute('data-ev-dragging')
+    e.currentTarget.style.removeProperty('--ev-drag-x')
     if (cancelled || !state.moving) return
     const dx = e.clientX - state.startX
     const dy = e.clientY - state.startY
@@ -274,6 +285,8 @@ export const EventDeck = memo(function EventDeck({ title, events }: DeckProps) {
             const dept = DEPARTMENT_BY_ID[ev.dept]
             const saved = ids.includes(ev.id)
             const diff = circularOffset(i, current, count)
+            const previousDiff = circularOffset(i, previous, count)
+            const crossesRail = diff * previousDiff < 0 && Math.abs(diff) < 4
             const depth = Math.min(Math.abs(diff), 4)
             const side = diff === 0 ? 'center' : diff < 0 ? 'left' : 'right'
             const isActive = diff === 0
@@ -298,6 +311,7 @@ export const EventDeck = memo(function EventDeck({ title, events }: DeckProps) {
                 data-ev-depth={depth}
                 data-ev-side={side}
                 data-ev-active={isActive ? 'true' : undefined}
+                data-ev-wrap={crossesRail ? '' : undefined}
                 aria-hidden={hydrated && !isActive ? true : undefined}
                 aria-roledescription="slide"
                 aria-label={`${i + 1} of ${count}: ${ev.name}`}

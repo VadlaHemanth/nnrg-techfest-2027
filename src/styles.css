@@ -954,12 +954,15 @@ html.dark .nnrg-map-frame {
   --ev-step-1: clamp(188px, 18.9vw, 272px);
   --ev-step-2: clamp(314px, 34vw, 484px);
   --ev-step-3: clamp(398px, 48vw, 628px);
+  --ev-step-4: calc(var(--ev-step-3) + 92px);
   --ev-z-1: -124px;
   --ev-z-2: -220px;
   --ev-z-3: -320px;
   --ev-angle: 33deg;
   --ev-perspective: 1500px;
   --ev-foot-gap: 4px;
+  --ev-slide-duration: 560ms;
+  --ev-slide-easing: cubic-bezier(.25, .65, .28, 1);
 
   --ev-ink: #2a0d18;
   --ev-ink-soft: #6d4a57;
@@ -1090,7 +1093,7 @@ html.dark .event-deck {
   perspective-origin: 50% 46%;
   border-radius: 32px;
   isolation: isolate;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
   user-select: none;
   -webkit-user-select: none;
   cursor: grab;
@@ -1132,6 +1135,7 @@ html.dark .event-deck {
 
 /* Rail + slides */
 .ev-rail {
+  --ev-drag-limit: calc(var(--ev-step-1) * .62);
   position: absolute;
   inset: 0;
   z-index: 2;
@@ -1139,15 +1143,21 @@ html.dark .event-deck {
   padding: 0;
   list-style: none;
   transform-style: preserve-3d;
+  translate: clamp(calc(-1 * var(--ev-drag-limit)), var(--ev-drag-x, 0px), var(--ev-drag-limit)) 0;
+  transition: translate var(--ev-slide-duration) var(--ev-slide-easing);
   /* Keep the rail plane from intercepting hits meant for receding side cards. */
   pointer-events: none;
 }
+.ev-stage[data-ev-dragging] .ev-rail { transition: none; }
 .ev-slide {
   --ev-scale: 1;
   --ev-x: 0px;
   --ev-z: 0px;
   --ev-ry: 0deg;
   --ev-op: 1;
+  --ev-travel-time: var(--ev-slide-duration);
+  --ev-fade-time: var(--ev-slide-duration);
+  --ev-hide-delay: 0s;
   position: absolute;
   left: 50%;
   top: 50%;
@@ -1158,7 +1168,11 @@ html.dark .event-deck {
   opacity: var(--ev-op);
   visibility: visible;
   transform-origin: 50% 50%;
-  transition: transform 680ms var(--ease-out), opacity 520ms ease, visibility 0s linear 0s;
+  transition:
+    transform var(--ev-travel-time) var(--ev-slide-easing),
+    opacity var(--ev-fade-time) var(--ev-slide-easing),
+    z-index var(--ev-travel-time) var(--ev-slide-easing),
+    visibility 0s linear var(--ev-hide-delay);
   pointer-events: auto;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -1176,25 +1190,41 @@ html.dark .event-deck {
 .ev-slide[data-ev-side="left"][data-ev-depth="3"] { --ev-x: calc(var(--ev-step-3) * -1); }
 .ev-slide[data-ev-side="right"][data-ev-depth="3"] { --ev-x: var(--ev-step-3); }
 .ev-slide[data-ev-depth="4"] {
-  --ev-x: 0px;
+  --ev-scale: .72;
   --ev-z: -460px;
-  --ev-ry: 0deg;
   --ev-op: 0;
+  --ev-hide-delay: var(--ev-slide-duration);
   visibility: hidden;
   pointer-events: none;
-  transition: transform 680ms var(--ease-out), opacity 420ms ease, visibility 0s linear 420ms;
 }
+.ev-slide[data-ev-side="left"][data-ev-depth="4"] { --ev-x: calc(var(--ev-step-4) * -1); }
+.ev-slide[data-ev-side="right"][data-ev-depth="4"] { --ev-x: var(--ev-step-4); }
+
+/* A card wrapping around the end fades in at the edge instead of crossing the active card. */
+.ev-slide[data-ev-wrap] {
+  --ev-travel-time: 0s;
+  --ev-fade-time: 0s;
+  animation: ev-wrap-in var(--ev-slide-duration) var(--ev-slide-easing) both;
+}
+@keyframes ev-wrap-in { from { opacity: 0; } to { opacity: var(--ev-op); } }
 
 .ev-halo {
   position: absolute;
-  inset: -7% -12%;
+  inset: 0;
   z-index: 0;
+  border-radius: 26px;
+  box-shadow: var(--ev-card-shadow-active);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--ev-slide-duration) var(--ev-slide-easing);
+}
+.ev-halo::before {
+  content: '';
+  position: absolute;
+  inset: -7% -12%;
   border-radius: 50%;
   background: var(--ev-halo);
   filter: blur(26px);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 520ms ease;
 }
 .ev-slide[data-ev-active="true"] .ev-halo { opacity: 1; }
 .ev-card {
@@ -1212,14 +1242,13 @@ html.dark .event-deck {
   color: var(--ev-ink);
   box-shadow: var(--ev-card-shadow);
   pointer-events: none;
-  transition: box-shadow 520ms ease, border-color 520ms ease;
+  transition: border-color var(--ev-slide-duration) var(--ev-slide-easing);
   -webkit-user-drag: none;
 }
 .ev-slide[data-ev-active="true"] .ev-card {
   backdrop-filter: blur(14px) saturate(135%);
   pointer-events: auto;
   border-color: var(--ev-card-border-active);
-  box-shadow: var(--ev-card-shadow-active);
 }
 .ev-card::before {
   content: '';
@@ -1235,7 +1264,7 @@ html.dark .event-deck {
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   mask-composite: exclude;
-  transition: opacity 420ms ease;
+  transition: opacity var(--ev-slide-duration) var(--ev-slide-easing);
 }
 .ev-slide[data-ev-active="true"] .ev-card::before { opacity: 1; }
 .ev-dim {
@@ -1246,7 +1275,7 @@ html.dark .event-deck {
   background: var(--ev-dim);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 520ms ease;
+  transition: opacity var(--ev-slide-duration) var(--ev-slide-easing);
 }
 .ev-slide:not([data-ev-active="true"]) .ev-dim { opacity: 1; }
 
@@ -1264,6 +1293,7 @@ html.dark .event-deck {
   display: block;
   overflow: hidden;
   cursor: pointer;
+  transition: display var(--ev-slide-duration) allow-discrete;
 }
 .event-poster.ev-poster:focus-visible { outline-offset: -4px; }
 .ev-poster :is(picture, img, [role="img"]) {
@@ -1291,7 +1321,8 @@ html.dark .event-deck {
   color: #fff2f5;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: transform 180ms var(--ease-out), background-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+  transition: transform 180ms var(--ease-out), background-color 180ms ease, color 180ms ease,
+    box-shadow 180ms ease, opacity 180ms ease, visibility 180ms linear;
 }
 .ev-bookmark:hover { background: rgba(48, 16, 28, .72); transform: scale(1.05); }
 .ev-bookmark:active { transform: scale(.95); }
@@ -1369,7 +1400,13 @@ html.dark .event-deck {
   color: var(--ev-accent);
   stroke-width: 2.1;
 }
-.event-actions { display: flex; align-items: stretch; gap: 10px; margin-top: auto; }
+.event-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  margin-top: auto;
+  transition: opacity 180ms ease, visibility 180ms linear;
+}
 .event-actions a {
   position: relative;
   isolation: isolate;
@@ -1396,7 +1433,7 @@ html.dark .event-deck {
 .event-actions a:last-child { color: #fff; }
 
 @media (scripting: enabled) {
-  .ev-slide:not([data-ev-active]) :is(.ev-bookmark, .event-actions) { visibility: hidden; }
+  .ev-slide:not([data-ev-active]) :is(.ev-bookmark, .event-actions) { opacity: 0; visibility: hidden; }
   .ev-slide[data-ev-depth="4"] .ev-poster { display: none; }
   @media (max-width: 1023px) {
     .ev-slide[data-ev-depth="3"] .ev-poster { display: none; }
@@ -1479,9 +1516,9 @@ html.dark .event-deck {
   }
   .ev-slide[data-ev-depth="3"] {
     --ev-op: 0;
+    --ev-hide-delay: var(--ev-slide-duration);
     visibility: hidden;
     pointer-events: none;
-    transition: transform 680ms var(--ease-out), opacity 420ms ease, visibility 0s linear 420ms;
     will-change: auto;
   }
 }
@@ -1508,6 +1545,7 @@ html.dark .event-deck {
     --ev-angle: 30deg;
     --ev-perspective: 1100px;
     --ev-foot-gap: 6px;
+    --ev-slide-duration: 460ms;
     margin-top: 8px;
   }
   .deck-head { gap: 10px; margin-bottom: 4px; }
@@ -1517,13 +1555,13 @@ html.dark .event-deck {
   .ev-counter-total { font-size: 13.5px; }
   .ev-slide[data-ev-depth="2"] {
     --ev-op: 0;
+    --ev-hide-delay: var(--ev-slide-duration);
     visibility: hidden;
     pointer-events: none;
-    transition: transform 680ms var(--ease-out), opacity 420ms ease, visibility 0s linear 420ms;
     will-change: auto;
   }
-  .ev-card, .ev-dim { border-radius: 24px; }
-  .ev-halo { inset: -6% -9%; filter: blur(18px); }
+  .ev-card, .ev-dim, .ev-halo { border-radius: 24px; }
+  .ev-halo::before { inset: -6% -9%; filter: blur(18px); }
   .ev-bookmark { top: 8px; right: 8px; }
   .ev-copy { padding-inline: 14px; }
   .ev-dept-name { margin-bottom: 7px; font-size: 11px; }
@@ -1551,10 +1589,12 @@ html.dark .event-deck {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ev-slide, .ev-card, .ev-card::before, .ev-halo, .ev-dim, .ev-dot-mark,
-  .ev-bookmark, .ev-nav, .ev-title a, .event-actions a, .event-saved {
+  .ev-rail, .ev-slide, .ev-card, .ev-card::before, .ev-halo, .ev-dim, .ev-dot-mark,
+  .ev-poster, .ev-bookmark, .ev-nav, .ev-title a, .event-actions, .event-actions a, .event-saved {
+    animation: none !important;
     transition: none !important;
   }
+  .ev-rail { translate: none; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
