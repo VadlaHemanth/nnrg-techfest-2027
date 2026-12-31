@@ -44,10 +44,10 @@ export function useExploreEvents() {
       active.current = null
     })
 
-    // Short acceleration and braking ramps keep the middle phases at one
-    // steady speed. Bound dropped frames instead of skipping a whole phase.
+    // Smooth video-like playback across title emergence, portico zoom, and
+    // 4-pillar blade opening into Events. Bound dropped frames to avoid skips.
     const distance = target - from
-    const duration = Math.max(800, 6900 * distance / home.offsetHeight)
+    const duration = Math.max(900, 6200 * distance / home.offsetHeight)
     let elapsed = 0
     let previous = 0
     function tick(now: number) {

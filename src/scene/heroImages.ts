@@ -1,28 +1,34 @@
-import layers from './layers.json'
+export const portrait = '(max-aspect-ratio: 4/5)'
+export const landscape = '(min-aspect-ratio: 4/5)'
 
-export type Layer = keyof typeof layers.d
-type Orientation = keyof typeof layers
+export const HERO_MEDIA = {
+  d: {
+    baseAvif: '/media/campus-d-1280.avif 1280w, /media/campus-d-1672.avif 1672w',
+    baseWebp: '/media/campus-d-1280.webp 1280w, /media/campus-d-1672.webp 1672w',
+    baseSrc: '/media/campus-d-1672.webp',
+    porticoAvif: '/media/portico-d-1920.avif 1920w, /media/portico-d-2880.avif 2880w',
+    porticoWebp: '/media/portico-d-1920.webp 1920w, /media/portico-d-2880.webp 2880w',
+    porticoSrc: '/media/portico-d-1920.webp',
+    skyMask: '/media/campus-d-sky-mask.png',
+    sizes: '(min-aspect-ratio: 16/9) 100vw, 178vh',
+    porticoSizes: '100vw',
+  },
+  m: {
+    baseAvif: '/media/campus-m-828.avif 828w, /media/campus-m-1242.avif 1242w, /media/campus-m-2160.avif 2160w',
+    baseWebp: '/media/campus-m-828.webp 828w, /media/campus-m-1242.webp 1242w, /media/campus-m-2160.webp 2160w',
+    baseSrc: '/media/campus-m-1242.webp',
+    porticoAvif: '/media/portico-m-1080.avif 1080w, /media/portico-m-1620.avif 1620w',
+    porticoWebp: '/media/portico-m-1080.webp 1080w, /media/portico-m-1620.webp 1620w',
+    porticoSrc: '/media/portico-m-1080.webp',
+    skyMask: '/media/campus-m-sky-mask.png',
+    sizes: '100vw',
+    porticoSizes: '100vw',
+  },
+} as const
 
-export const portrait = '(max-aspect-ratio: 1/1)'
-
-export function imageSet(orientation: Orientation, layer: Layer) {
-  const { widths } = layers[orientation][layer]
-  const url = (w: number) => `/media/hero-v2/${orientation}-${layer}-${w}.webp`
-  // The CSS cover plane can be wider than the screen. Budget extra detail
-  // for the façade at peak zoom, while the low-frequency sky stays small.
-  const scale = layer === 'building' ? 1.5 : layer === 'ground' ? 1.1 : 0.8
-  const ratio = orientation === 'm' ? 9 / 16 : 16 / 9
-  return {
-    src: url(widths[1]),
-    srcSet: widths.map(w => `${url(w)} ${w}w`).join(', '),
-    sizes: `(min-aspect-ratio: ${orientation === 'm' ? '9/16' : '16/9'}) ${Math.round(100 * scale)}vw, ${Math.ceil(100 * scale * ratio)}vh`,
-  }
-}
-
-export function preloadSky() {
-  return (['d', 'm'] as const).map(orientation => {
-    const { srcSet, sizes } = imageSet(orientation, 'sky')
-    const media = orientation === 'm' ? portrait : '(aspect-ratio > 1/1)'
-    return `<link rel="preload" as="image" type="image/webp" fetchpriority="high" media="${media}" imagesrcset="${srcSet}" imagesizes="${sizes}" />`
-  })
+export function preloadHero() {
+  return [
+    `<link rel="preload" as="image" type="image/avif" fetchpriority="high" media="${landscape}" imagesrcset="${HERO_MEDIA.d.baseAvif}" imagesizes="${HERO_MEDIA.d.sizes}" />`,
+    `<link rel="preload" as="image" type="image/avif" fetchpriority="high" media="${portrait}" imagesrcset="${HERO_MEDIA.m.baseAvif}" imagesizes="${HERO_MEDIA.m.sizes}" />`,
+  ]
 }

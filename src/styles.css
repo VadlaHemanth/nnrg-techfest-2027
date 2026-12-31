@@ -165,11 +165,11 @@ html.dark .nnrg-page-vignette {
   user-select: none;
 }
 
-/* Reserve the entire native scroll distance before hydration. The camera
-   shares the same roof landmark with both the photos and the type. */
+/* Reserve the entire native scroll distance before hydration.
+   Full composed campus photo rests cleanly; only the title emerges behind the real roof. */
 .nnrg-hero-track {
   position: relative;
-  min-height: 470lvh;
+  min-height: 450lvh;
   overflow-anchor: none;
   background: var(--background);
 }
@@ -178,89 +178,138 @@ html.dark .nnrg-page-vignette {
   height: 100lvh;
   overflow: clip;
   contain: layout style;
-  background: #91bfe9;
+  background: #6ea8e5;
 }
 .campus-controls { height: 100dvh; }
-.hero-camera {
-  transform-origin: 50% 35.4%;
+.hero-overlay-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+}
+.hero-world {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 177.778lvh);
+  aspect-ratio: 16 / 9;
+  transform: translate3d(-50%, -50%, 0);
+  transform-origin: center center;
   contain: layout style;
 }
+.hero-world-1 { z-index: 10; }
+.hero-world-2 { z-index: 20; }
+.hero-world-2-feathered {
+  -webkit-mask-image: radial-gradient(ellipse 68% 68% at 50% 50%, #000 62%, transparent 98%);
+  mask-image: radial-gradient(ellipse 68% 68% at 50% 50%, #000 62%, transparent 98%);
+}
+.hero-photo {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.hero-sky-clip {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  -webkit-mask-image: url('/media/campus-d-sky-mask.png');
+  mask-image: url('/media/campus-d-sky-mask.png');
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+.hero-type-position {
+  position: absolute;
+  left: 50%;
+  top: 12%;
+  transform: translateX(-50%);
+  width: max-content;
+}
+.nnrg-title-move { position: relative; }
+
+/* Architectural 4-pillar light blades opening into Events (warm pearl / black cherry by theme) */
+.hero-portal-blades {
+  position: absolute;
+  inset: 0;
+  z-index: 32;
+  overflow: clip;
+}
+.hero-portal-blade {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  transform-origin: center center;
+  background: linear-gradient(
+    90deg,
+    rgba(166, 25, 46, 0.24) 0%,
+    #f6eff1 6%,
+    #faf8f5 50%,
+    #f6eff1 94%,
+    rgba(166, 25, 46, 0.24) 100%
+  );
+  box-shadow:
+    inset 1px 0 0 rgba(166, 25, 46, 0.42),
+    inset -1px 0 0 rgba(166, 25, 46, 0.42),
+    0 0 26px rgba(255, 240, 236, 0.55);
+}
+html.dark .hero-portal-blade {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 83, 103, 0.34) 0%,
+    #1c0913 7%,
+    #0b070a 50%,
+    #1c0913 93%,
+    rgba(255, 83, 103, 0.34) 100%
+  );
+  box-shadow:
+    inset 1px 0 0 rgba(255, 132, 152, 0.55),
+    inset -1px 0 0 rgba(255, 132, 152, 0.55),
+    0 0 32px rgba(166, 25, 46, 0.45);
+}
+.hero-portal-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 34;
+  background: var(--background);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html:not(.motion-off) .campus-stage {
     will-change: opacity;
   }
-  html:not(.motion-off) .hero-camera,
-  html:not(.motion-off) .hero-layer[data-layer="ground"],
-  html:not(.motion-off) .hero-layer[data-layer="building"],
-  html:not(.motion-off) .hero-type-position,
-  html:not(.motion-off) .nnrg-title-move {
-    will-change: transform;
+  html:not(.motion-off) .hero-world,
+  html:not(.motion-off) .nnrg-title-move,
+  html:not(.motion-off) .hero-portal-blade {
+    will-change: transform, opacity;
   }
 }
-.hero-world {
-  /* At 3840×2160 the road starts ten pixels below the base on the
-     left of the steps. Tuck that edge behind the trees without stretching. */
-  --overlap: 0.6%;
-  --roof: calc(35.4% + var(--overlap));
-  --type-size: min(9.5vw, max(22px, (35.4lvh - var(--header-h) - 12px) / 1.68));
-  position: absolute;
-  left: 50%;
-  top: var(--roof);
-  width: max(100%, 177.778lvh);
-  aspect-ratio: 16 / 9;
-  transform: translate(-50%, calc(-1 * var(--roof)));
-}
-.hero-layer {
-  position: absolute;
-  left: 0;
-  width: 100%;
-  height: var(--height-d);
-  top: calc(var(--top-d) + var(--nudge, 0%));
-}
-.hero-layer[data-layer="building"] { --nudge: var(--overlap); }
-.hero-type-position {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  transform-origin: 50% calc(100% - 0.46em);
-  font-size: var(--type-size);
-  bottom: calc(100% - var(--roof) - 0.46em);
-  padding-bottom: 0.4em;
-  width: max-content;
-  overflow: clip;
-}
-.nnrg-title-move { position: relative; }
-@media (max-aspect-ratio: 1/1) {
-  .nnrg-hero-track { min-height: 425lvh; }
-  .hero-camera { transform-origin: 50% 47%; }
+@media (max-aspect-ratio: 4/5) {
+  .nnrg-hero-track { min-height: 400lvh; }
   .hero-world {
-    --overlap: 0.4%;
-    --roof: calc(44.1% + var(--overlap));
-    --type-size: 9.5vw;
     width: max(100%, 56.25lvh);
     aspect-ratio: 9 / 16;
   }
-  .hero-layer {
-    height: var(--height-m);
-    top: calc(var(--top-m) + var(--nudge, 0%));
+  .hero-sky-clip {
+    -webkit-mask-image: url('/media/campus-m-sky-mask.png');
+    mask-image: url('/media/campus-m-sky-mask.png');
   }
   @media (width < 600px) {
-    .hero-world { --type-size: min(15vw, (44.1lvh - var(--header-h) - 12px) / 2.7); }
-    .nnrg-title-line:nth-child(3) { margin-top: 0.18em; }
+    .nnrg-title-line:nth-child(3) { margin-top: 0.14em; }
   }
 }
 
-/* SSR and hydration must agree even if the GPU check is still pending. */
+/* SSR and hydration keep title hidden behind roof until scroll/Explore in Motion On. */
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  html:not(.motion-off) .nnrg-hero-track :is([data-layer="ground"], [data-layer="building"], .nnrg-title-move) {
+  html:not(.motion-off) .nnrg-hero-track .nnrg-title-move {
     opacity: 0;
-    transform: translateY(100%);
+    transform: translate3d(0, 120%, 0);
   }
 }
 html.motion-off .nnrg-hero-track { min-height: auto; }
 html.motion-off .campus-stage { height: 100dvh; }
-/* The boot script applies motion-off before paint. On a live OS change,
-   capturePosition must read the old track before the class collapses it. */
 @media (scripting: none) {
   .nnrg-hero-track { min-height: auto; }
   .campus-stage { height: 100dvh; }
@@ -1111,93 +1160,198 @@ html.dark .hero-nav-solid { background: rgb(11 7 10 / 92%); }
   .event-copy p { margin: 4px 0 10px; }
 }
 
-/* One short cherry light pass as the logo curtain lifts. */
-@media (prefers-reduced-motion: no-preference) {
-  html:not(.motion-off) .campus-stage[data-reveal]::after {
-    content: '';
-    position: absolute;
-    inset: 0 -35%;
-    z-index: 45;
-    pointer-events: none;
-    background: linear-gradient(101deg, transparent 27%, #86001b66 39%, #ed002fc9 48%, #ff6274de 50%, #c50028a6 54%, transparent 71%);
-    animation: cherry-reveal 850ms cubic-bezier(.23,.6,.37,1) both;
-  }
-}
-@keyframes cherry-reveal {
-  from { transform: translate3d(-62%,0,0); opacity: 0.8; }
-  42% { opacity: 1; }
-  to { transform: translate3d(62%,0,0); opacity: 0; }
-}
-
-/* A document-level curtain leaves the real surfaces paintable underneath. */
+/* Branded Welcome Loader + Theatrical Layered Pleated Black Cherry Velvet Curtain Reveal */
 .campus-intro {
   position: fixed;
   inset: 0;
   z-index: 9999;
   display: grid;
   place-items: center;
+  overflow: clip;
   pointer-events: none;
   visibility: hidden;
-  opacity: 0;
   color: #fff9f4;
-  background: radial-gradient(ellipse at 50% 45%, #65182f 0%, #2b0b18 46%, #0d080c 92%);
-  transition: opacity 240ms ease-out, visibility 0s 240ms;
+  transition: visibility 0s 940ms;
 }
 html[data-campus-loading] { overflow: hidden; }
 html[data-campus-loading] .campus-intro {
   pointer-events: auto;
   touch-action: none;
   visibility: visible;
-  opacity: 1;
   transition: none;
 }
+
+/* Layered pleated black cherry velvet drapes with fine luminous center seams */
+.curtain-panel {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50.6%;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+.curtain-left { left: 0; }
+.curtain-right { right: 0; }
+
+.curtain-outer {
+  z-index: 1;
+  background-color: #16050d;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(10, 2, 7, 0.56) 0px,
+      rgba(74, 15, 36, 0.34) 24px,
+      rgba(128, 24, 52, 0.22) 44px,
+      rgba(16, 4, 10, 0.62) 68px
+    ),
+    radial-gradient(ellipse at 50% 42%, #3a0c1d 0%, #16050c 68%, #0a0307 100%);
+  transition: transform 760ms cubic-bezier(0.76, 0, 0.24, 1) 130ms;
+}
+.curtain-inner {
+  z-index: 2;
+  background-color: #290714;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(16, 3, 9, 0.52) 0px,
+      rgba(104, 20, 46, 0.44) 28px,
+      rgba(166, 25, 46, 0.24) 48px,
+      rgba(18, 4, 10, 0.58) 76px
+    ),
+    radial-gradient(ellipse at 50% 45%, #5b122b 0%, #2b0816 52%, #0e0409 98%);
+  transition: transform 700ms cubic-bezier(0.76, 0, 0.24, 1) 45ms;
+}
+/* Fine luminous hairline seam along the parting center edge */
+.curtain-inner.curtain-left {
+  box-shadow: inset -1px 0 0 rgba(255, 196, 206, 0.42), 14px 0 38px rgba(0, 0, 0, 0.55);
+}
+.curtain-inner.curtain-right {
+  box-shadow: inset 1px 0 0 rgba(255, 196, 206, 0.42), -14px 0 38px rgba(0, 0, 0, 0.55);
+}
+.curtain-outer.curtain-left {
+  box-shadow: inset -1px 0 0 rgba(255, 118, 140, 0.26);
+}
+.curtain-outer.curtain-right {
+  box-shadow: inset 1px 0 0 rgba(255, 118, 140, 0.26);
+}
+/* Light-theme regal crimson-berry velvet with warm pearl-rose highlights */
+html:not(.dark) .curtain-outer {
+  background-color: #3a0b1d;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(36, 7, 18, 0.45) 0px,
+      rgba(118, 22, 48, 0.34) 24px,
+      rgba(176, 36, 62, 0.22) 44px,
+      rgba(34, 6, 16, 0.5) 68px
+    ),
+    radial-gradient(ellipse at 50% 42%, #5e132c 0%, #340919 72%, #200610 100%);
+}
+html:not(.dark) .curtain-inner {
+  background-color: #4f1026;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(34, 6, 16, 0.42) 0px,
+      rgba(138, 24, 52, 0.38) 28px,
+      rgba(218, 66, 92, 0.22) 48px,
+      rgba(38, 7, 18, 0.48) 76px
+    ),
+    radial-gradient(ellipse at 50% 44%, #7a1836 0%, #450d20 56%, #240611 98%);
+}
+
+/* Closed while loading; staggered center parting once ready */
+html[data-campus-loading] .curtain-panel {
+  transform: translate3d(0, 0, 0);
+  transition: none;
+}
+html:not([data-campus-loading]) .curtain-left {
+  transform: translate3d(-104%, 0, 0);
+}
+html:not([data-campus-loading]) .curtain-right {
+  transform: translate3d(104%, 0, 0);
+}
+
 .campus-intro-mark {
-  width: clamp(190px, 43vw, 260px);
+  position: relative;
+  z-index: 4;
+  width: min(88vw, 340px);
   display: grid;
   justify-items: center;
-  gap: 22px;
+  text-align: center;
+  gap: 14px;
+  opacity: 0;
+  transform: translate3d(0, -10px, 0) scale(0.97);
+  transition: opacity 240ms ease-out, transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+html[data-campus-loading] .campus-intro-mark {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition: none;
 }
 .campus-emblem {
   position: relative;
-  width: 88%;
+  width: clamp(148px, 34vw, 198px);
   padding: 10px;
   border-radius: 22px;
   background: #fff;
-  box-shadow: 0 20px 60px #16040d85, 0 0 0 7px #fff1, 0 0 0 8px #ffccd039;
+  box-shadow:
+    0 22px 60px rgba(14, 2, 8, 0.62),
+    0 0 0 6px rgba(255, 255, 255, 0.08),
+    0 0 0 7px rgba(255, 204, 212, 0.28);
 }
 .campus-emblem img { display: block; width: 100%; height: auto; }
-.campus-intro-mark strong {
-  font: 750 clamp(14px, 3.4vw, 17px)/1.2 var(--font-sans);
-  letter-spacing: .18em;
-  padding-left: .18em;
+.campus-welcome-kicker {
+  font: 600 clamp(11px, 2.5vw, 12.5px)/1 var(--font-sans);
+  letter-spacing: 0.3em;
+  padding-left: 0.3em;
+  text-transform: uppercase;
+  color: rgba(255, 218, 224, 0.88);
+}
+.campus-welcome-title {
+  font: 400 clamp(18px, 4.4vw, 24px)/1.12 var(--font-display);
+  letter-spacing: 0.04em;
+  color: #fff9f5;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45);
   white-space: nowrap;
 }
-.campus-intro-mark strong span { color: #ffc8ce; }
+.campus-welcome-title span {
+  color: #ffc2cc;
+}
 .campus-light {
   height: 2px;
-  width: 80%;
-  background: #ffffff20;
+  width: 72%;
+  background: rgba(255, 255, 255, 0.16);
   overflow: hidden;
   border-radius: 2px;
+  margin-top: 4px;
 }
 .campus-light::before {
   content: '';
   display: block;
   width: 58%;
   height: 100%;
-  background: linear-gradient(90deg,transparent,#ff7a94,#fff4f4,#ff7a94,transparent);
+  background: linear-gradient(90deg, transparent, #ff7a94, #fff4f4, #ff7a94, transparent);
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-campus-loading] .campus-emblem {
-    animation: emblem-arrive .45s cubic-bezier(.2,.8,.2,1) both;
+    animation: emblem-arrive 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
   [data-campus-loading] .campus-light::before {
     animation: campus-sweep 1.35s ease-in-out infinite alternate;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .campus-intro { transition: none; }
+  .campus-intro,
+  .curtain-panel,
+  .campus-intro-mark {
+    transition: none !important;
+  }
+  html:not([data-campus-loading]) .campus-intro {
+    opacity: 0;
+    visibility: hidden;
+  }
   .campus-light { display: none; }
 }
-@keyframes emblem-arrive { from { transform: translateY(9px) scale(.94); opacity: .6; } }
+@keyframes emblem-arrive { from { transform: translateY(9px) scale(0.94); opacity: 0.6; } }
 @keyframes campus-sweep { from { transform: translateX(-35%); } to { transform: translateX(110%); } }

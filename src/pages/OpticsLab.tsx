@@ -1,4 +1,4 @@
-import { HeroLayer } from '@/scene/HeroScene'
+import { HERO_MEDIA, landscape, portrait } from '@/scene/heroImages'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { ArrowRight, Compass, Layers } from 'lucide-react'
@@ -19,11 +19,13 @@ export function OpticsLab() {
   return (
     <main className="relative min-h-screen w-full overflow-hidden bg-[#5fa3e5]">
       <div className="pointer-events-none fixed inset-0">
-        <div className="hero-world">
-          <HeroLayer layer="sky" />
-          <HeroLayer layer="building" />
-          <HeroLayer layer="ground" />
-        </div>
+        <picture className="block h-full w-full">
+          <source media={portrait} type="image/avif" srcSet={HERO_MEDIA.m.baseAvif} sizes={HERO_MEDIA.m.sizes} />
+          <source media={portrait} type="image/webp" srcSet={HERO_MEDIA.m.baseWebp} sizes={HERO_MEDIA.m.sizes} />
+          <source media={landscape} type="image/avif" srcSet={HERO_MEDIA.d.baseAvif} sizes={HERO_MEDIA.d.sizes} />
+          <source media={landscape} type="image/webp" srcSet={HERO_MEDIA.d.baseWebp} sizes={HERO_MEDIA.d.sizes} />
+          <img src={HERO_MEDIA.d.baseSrc} alt="" className="h-full w-full object-cover" />
+        </picture>
       </div>
 
       <div className="relative z-10 mx-auto flex min-h-screen max-w-5xl flex-col justify-between p-6 md:p-10">

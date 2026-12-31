@@ -1,0 +1,133 @@
+{
+  "desktop": {
+    "master": {
+      "w": 1672,
+      "h": 941
+    },
+    "mediumRect": {
+      "x": 55.74,
+      "y": 252.19,
+      "w": 1216.56,
+      "h": 683.94,
+      "inliers": 3048,
+      "matches": 3110
+    },
+    "portico": {
+      "colLeftOuter": 586,
+      "colLeftInner": 597,
+      "colRightInner": 735,
+      "colRightOuter": 751,
+      "canopyTop": 495,
+      "stepsBottom": 645,
+      "gate": {
+        "x": 597,
+        "y": 574,
+        "w": 125,
+        "h": 29,
+        "cx": 659.5,
+        "cy": 588.5
+      }
+    },
+    "porticoMaster": {
+      "w": 3840,
+      "h": 2160
+    },
+    "porticoCloseup": {
+      "colLeftOuter": 1079,
+      "colLeftInner": 1202,
+      "colRightInner": 2646,
+      "colRightOuter": 2764,
+      "canopyTop": 300,
+      "stepsBottom": 1827,
+      "gate": {
+        "x": 1409,
+        "y": 1281,
+        "w": 1017,
+        "h": 250,
+        "cx": 1917.5,
+        "cy": 1406.0
+      }
+    },
+    "porticoToMaster": {
+      "scale": 0.097282,
+      "tx": 479.85,
+      "ty": 463.58,
+      "rmsePx": 6.9
+    },
+    "gateCenterNorm": [
+      0.3944,
+      0.6254
+    ],
+    "signTopY": 330,
+    "mainRoofY": 374,
+    "engPharmGapX": [
+      1205,
+      1278
+    ],
+    "engPharmGapSkyBottomY": 485,
+    "skyOnlyY": 300
+  },
+  "mobile": {
+    "master": {
+      "w": 2160,
+      "h": 3840
+    },
+    "mediumRect": {
+      "x": 179.74,
+      "y": 552.44,
+      "w": 1800.33,
+      "h": 3201.23,
+      "inliers": 3399,
+      "matches": 3448
+    },
+    "portico": {
+      "colLeftOuter": 942,
+      "colLeftInner": 974,
+      "colRightInner": 1204,
+      "colRightOuter": 1236,
+      "canopyTop": 1984,
+      "stepsBottom": 2250,
+      "gate": {
+        "x": 963,
+        "y": 2122,
+        "w": 222,
+        "h": 59,
+        "cx": 1074.0,
+        "cy": 2151.5
+      }
+    },
+    "porticoMaster": {
+      "w": 2160,
+      "h": 3840
+    },
+    "porticoCloseup": {
+      "colLeftOuter": 440,
+      "colLeftInner": 532,
+      "colRightInner": 1637,
+      "colRightOuter": 1724,
+      "canopyTop": 1455,
+      "stepsBottom": 2602,
+      "gate": {
+        "x": 699,
+        "y": 2205,
+        "w": 769,
+        "h": 186,
+        "cx": 1083.5,
+        "cy": 2298.0
+      }
+    },
+    "porticoToMaster": {
+      "scale": 0.228304,
+      "tx": 838.91,
+      "ty": 1648.48,
+      "rmsePx": 12.57
+    },
+    "gateCenterNorm": [
+      0.4972,
+      0.5603
+    ],
+    "signTopY": 1690,
+    "mainRoofY": 1776,
+    "skyOnlyY": 1665
+  }
+}

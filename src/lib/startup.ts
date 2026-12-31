@@ -48,7 +48,7 @@ function controlsDrawn() {
 async function prepare() {
   const fonts = document.fonts.ready
   const critical = Array.from(document.querySelectorAll<HTMLImageElement>(
-    '#campus-loader img, header img, #home [data-layer] img',
+    '#campus-loader img, header img, #home [data-hero-base] img',
   ))
   const assets = Promise.all(critical.map(image => image.decode()))
   // Run hero asset decode and font readiness in parallel with the WebGL2 probe
@@ -79,27 +79,21 @@ export function startCurtain() {
   function finish() {
     if (signal.aborted) return
     controller.abort()
-    const reveal = () => {
-      window.dispatchEvent(new Event('campus:ready'))
-      // Pre-warm modal chunks on idle only when full Liquid Glass is active (0 KB in static/lite mode).
-      if (getFxMode() === 'full' && getMotionEnabled()) {
-        const warm = () => {
-          if (getFxMode() !== 'full' || !getMotionEnabled()) return
-          void import('@/pages/EventDetailPage').catch(() => {})
-          void loadGlassDialog().catch(() => {})
-        }
-        setTimeout(warm, 50)
-        // Warm theme sweep shaders after the logo reveal.
-        setTimeout(() => {
-          if (getFxMode() !== 'full' || !getMotionEnabled()) return
-          warmPageSweep(document.querySelector('header'), 'center')
-        }, 2200)
+    window.dispatchEvent(new Event('campus:ready'))
+    // Pre-warm modal chunks on idle only when full Liquid Glass is active (0 KB in static/lite mode).
+    if (getFxMode() === 'full' && getMotionEnabled()) {
+      const warm = () => {
+        if (getFxMode() !== 'full' || !getMotionEnabled()) return
+        void import('@/pages/EventDetailPage').catch(() => {})
+        void loadGlassDialog().catch(() => {})
       }
+      setTimeout(warm, 50)
+      // Warm theme sweep shaders after the velvet curtain parts.
+      setTimeout(() => {
+        if (getFxMode() !== 'full' || !getMotionEnabled()) return
+        warmPageSweep(document.querySelector('header'), 'top')
+      }, 1800)
     }
-    if (getMotionEnabled() && scrollY === 0) {
-      document.querySelector('.campus-stage')?.setAttribute('data-reveal', '')
-    }
-    reveal()
   }
   function revealIfReady() {
     if (!decoded || signal.aborted) return

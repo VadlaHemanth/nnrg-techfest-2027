@@ -7,7 +7,7 @@ const open = async (page: Page) => {
   await expect(page.locator('.event-deck')).toHaveAttribute('data-stack', 'true')
 }
 
-test('only sky until scroll, three matched layers, reversible rise and live zoom lettering', async ({ page, isMobile }) => {
+test('full campus at rest, title emerges behind roof and stays risen through portico zoom and 4-pillar blades', async ({ page, isMobile }) => {
   const media: string[] = []
   page.on('request', request => {
     const path = new URL(request.url()).pathname
@@ -17,55 +17,54 @@ test('only sky until scroll, three matched layers, reversible rise and live zoom
     const check = () => {
       if (scrollY !== 0) return
       if (!document.documentElement.hasAttribute('data-campus-loading')) {
-        for (const el of document.querySelectorAll('[data-layer]:not([data-layer="sky"]), .nnrg-title-move')) {
-          if (getComputedStyle(el).opacity !== '0') document.documentElement.dataset.flash = 'true'
-        }
+        const title = document.querySelector('.nnrg-title-move')
+        if (title && getComputedStyle(title).opacity !== '0') document.documentElement.dataset.flash = 'true'
       }
       requestAnimationFrame(check)
     }
     requestAnimationFrame(check)
   })
   await open(page)
-  const ground = page.locator('[data-layer="ground"]')
-  const building = page.locator('[data-layer="building"]')
   const title = page.locator('.nnrg-title-move')
+  const world1 = page.locator('.hero-world-1')
   const track = await page.locator('#home').evaluate(el => el.clientHeight - el.firstElementChild!.clientHeight)
   const go = (p: number) => page.evaluate(y => scrollTo({ top: y, behavior: 'instant' }), track * p)
-  await expect(page.locator('.campus-stage')).toHaveAttribute('data-reveal', '')
-  await page.waitForTimeout(1700) // longer than the previous automatic entrance
+  // No post-loading sweep attribute; full campus base photo is visible at rest while title stays tucked behind roof
+  await expect(page.locator('.campus-stage')).not.toHaveAttribute('data-reveal', '')
+  await expect(page.locator('.hero-world-1 [data-hero-base] img')).toHaveJSProperty('naturalWidth', isMobile ? 1242 : 1672)
+  await page.waitForTimeout(800)
   await expect(page.locator('html')).not.toHaveAttribute('data-flash', 'true')
-  await expect(ground).toHaveCSS('opacity', '0')
-  await expect(building).toHaveCSS('opacity', '0')
   await expect(title).toHaveCSS('opacity', '0')
-  expect(media).toHaveLength(3)
-  for (const layer of ['sky', 'building', 'ground']) {
-    expect(media.some(url => url.startsWith('/media/hero-v2/' + (isMobile ? 'm-' : 'd-') + layer + '-'))).toBe(true)
-  }
-  await go(0.22)
-  await expect(ground).toHaveCSS('opacity', '1')
-  await expect(building).toHaveCSS('opacity', '0')
-  await go(0.46)
-  await expect(building).toHaveCSS('opacity', '1')
-  await expect(title).toHaveCSS('opacity', '0')
-  await go(0.69)
+  expect(media.some(url => url.startsWith('/media/campus-' + (isMobile ? 'm-' : 'd-')))).toBe(true)
+  expect(media.some(url => url.includes('hero-v2') || url.includes('gate-'))).toBe(false)
+
+  // Scroll into title emergence: title rises cleanly behind real roof and stays risen on forward progress
+  await go(0.24)
   await expect(title).toHaveCSS('opacity', '1')
-  const camera = page.locator('.hero-camera')
-  const width = (await camera.boundingBox())!.width
+  const risenY = await page.evaluate(() => window.__nnrgTitleY ?? 999)
+  expect(risenY).toBeLessThan(1)
+  const width0 = (await world1.boundingBox())!.width
   const stars = () => page.evaluate(() => window.__nnrgQA?.ambientStarsSpawned ?? 0)
   await expect.poll(stars).toBeGreaterThan(0)
-  await go(0.91)
-  await expect.poll(async () => (await camera.boundingBox())!.width).toBeGreaterThan(width * 1.2)
-  await expect(title).toBeInViewport({ ratio: 0.99 })
+
+  // Forward progression zooms toward portico while keeping title risen (never dipping back down)
+  await go(0.45)
+  expect(await page.evaluate(() => window.__nnrgTitleY ?? 999)).toBeLessThan(1)
+  await expect.poll(async () => (await world1.boundingBox())!.width).toBeGreaterThan(width0 * 1.4)
   await expect.poll(stars).toBeGreaterThan(await stars())
+
+  // Architectural 4-pillar blades open cleanly into Events
+  await go(0.9)
+  await expect(page.locator('.hero-portal-blades')).toHaveCSS('opacity', '1')
   await page.locator('#departments').evaluate(el => el.scrollIntoView({ behavior: 'instant' }))
   await expect(page.locator('#events-heading')).toBeInViewport()
   await expect.poll(() => page.evaluate(() => window.__nnrgQA?.rafActive)).toBe(false)
-  await go(0.82)
+
+  // Reverse scroll back to visible title wakes stars; scroll to 0 hides title cleanly behind roof
+  await go(0.32)
   await expect.poll(stars).toBeGreaterThan(await stars())
   await go(0)
-  await expect(ground).toHaveCSS('opacity', '0')
   await expect(title).toHaveCSS('opacity', '0')
-  expect(media).toHaveLength(3)
 })
 
 test('a fresh Events link overrides an old homepage offset and reverse scroll wakes the stars', async ({ page }) => {
@@ -76,7 +75,7 @@ test('a fresh Events link overrides an old homepage offset and reverse scroll wa
     const header = document.querySelector('header')!
     return Math.abs(document.getElementById('departments')!.getBoundingClientRect().top - header.offsetHeight)
   })).toBeLessThan(2)
-  await page.locator('#home').evaluate(el => scrollTo(0, (el.clientHeight - innerHeight) * 0.85))
+  await page.locator('#home').evaluate(el => scrollTo(0, (el.clientHeight - innerHeight) * 0.3))
   await expect(page.locator('.event-deck')).toHaveAttribute('data-deck-ready', '')
   await expect.poll(() => page.evaluate(() => window.__nnrgQA?.ambientStarsSpawned ?? 0)).toBeGreaterThan(1)
   await expect(page.locator('.nnrg-title-move')).toBeInViewport()
@@ -278,7 +277,7 @@ test('logo loader waits for delayed photo, does not dismiss on tap, replays on w
   const hold = new Promise<void>((resolve) => {
     release = resolve
   })
-  await page.route(/hero-v2\/[md]-sky-\d+\.webp/, async (route) => {
+  await page.route(/\/media\/campus-[dm]-\d+\.(avif|webp)/, async (route) => {
     await hold
     await route.continue()
   })
@@ -304,7 +303,7 @@ test('logo loader waits for delayed photo, does not dismiss on tap, replays on w
   await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })))
   await expect(page.locator('html')).not.toHaveAttribute('data-campus-loading', '')
   await page.unrouteAll()
-  await page.route(/hero-v2\/[md]-sky-\d+\.webp/, (route) => route.abort())
+  await page.route(/\/media\/campus-[dm]-\d+\.(avif|webp)/, (route) => route.abort())
   await page.reload({ waitUntil: 'domcontentloaded' })
   await expect(page.locator('html')).not.toHaveAttribute('data-campus-loading', '')
   await expect(page.getByRole('link', { name: 'Explore Events' })).toBeVisible()

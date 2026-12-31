@@ -1,4 +1,4 @@
-import { preloadSky } from './scene/heroImages'
+import { preloadHero } from './scene/heroImages'
 import { Suspense } from 'react'
 import { renderToString } from 'react-dom/server'
 import { Route, Routes, StaticRouter } from 'react-router'
@@ -108,7 +108,7 @@ export function render(url: string): { html: string; head: string; path: string 
     </StaticRouter>,
   )
 
-  const heroPreloads = cleanPath === '/' ? preloadSky() : []
+  const heroPreloads = cleanPath === '/' ? preloadHero() : []
 
   const head = [
     ...heroPreloads,

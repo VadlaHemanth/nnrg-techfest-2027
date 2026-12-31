@@ -4,6 +4,7 @@ interface QACounters {
   ambientStarsSpawned: number
   ambientActive: boolean
   hoverActive: boolean
+  proximityActive: boolean
   rafActive: boolean
   armed: boolean
   inkReady: boolean
@@ -24,12 +25,32 @@ interface PinpointStar {
   vy: number
   tail: number
   core: number
+  width: number
   birth: number
   life: number
   fromHover: boolean
+  flare: boolean
 }
 
-export function createTitleGlow(container: HTMLElement, visualCanvas: HTMLCanvasElement) {
+export interface TitleGlowOptions {
+  container: HTMLElement
+  visualCanvas: HTMLCanvasElement
+  getWorldEl: () => HTMLElement | null
+  getMaskUrl: () => string
+}
+
+export interface TitleGlowController {
+  setRevealed: (value: boolean) => void
+  markDirty: () => void
+  destroy: () => void
+}
+
+export function createTitleGlow({
+  container,
+  visualCanvas,
+  getWorldEl,
+  getMaskUrl,
+}: TitleGlowOptions): TitleGlowController {
   const ctx = visualCanvas.getContext('2d')
 
   const isQa =
@@ -40,6 +61,7 @@ export function createTitleGlow(container: HTMLElement, visualCanvas: HTMLCanvas
     ambientStarsSpawned: 0,
     ambientActive: false,
     hoverActive: false,
+    proximityActive: false,
     rafActive: false,
     armed: false,
     inkReady: false,
@@ -51,9 +73,12 @@ export function createTitleGlow(container: HTMLElement, visualCanvas: HTMLCanvas
   const fine = matchMedia('(hover: hover) and (pointer: fine)')
   const ink = document.createElement('canvas')
   const mask = ink.getContext('2d', { willReadFrequently: true })
+  const sky = new Image()
+  sky.decoding = 'async'
+  let skyUrl = ''
+
   let revealed = false
   let inView = false
-
   let destroyed = false
   let geometryDirty = true
   let warmTimer = 0
@@ -69,16 +94,36 @@ export function createTitleGlow(container: HTMLElement, visualCanvas: HTMLCanvas
   let nextAmbientSpawn = 0
   let lastHoverSpawn = -Infinity
   let hoverRunning = false
+  let onInkNow = false
+  let proximity = 0
+  let smoothStrength = 0
   let x = 0
   let y = 0
   let aimX = 0
   let aimY = 0
+  let lastClientX = -1
+  let lastClientY = -1
   let stars: PinpointStar[] = []
+
+  function ensureSkyMask() {
+    const url = getMaskUrl()
+    if (!url || url === skyUrl) return
+    skyUrl = url
+    sky.onload = () => {
+      if (destroyed) return
+      geometryDirty = true
+      if (qa.armed) rebuildGeometry()
+      else if (!document.documentElement.hasAttribute('data-campus-loading')) scheduleWarmGeometry()
+    }
+    sky.src = url
+  }
 
   function clearHover() {
     hoverRunning = false
-    lastMove = -Infinity
+    onInkNow = false
+    proximity = 0
     qa.hoverActive = false
+    qa.proximityActive = false
   }
 
   function stopLoop() {
@@ -87,6 +132,7 @@ export function createTitleGlow(container: HTMLElement, visualCanvas: HTMLCanvas
     qa.rafActive = false
     qa.ambientActive = false
     clearHover()
+    smoothStrength = 0
     stars = []
     ctx?.clearRect(0, 0, visualCanvas.width, visualCanvas.height)
   }
@@ -100,14 +146,32 @@ export function createTitleGlow(container: HTMLElement, visualCanvas: HTMLCanvas
       u < ink.width &&
       v >= 0 &&
       v < ink.height &&
-      pixels[(u + v * ink.width) * 4 + 3] > 220
+      pixels[(u + v * ink.width) * 4 + 3] > 200
     )
   }
 
-  // Build ink once in local type coordinates, even if the ancestor is
-  // already zoomed. The real building and trees occlude both type and ink.
+  // Distance from pointer (px, py) to the nearest painted letter pixel (capped at maxDist).
+  function proximityToInk(px: number, py: number, maxDist: number): number {
+    if (painted(px, py)) return 1
+    if (px < -maxDist || px > cssW + maxDist || py < -maxDist || py > cssH + maxDist) return 0
+    let bestSq = maxDist * maxDist
+    for (let i = 0; i < inkPoints.length; i++) {
+      const dx = inkPoints[i][0] - px
+      const dy = inkPoints[i][1] - py
+      const d2 = dx * dx + dy * dy
+      if (d2 < bestSq) bestSq = d2
+    }
+    if (bestSq >= maxDist * maxDist) return 0
+    const t = 1 - Math.sqrt(bestSq) / maxDist
+    return t * t * (3 - 2 * t)
+  }
+
+  // Build ink in local type coordinates (invariant across World 1 zoom), then
+  // intersect with the sky-only roofline mask so stars and glints stay strictly
+  // inside visible letter ink above the building roofline.
   function rebuildGeometry() {
     if (destroyed || !ctx || !mask) return
+    ensureSkyMask()
     stopLoop()
     qa.inkReady = false
     const rect = container.getBoundingClientRect()
@@ -134,12 +198,36 @@ export function createTitleGlow(container: HTMLElement, visualCanvas: HTMLCanvas
       mask.fillText(line.textContent.trim(), (box.left - rect.left) * sx, (baseline - rect.top) * sy)
     }
 
+    // Intersect letter ink with the sky mask in the risen parent frame's world
+    // coordinates so warm geometry at p=0 (while titleMove is tucked below the
+    // roof) still computes the exact risen sky-clipped ink points. CSS
+    // .hero-sky-clip masks the canvas at every intermediate rise frame.
+    const world = getWorldEl()
+    const restFrame = container.parentElement ?? container
+    if (world && sky.naturalWidth > 0) {
+      const worldRect = world.getBoundingClientRect()
+      const frameRect = restFrame.getBoundingClientRect()
+      if (worldRect.width > 0 && worldRect.height > 0 && frameRect.width > 0 && frameRect.height > 0) {
+        const fsx = cssW / frameRect.width
+        const fsy = cssH / frameRect.height
+        mask.save()
+        mask.globalCompositeOperation = 'destination-in'
+        mask.drawImage(
+          sky,
+          (worldRect.left - frameRect.left) * fsx,
+          (worldRect.top - frameRect.top) * fsy,
+          worldRect.width * fsx,
+          worldRect.height * fsy,
+        )
+        mask.restore()
+      }
+    }
+
     pixels = mask.getImageData(0, 0, ink.width, ink.height).data
 
-    // Pre-sample interior ink coordinates so pinpoint falling stars always originate inside visible letters.
     inkPoints = []
-    const stepX = Math.max(4, Math.floor(cssW / 54))
-    const stepY = Math.max(4, Math.floor(cssH / 26))
+    const stepX = Math.max(4, Math.floor(cssW / 56))
+    const stepY = Math.max(4, Math.floor(cssH / 28))
     for (let py = 3; py < cssH - 3; py += stepY) {
       for (let px = 3; px < cssW - 3; px += stepX) {
         if (painted(px, py)) inkPoints.push([px, py])
@@ -156,22 +244,23 @@ export function createTitleGlow(container: HTMLElement, visualCanvas: HTMLCanvas
   }
 
   function spawnPinpointStar(now: number, sx: number, sy: number, fromHover: boolean) {
-    // Crisp falling diagonal streak (60°-82° downward-right or slight left variance)
     const dir = Math.random() < 0.78 ? 1 : -1
-    const angle = (Math.PI / 180) * (fromHover ? 58 + Math.random() * 20 : 62 + Math.random() * 18)
-    const speed = (fromHover ? 72 : 52) + Math.random() * 44
+    const angle = (Math.PI / 180) * (fromHover ? 54 + Math.random() * 24 : 62 + Math.random() * 18)
+    const speed = (fromHover ? 88 : 54) + Math.random() * (fromHover ? 56 : 44)
     stars.push({
       x: sx,
       y: sy,
       vx: Math.cos(angle) * speed * dir,
       vy: Math.sin(angle) * speed,
-      tail: (fromHover ? 18 : 15) + Math.random() * 18,
-      core: (fromHover ? 1.25 : 1.0) + Math.random() * 1.15,
+      tail: (fromHover ? 30 : 16) + Math.random() * (fromHover ? 22 : 18),
+      core: (fromHover ? 2.15 : 1.1) + Math.random() * (fromHover ? 1.15 : 1.05),
+      width: fromHover ? 2.2 + Math.random() * 0.75 : 1.0,
       birth: now,
-      life: (fromHover ? 320 : 380) + Math.random() * 220,
+      life: (fromHover ? 380 : 390) + Math.random() * 220,
       fromHover,
+      flare: fromHover,
     })
-    if (stars.length > 18) stars.shift()
+    if (stars.length > 26) stars.shift()
     if (fromHover) qa.starsSpawned++
     else qa.ambientStarsSpawned++
   }
@@ -181,10 +270,8 @@ export function createTitleGlow(container: HTMLElement, visualCanvas: HTMLCanvas
       stopLoop()
       return
     }
-    // Ambient shimmer and pinpoint stars stay fluid at ~30fps while cutting
-    // canvas compositing and texture uploads in half during hero zoom; hover
-    // tracking keeps full display cadence.
-    if (!hoverRunning && lastPaint && now - lastPaint < 32) {
+    const interactive = hoverRunning || smoothStrength > 0.015
+    if (!interactive && lastPaint && now - lastPaint < 32) {
       frame = requestAnimationFrame(draw)
       return
     }
@@ -192,16 +279,16 @@ export function createTitleGlow(container: HTMLElement, visualCanvas: HTMLCanvas
     const dt = Math.min(48, Math.max(8, now - lastFrame)) / 1000
     lastFrame = now
 
-    // Periodically spawn tiny ambient falling shooting stars inside visible letter ink
+    // Periodically spawn ambient pinpoint shooting stars inside visible letter ink
     if (now >= nextAmbientSpawn && inkPoints.length > 0) {
       const [sx, sy] = inkPoints[Math.floor(Math.random() * inkPoints.length)]
       spawnPinpointStar(now, sx, sy, false)
-      nextAmbientSpawn = now + 250 + Math.random() * 260
+      nextAmbientSpawn = now + 260 + Math.random() * 260
     }
 
     ctx.clearRect(0, 0, cssW, cssH)
 
-    // 1. Living moving ruby/rose-crimson gradient shimmer gliding smoothly across letter ink
+    // 1. Living crimson shimmer gliding across letter ink (subtle ambient/touch fallback)
     ctx.save()
     const phase = ((now % 5400) / 5400) * 2 - 0.5
     const gx0 = cssW * (phase - 0.45)
@@ -216,7 +303,6 @@ export function createTitleGlow(container: HTMLElement, visualCanvas: HTMLCanvas
     ctx.fillStyle = sheen
     ctx.fillRect(0, 0, cssW, cssH)
 
-    // Secondary soft counter-drift warm ember glow so letters always feel subtly alive
     const drift = 0.5 + 0.42 * Math.sin(now * 0.00075)
     const orb = ctx.createRadialGradient(
       cssW * drift,
@@ -232,27 +318,47 @@ export function createTitleGlow(container: HTMLElement, visualCanvas: HTMLCanvas
     ctx.fillStyle = orb
     ctx.fillRect(0, 0, cssW, cssH)
 
-    // 2. Desktop hover luminous cursor light inside letter ink
+    // 2. Strong cursor glow on letters + gradual proximity glow near letters with smooth fade on leave
     const hoverAge = now - lastMove
-    if (hoverRunning && hoverAge < 480) {
-      const ease = 1 - Math.exp(-(dt * 1000) / 86)
-      x += (aimX - x) * ease
-      y += (aimY - y) * ease
-      const alpha = Math.max(0, 1 - Math.max(0, hoverAge - 80) / 400)
+    const idleFade = hoverAge < 160 ? 1 : Math.max(0, 1 - (hoverAge - 160) / 520)
+    const targetStrength = hoverRunning ? proximity * idleFade : 0
+    const rate = targetStrength > smoothStrength ? 70 : 190
+    smoothStrength += (targetStrength - smoothStrength) * (1 - Math.exp(-(dt * 1000) / rate))
+    if (hoverRunning && idleFade <= 0.001) clearHover()
+
+    if (smoothStrength > 0.01) {
+      const follow = 1 - Math.exp(-(dt * 1000) / 72)
+      x += (aimX - x) * follow
+      y += (aimY - y) * follow
+
+      // Wide gradual proximity aura illuminating nearby letter edges with soft falloff
+      const auraR = Math.max(155, cssH * 0.95)
       ctx.save()
-      ctx.globalAlpha = alpha
-      const light = ctx.createRadialGradient(x, y, 0, x, y, 88)
-      light.addColorStop(0, 'rgba(255, 152, 168, 0.85)')
-      light.addColorStop(0.38, 'rgba(247, 24, 64, 0.52)')
-      light.addColorStop(1, 'rgba(213, 11, 48, 0)')
-      ctx.fillStyle = light
-      ctx.fillRect(x - 88, y - 88, 176, 176)
+      ctx.globalAlpha = Math.min(1, smoothStrength * 0.95)
+      const aura = ctx.createRadialGradient(x, y, 0, x, y, auraR)
+      aura.addColorStop(0, 'rgba(255, 224, 232, 0.88)')
+      aura.addColorStop(0.28, 'rgba(255, 92, 124, 0.72)')
+      aura.addColorStop(0.62, 'rgba(213, 18, 56, 0.34)')
+      aura.addColorStop(1, 'rgba(166, 25, 46, 0)')
+      ctx.fillStyle = aura
+      ctx.fillRect(x - auraR, y - auraR, auraR * 2, auraR * 2)
+
+      // Extra hot luminous specular core directly under cursor when on/very near letter ink
+      if (smoothStrength > 0.35) {
+        const coreR = Math.max(76, cssH * 0.46)
+        ctx.globalAlpha = Math.min(1, (smoothStrength - 0.25) * 1.35)
+        const hot = ctx.createRadialGradient(x, y, 0, x, y, coreR)
+        hot.addColorStop(0, 'rgba(255, 252, 254, 0.96)')
+        hot.addColorStop(0.32, 'rgba(255, 168, 186, 0.82)')
+        hot.addColorStop(0.7, 'rgba(247, 24, 68, 0.32)')
+        hot.addColorStop(1, 'rgba(213, 11, 48, 0)')
+        ctx.fillStyle = hot
+        ctx.fillRect(x - coreR, y - coreR, coreR * 2, coreR * 2)
+      }
       ctx.restore()
-    } else if (hoverRunning) {
-      clearHover()
     }
 
-    // 3. Delicate pinpoint falling shooting stars ("zap zap") — 1-2.2px core + whisper-thin diagonal tail
+    // 3. Pinpoint ambient stars + thicker, brighter, stronger cursor glint streaks
     let alive = 0
     for (let i = 0; i < stars.length; i++) {
       const s = stars[i]
@@ -267,27 +373,42 @@ export function createTitleGlow(container: HTMLElement, visualCanvas: HTMLCanvas
       const tx = hx - (s.vx / speed) * s.tail * (0.45 + 0.55 * env)
       const ty = hy - (s.vy / speed) * s.tail * (0.45 + 0.55 * env)
 
-      // Whisper-thin luminous streak tail
       const streak = ctx.createLinearGradient(tx, ty, hx, hy)
       streak.addColorStop(0, 'rgba(255, 118, 140, 0)')
-      streak.addColorStop(0.65, `rgba(255, 164, 182, ${(0.55 * env).toFixed(3)})`)
-      streak.addColorStop(1, `rgba(255, 250, 252, ${(0.95 * env).toFixed(3)})`)
+      streak.addColorStop(
+        0.55,
+        `rgba(255, ${s.fromHover ? '194, 208' : '164, 182'}, ${((s.fromHover ? 0.82 : 0.55) * env).toFixed(2)})`,
+      )
+      streak.addColorStop(1, `rgba(255, 253, 254, ${(Math.min(1, (s.fromHover ? 1.0 : 0.95) * env)).toFixed(2)})`)
       ctx.strokeStyle = streak
-      ctx.lineWidth = s.fromHover ? 1.15 : 0.95
+      ctx.lineWidth = s.width
       ctx.lineCap = 'round'
       ctx.beginPath()
       ctx.moveTo(tx, ty)
       ctx.lineTo(hx, hy)
       ctx.stroke()
 
-      // Subtle rose pinpoint halo (avoids per-star radial gradient allocations)
-      ctx.fillStyle = `rgba(255, 130, 152, ${(0.42 * env).toFixed(2)})`
+      // Luminous rose halo
+      ctx.fillStyle = `rgba(255, ${s.fromHover ? '156, 178' : '130, 152'}, ${((s.fromHover ? 0.62 : 0.42) * env).toFixed(2)})`
       ctx.beginPath()
-      ctx.arc(hx, hy, s.core * 2.5, 0, Math.PI * 2)
+      ctx.arc(hx, hy, s.core * (s.fromHover ? 3.2 : 2.5), 0, Math.PI * 2)
       ctx.fill()
 
-      // Crisp 1-2.2px white pinpoint core
-      ctx.fillStyle = `rgba(255, 252, 253, ${(0.98 * env).toFixed(2)})`
+      // Crisp 4-point specular glint cross on cursor stars
+      if (s.flare && env > 0.25) {
+        const arm = s.core * 4.4 * env
+        ctx.strokeStyle = `rgba(255, 252, 254, ${(0.9 * env).toFixed(2)})`
+        ctx.lineWidth = 1.25
+        ctx.beginPath()
+        ctx.moveTo(hx - arm, hy)
+        ctx.lineTo(hx + arm, hy)
+        ctx.moveTo(hx, hy - arm * 0.8)
+        ctx.lineTo(hx, hy + arm * 0.8)
+        ctx.stroke()
+      }
+
+      // Bright white-hot pinpoint core
+      ctx.fillStyle = `rgba(255, 253, 254, ${(0.99 * env).toFixed(2)})`
       ctx.beginPath()
       ctx.arc(hx, hy, s.core, 0, Math.PI * 2)
       ctx.fill()
@@ -295,7 +416,7 @@ export function createTitleGlow(container: HTMLElement, visualCanvas: HTMLCanvas
     stars.length = alive
     ctx.restore()
 
-    // Strictly clip EVERYTHING (gradient, hover glow, and pinpoint stars) to visible letter ink above roofline
+    // Strictly clip EVERYTHING (shimmer, proximity glow, cursor core, and glints) to visible letter ink above roofline
     ctx.save()
     ctx.globalCompositeOperation = 'destination-in'
     ctx.drawImage(ink, 0, 0, cssW, cssH)
@@ -327,43 +448,62 @@ export function createTitleGlow(container: HTMLElement, visualCanvas: HTMLCanvas
       clearHover()
       return
     }
-    if (!e.movementX && !e.movementY) return
+    if (e.clientX === lastClientX && e.clientY === lastClientY) return
+    lastClientX = e.clientX
+    lastClientY = e.clientY
     const rect = container.getBoundingClientRect()
-    const px = (e.clientX - rect.left) * cssW / rect.width
-    const py = (e.clientY - rect.top) * cssH / rect.height
-    if (!painted(px, py)) {
+    if (!rect.width || !rect.height) return
+    const px = ((e.clientX - rect.left) * cssW) / rect.width
+    const py = ((e.clientY - rect.top) * cssH) / rect.height
+    const maxProx = Math.max(135, cssH * 0.72)
+    const hit = painted(px, py)
+    const prox = hit ? 1 : proximityToInk(px, py, maxProx)
+
+    if (prox <= 0.01) {
       qa.maskBlocked++
       clearHover()
       return
     }
-    qa.inkPixelsHit++
+
     if (!hoverRunning) {
-      hoverRunning = true
-      qa.hoverActive = true
-      qa.glowActivations++
       x = px
       y = py
-    }
-    if (now - lastHoverSpawn > 95) {
-      spawnPinpointStar(now, px, py, true)
-      // Optional crisp companion pinpoint slightly offset inside same letter
-      const ox = px + (Math.random() - 0.5) * 26
-      const oy = py + (Math.random() - 0.5) * 18
-      if (painted(ox, oy)) spawnPinpointStar(now + 28, ox, oy, true)
-      lastHoverSpawn = now
+      hoverRunning = true
     }
     aimX = px
     aimY = py
     lastMove = now
+    proximity = prox
+    qa.proximityActive = true
+
+    if (hit) {
+      qa.inkPixelsHit++
+      if (!onInkNow) {
+        onInkNow = true
+        qa.hoverActive = true
+        qa.glowActivations++
+      }
+      if (now - lastHoverSpawn > 60) {
+        spawnPinpointStar(now, px, py, true)
+        const ox = px + (Math.random() - 0.5) * 32
+        const oy = py + (Math.random() - 0.5) * 20
+        if (painted(ox, oy)) spawnPinpointStar(now + 24, ox, oy, true)
+        lastHoverSpawn = now
+      }
+    } else {
+      onInkNow = false
+      qa.hoverActive = false
+    }
     startLoop()
   }
 
   function scheduleWarmGeometry() {
     if (destroyed || !geometryDirty) return
+    ensureSkyMask()
     window.clearTimeout(warmTimer)
     warmTimer = window.setTimeout(() => {
       if (!destroyed && geometryDirty && !document.hidden) rebuildGeometry()
-    }, 260)
+    }, 240)
   }
 
   function syncArmed() {
@@ -371,6 +511,7 @@ export function createTitleGlow(container: HTMLElement, visualCanvas: HTMLCanvas
     if (qa.armed === next) return
     qa.armed = next
     if (next) {
+      ensureSkyMask()
       if (geometryDirty) rebuildGeometry()
       startLoop()
       window.addEventListener('pointermove', onMove)
@@ -403,6 +544,10 @@ export function createTitleGlow(container: HTMLElement, visualCanvas: HTMLCanvas
       if (value === revealed) return
       revealed = value
       syncArmed()
+    },
+    markDirty() {
+      geometryDirty = true
+      if (qa.armed) rebuildGeometry()
     },
     destroy() {
       destroyed = true
