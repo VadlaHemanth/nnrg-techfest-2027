@@ -12,13 +12,18 @@ import { getMotionEnabled } from '@/state/motion'
 export function HomePage() {
   const main = useRef<HTMLElement>(null)
 
-  // Let static startups skip distant cards, while motion mode measures the
-  // deck during startup so mid-scroll layout never spikes during the camera.
+  // Skip laying out distant event cards during the initial hero curtain, then
+  // prepare them either shortly after campus:ready (in motion mode, so anchor
+  // jumps and scroll playback never hitch) or when approaching Events.
   useLayoutEffect(() => {
     const page = main.current!
     const events = page.querySelector('#departments')
-    const prepare = () => page.removeAttribute('data-campus-start')
-    if (!events || location.hash || scrollY || getMotionEnabled() || !('IntersectionObserver' in window)) {
+    let timer = 0
+    const prepare = () => {
+      window.clearTimeout(timer)
+      page.removeAttribute('data-campus-start')
+    }
+    if (!events || location.hash || scrollY || !('IntersectionObserver' in window)) {
       prepare()
       return
     }
@@ -32,7 +37,23 @@ export function HomePage() {
       { rootMargin: `${innerHeight * 2}px 0px` },
     )
     observer.observe(events)
-    return () => observer.disconnect()
+    const scheduleMotionPrep = () => {
+      if (!getMotionEnabled()) return
+      timer = window.setTimeout(() => {
+        prepare()
+        observer.disconnect()
+      }, 180)
+    }
+    if (document.documentElement.hasAttribute('data-campus-loading')) {
+      window.addEventListener('campus:ready', scheduleMotionPrep, { once: true })
+    } else {
+      scheduleMotionPrep()
+    }
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('campus:ready', scheduleMotionPrep)
+      observer.disconnect()
+    }
   }, [])
 
   return (

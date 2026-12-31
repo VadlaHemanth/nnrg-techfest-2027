@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { defaultMotion, onGraphicsReady } from '@/lib/capabilities'
+import { defaultMotion } from '@/lib/capabilities'
 
 export type MotionChoice = 'on' | 'off'
 
@@ -85,7 +85,6 @@ function ensureInit() {
   if (initialized || typeof window === 'undefined') return
   initialized = true
   userChoice = readStored()
-  onGraphicsReady(() => recompute(true))
   try {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
     osReduced = mq.matches

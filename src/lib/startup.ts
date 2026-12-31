@@ -1,6 +1,5 @@
 import { graphicsSettled } from './capabilities'
 import { getFxMode, setFxDegraded } from './fx'
-import { loadMotionDeck } from '@/components/sections/deal'
 import { loadGlassDialog } from '@/components/ui/Dialog'
 import { loadGlassTabs } from '@/components/ui/Tabs'
 import { loadGlassSweep, warmPageSweep } from '@/lib/glassSweep'
@@ -47,30 +46,28 @@ function controlsDrawn() {
 }
 
 async function prepare() {
-  const motion = getMotionEnabled()
-  const full = getFxMode() === 'full'
-  const home = document.getElementById('home')
   const fonts = document.fonts.ready
-  // Import actual control modules in parallel with image decode so scrolling
-  // into Events never hits lazy-import or white-box pop-in hitches.
-  const deckMotion = motion ? loadMotionDeck() : null
-  const surfaces = full && motion ? Promise.all([
-    import('@/components/liquid-glass/glass-layer'),
-    import('@/components/liquid-glass/glass-button'),
-    import('@/components/liquid-glass/glass-button-group'),
-    loadGlassTabs(),
-    loadGlassSweep().catch(() => null),
-    matchMedia('(min-width: 1024px)').matches ? import('@/components/liquid-glass/controls/Switch') : null,
-    matchMedia('(min-width: 1024px)').matches ? import('@/components/liquid-glass/controls/glass/runtime') : null,
-  ]) : null
-  if (home && motion) {
-    document.getElementById('main')?.removeAttribute('data-campus-start')
-  }
   const critical = Array.from(document.querySelectorAll<HTMLImageElement>(
     '#campus-loader img, header img, #home [data-layer] img',
   ))
   const assets = Promise.all(critical.map(image => image.decode()))
-  await Promise.all([fonts, surfaces, deckMotion, assets])
+  // Run hero asset decode and font readiness in parallel with the WebGL2 probe
+  // so software-WebGL/lite devices never serialize startup behind the probe.
+  const surfaces = graphicsSettled().then(() => {
+    const motion = getMotionEnabled()
+    const full = getFxMode() === 'full'
+    if (!full || !motion) return null
+    return Promise.all([
+      import('@/components/liquid-glass/glass-layer'),
+      import('@/components/liquid-glass/glass-button'),
+      import('@/components/liquid-glass/glass-button-group'),
+      loadGlassTabs(),
+      loadGlassSweep().catch(() => null),
+      matchMedia('(min-width: 1024px)').matches ? import('@/components/liquid-glass/controls/Switch') : null,
+      matchMedia('(min-width: 1024px)').matches ? import('@/components/liquid-glass/controls/glass/runtime') : null,
+    ])
+  })
+  await Promise.all([fonts, surfaces, assets])
 }
 
 export function startCurtain() {
@@ -108,19 +105,18 @@ export function startCurtain() {
     if (!decoded || signal.aborted) return
     if (getFxMode() !== 'full' || !getMotionEnabled() || controlsDrawn()) finish()
   }
-  function fallback() {
+  function fallback(glassOnly = false) {
     if (signal.aborted) return
     setFxDegraded(true)
-    pauseForPerformance()
-    requestAnimationFrame(finish)
+    if (!glassOnly) pauseForPerformance()
+    finish()
   }
   window.addEventListener('campus:timeout', () => {
     revealIfReady()
-    if (!signal.aborted) fallback()
+    if (!signal.aborted) fallback(decoded && getFxMode() === 'full')
   }, { signal })
   window.addEventListener('pagehide', finish, { signal })
   async function boot() {
-    await graphicsSettled()
     // Wait for the initial route to mount, including lazy direct links.
     while (!document.querySelector('main h1') && !signal.aborted) await frame()
     if (signal.aborted) return
@@ -128,7 +124,7 @@ export function startCurtain() {
     try {
       await prepare()
     } catch {
-      fallback()
+      fallback(false)
       return
     }
     if (signal.aborted) return

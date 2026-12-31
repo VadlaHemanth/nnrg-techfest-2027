@@ -1,5 +1,5 @@
 import { constrainedDevice, hasHardwareGlass, onGraphicsReady } from './capabilities'
-import { getMotionEnabled, pauseForPerformance, subscribeMotion } from '@/state/motion'
+import { getMotionEnabled, subscribeMotion } from '@/state/motion'
 import { useSyncExternalStore } from 'react'
 
 export type FxMode = 'full' | 'lite'
@@ -58,7 +58,8 @@ function ensureInit() {
   subscribeMotion(update)
   onGraphicsReady(update)
 
-  // Downgrade gracefully if any WebGL canvas loses its context
+  // Downgrade Liquid Glass gracefully if any WebGL canvas loses its context
+  // while leaving lightweight CSS/DOM motion intact.
   window.addEventListener(
     'webglcontextlost',
     (ev) => {
@@ -66,7 +67,6 @@ function ensureInit() {
       if (currentMode !== 'lite') {
         currentMode = 'lite'
         degradedByPerf = true
-        pauseForPerformance()
         notify()
       }
     },

@@ -120,17 +120,40 @@ function BookPage({ spec, folio }: { spec: TeamPageSpec; folio: string }) {
 export function TeamSection() {
   const hydrated = useHydrated()
   const motionOn = useMotionEnabled()
-  const enableMotion = hydrated && motionOn
   const sectionRef = useRef<HTMLElement>(null)
   const [index, setIndex] = useState(0)
   const [direction, setDirection] = useState(1)
   const [autoTurn, setAutoTurn] = useState(true)
   const [inView, setInView] = useState(false)
   const [hasEntered, setHasEntered] = useState(false)
+  const [nearView, setNearView] = useState(false)
   const [visibleTab, setVisibleTab] = useState(true)
+  const enableMotion = hydrated && motionOn && (nearView || hasEntered)
 
   const current = TEAM_SECTIONS[index] ?? TEAM_SECTIONS[0]
   const effectiveAuto = motionOn && autoTurn && inView && visibleTab
+
+  // Pre-warm TeamMotionSpread ahead of visibility so hero startup pays 0 KB
+  // while scrolling or jumping into Team never hitches.
+  useEffect(() => {
+    if (!hydrated || !motionOn || nearView) return
+    const el = sectionRef.current
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setNearView(true)
+      return
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setNearView(true)
+          io.disconnect()
+        }
+      },
+      { rootMargin: '700px 0px' },
+    )
+    io.observe(el)
+    return () => io.disconnect()
+  }, [hydrated, motionOn, nearView])
 
   useEffect(() => {
     const el = sectionRef.current

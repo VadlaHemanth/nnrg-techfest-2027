@@ -44,7 +44,7 @@ export function hasHardwareGlass() {
     const timeout = setTimeout(() => {
       worker.terminate()
       resolveGraphics(false)
-    }, 3000)
+    }, 2000)
     worker.onmessage = event => {
       clearTimeout(timeout)
       worker.terminate()
@@ -65,9 +65,9 @@ export function hasHardwareGlass() {
 export function defaultMotion() {
   if (typeof window === 'undefined') return true
   if (constrainedDevice(navigator)) return false
-  // The explicit effects selector also lets the lightweight camera run without glass.
-  const mode = new URLSearchParams(location.search).get('fx')
-  return mode === 'lite' || mode === 'full' || hasHardwareGlass()
+  // The layered hero and section transitions use pure CSS/DOM transforms and
+  // do not require WebGL; Liquid Glass remains gated on hasHardwareGlass().
+  return true
 }
 
 export function graphicsSettled(): Promise<void> {

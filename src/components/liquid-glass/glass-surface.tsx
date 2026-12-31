@@ -50,7 +50,10 @@
 
 import { createContext, useContext, type ReactNode } from 'react'
 
-import { clamp, lerp, type GlassFace, type GlassLens, type Rgb } from './engine'
+import type { GlassFace, GlassLens, Rgb } from './engine'
+
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t
+const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v))
 
 export type GlassSurface = 'liquid' | 'frosted' | 'hybrid'
 

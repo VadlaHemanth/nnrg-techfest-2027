@@ -64,20 +64,54 @@ export const EventDeck = memo(function EventDeck({ title, events, filtered }: De
       seq: c.seq + 1,
     }))
 
-  // Lazy-load motion/react only when Motion is ON (0 KB on Motion-Off / constrained devices).
+  // Lazy-load motion/react only when Motion is ON and the deck is near view
+  // (0 KB at hero startup and during hero zoom; loads right after arrival
+  // settles or immediately on pointer/touch intent so exit scroll never hitches).
   useEffect(() => {
     if (!dealing || !getMotionEnabled() || motionKit) return
     let cancelled = false
-    loadMotionDeck().then(
-      (mod) => {
-        if (!cancelled) setMotionKit(mod)
+    let timer = 0
+    let started = false
+    const startLoad = () => {
+      if (cancelled || started) return
+      started = true
+      window.clearTimeout(timer)
+      loadMotionDeck().then(
+        (mod) => {
+          if (!cancelled) setMotionKit(mod)
+        },
+        () => {},
+      )
+    }
+    const el = root.current
+    if (location.pathname !== '/' || !el || typeof IntersectionObserver === 'undefined') {
+      startLoad()
+      return () => {
+        cancelled = true
+      }
+    }
+    const onIntent = () => startLoad()
+    el.addEventListener('pointerdown', onIntent, { passive: true, once: true })
+    el.addEventListener('touchstart', onIntent, { passive: true, once: true })
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          io.disconnect()
+          // Wait briefly so Explore's exit fade completes before parsing motion/react.
+          timer = window.setTimeout(startLoad, 180)
+        }
       },
-      () => {},
+      { rootMargin: '120px 0px' },
     )
+    io.observe(el)
     return () => {
       cancelled = true
+      window.clearTimeout(timer)
+      el.removeEventListener('pointerdown', onIntent)
+      el.removeEventListener('touchstart', onIntent)
+      io.disconnect()
     }
-  }, [dealing, motionKit])
+  }, [dealing, motionKit, location.pathname])
 
   return (
     <div

@@ -22,9 +22,11 @@ const CHAPTER_FOCAL: Record<ChapterId, string> = {
 export function AboutSection() {
   const hydrated = useHydrated()
   const motionOn = useMotionEnabled()
-  const enableMotion = hydrated && motionOn
   const sectionRef = useRef<HTMLElement>(null)
   const [chapterId, setChapterId] = useState<ChapterId>('institution')
+  const [nearView, setNearView] = useState(false)
+  const [switched, setSwitched] = useState(false)
+  const enableMotion = hydrated && motionOn && (nearView || switched)
   const chapterIndex = Math.max(
     0,
     SITE.about.chapters.findIndex((c) => c.id === chapterId),
@@ -32,10 +34,32 @@ export function AboutSection() {
   const chapter = SITE.about.chapters[chapterIndex] ?? SITE.about.chapters[0]
   const indexLabel = `${String(chapterIndex + 1).padStart(2, '0')} / ${String(SITE.about.chapters.length).padStart(2, '0')}`
 
+  // Pre-warm AboutChapterMotion ahead of visibility so hero startup pays 0 KB
+  // while first click/scroll into About never hitches.
+  useEffect(() => {
+    if (!hydrated || !motionOn || nearView) return
+    const el = sectionRef.current
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setNearView(true)
+      return
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setNearView(true)
+          io.disconnect()
+        }
+      },
+      { rootMargin: '700px 0px' },
+    )
+    io.observe(el)
+    return () => io.disconnect()
+  }, [hydrated, motionOn, nearView])
+
   // Re-sample the floating Liquid Glass stage cleanly as the campus backdrop glides into its new focal zone
   // (zero continuous `live` repaint overhead on mobile).
   useEffect(() => {
-    if (!motionOn) return
+    if (!motionOn || !switched) return
     const root = sectionRef.current
     if (!root) return
     const remeasure = () => {
@@ -49,7 +73,7 @@ export function AboutSection() {
       window.clearTimeout(mid)
       window.clearTimeout(end)
     }
-  }, [chapterId, motionOn])
+  }, [chapterId, motionOn, switched])
 
   const staticCopy = (
     <div>
@@ -131,7 +155,10 @@ export function AboutSection() {
               size="lg"
               deferUntilVisible
               value={chapterId}
-              onValueChange={setChapterId}
+              onValueChange={(next) => {
+                setSwitched(true)
+                setChapterId(next)
+              }}
               options={SITE.about.chapters.map((c) => ({
                 value: c.id,
                 label: c.id === 'culture' ? 'Culture' : c.id === 'experience' ? 'Festival' : c.label,

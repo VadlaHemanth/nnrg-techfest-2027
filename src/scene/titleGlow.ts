@@ -55,6 +55,8 @@ export function createTitleGlow(container: HTMLElement, visualCanvas: HTMLCanvas
   let inView = false
 
   let destroyed = false
+  let geometryDirty = true
+  let warmTimer = 0
   let pixels: Uint8ClampedArray | undefined
   let inkPoints: Array<[number, number]> = []
   let cssW = 0
@@ -63,6 +65,7 @@ export function createTitleGlow(container: HTMLElement, visualCanvas: HTMLCanvas
   let frame = 0
   let lastMove = -Infinity
   let lastFrame = 0
+  let lastPaint = 0
   let nextAmbientSpawn = 0
   let lastHoverSpawn = -Infinity
   let hoverRunning = false
@@ -109,11 +112,12 @@ export function createTitleGlow(container: HTMLElement, visualCanvas: HTMLCanvas
     qa.inkReady = false
     const rect = container.getBoundingClientRect()
     if (!rect.width || !rect.height) return
+    geometryDirty = false
     cssW = container.offsetWidth
     cssH = container.offsetHeight
     const sx = cssW / rect.width
     const sy = cssH / rect.height
-    dpr = Math.min(2, devicePixelRatio || 1)
+    dpr = Math.min(1.5, devicePixelRatio || 1)
     ink.width = visualCanvas.width = Math.ceil(cssW * dpr)
     ink.height = visualCanvas.height = Math.ceil(cssH * dpr)
     mask.setTransform(dpr, 0, 0, dpr, 0, 0)
@@ -145,6 +149,7 @@ export function createTitleGlow(container: HTMLElement, visualCanvas: HTMLCanvas
     qa.inkReady = inkPoints.length > 0
     if (qa.armed && qa.inkReady && !document.hidden) {
       lastFrame = performance.now()
+      lastPaint = 0
       nextAmbientSpawn = lastFrame + 160
       startLoop()
     }
@@ -176,6 +181,14 @@ export function createTitleGlow(container: HTMLElement, visualCanvas: HTMLCanvas
       stopLoop()
       return
     }
+    // Ambient shimmer and pinpoint stars stay fluid at ~30fps while cutting
+    // canvas compositing and texture uploads in half during hero zoom; hover
+    // tracking keeps full display cadence.
+    if (!hoverRunning && lastPaint && now - lastPaint < 32) {
+      frame = requestAnimationFrame(draw)
+      return
+    }
+    lastPaint = now
     const dt = Math.min(48, Math.max(8, now - lastFrame)) / 1000
     lastFrame = now
 
@@ -267,18 +280,14 @@ export function createTitleGlow(container: HTMLElement, visualCanvas: HTMLCanvas
       ctx.lineTo(hx, hy)
       ctx.stroke()
 
-      // Subtle rose pinpoint halo
-      const halo = ctx.createRadialGradient(hx, hy, 0, hx, hy, s.core * 2.8)
-      halo.addColorStop(0, `rgba(255, 255, 255, ${(0.95 * env).toFixed(3)})`)
-      halo.addColorStop(0.45, `rgba(255, 130, 152, ${(0.58 * env).toFixed(3)})`)
-      halo.addColorStop(1, 'rgba(255, 83, 103, 0)')
-      ctx.fillStyle = halo
+      // Subtle rose pinpoint halo (avoids per-star radial gradient allocations)
+      ctx.fillStyle = `rgba(255, 130, 152, ${(0.42 * env).toFixed(2)})`
       ctx.beginPath()
-      ctx.arc(hx, hy, s.core * 2.8, 0, Math.PI * 2)
+      ctx.arc(hx, hy, s.core * 2.5, 0, Math.PI * 2)
       ctx.fill()
 
       // Crisp 1-2.2px white pinpoint core
-      ctx.fillStyle = `rgba(255, 252, 253, ${(0.98 * env).toFixed(3)})`
+      ctx.fillStyle = `rgba(255, 252, 253, ${(0.98 * env).toFixed(2)})`
       ctx.beginPath()
       ctx.arc(hx, hy, s.core, 0, Math.PI * 2)
       ctx.fill()
@@ -349,11 +358,20 @@ export function createTitleGlow(container: HTMLElement, visualCanvas: HTMLCanvas
     startLoop()
   }
 
+  function scheduleWarmGeometry() {
+    if (destroyed || !geometryDirty) return
+    window.clearTimeout(warmTimer)
+    warmTimer = window.setTimeout(() => {
+      if (!destroyed && geometryDirty && !document.hidden) rebuildGeometry()
+    }, 260)
+  }
+
   function syncArmed() {
     const next = revealed && inView && !document.hidden
     if (qa.armed === next) return
     qa.armed = next
     if (next) {
+      if (geometryDirty) rebuildGeometry()
       startLoop()
       window.addEventListener('pointermove', onMove)
     } else {
@@ -362,8 +380,14 @@ export function createTitleGlow(container: HTMLElement, visualCanvas: HTMLCanvas
     }
   }
 
-  const resize = new ResizeObserver(rebuildGeometry)
+  const resize = new ResizeObserver(() => {
+    geometryDirty = true
+    if (qa.armed) rebuildGeometry()
+    else if (!document.documentElement.hasAttribute('data-campus-loading')) scheduleWarmGeometry()
+  })
   resize.observe(container)
+  const onReady = () => scheduleWarmGeometry()
+  window.addEventListener('campus:ready', onReady, { once: true })
   const visibility = new IntersectionObserver(([entry]) => {
     inView = entry.isIntersecting
     syncArmed()
@@ -382,6 +406,8 @@ export function createTitleGlow(container: HTMLElement, visualCanvas: HTMLCanvas
     },
     destroy() {
       destroyed = true
+      window.clearTimeout(warmTimer)
+      window.removeEventListener('campus:ready', onReady)
       stopLoop()
       resize.disconnect()
       visibility.disconnect()

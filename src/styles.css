@@ -177,10 +177,26 @@ html.dark .nnrg-page-vignette {
   height: 100vh;
   height: 100lvh;
   overflow: clip;
+  contain: layout style;
   background: #91bfe9;
 }
 .campus-controls { height: 100dvh; }
-.hero-camera { transform-origin: 50% 35.4%; }
+.hero-camera {
+  transform-origin: 50% 35.4%;
+  contain: layout style;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.motion-off) .campus-stage {
+    will-change: opacity;
+  }
+  html:not(.motion-off) .hero-camera,
+  html:not(.motion-off) .hero-layer[data-layer="ground"],
+  html:not(.motion-off) .hero-layer[data-layer="building"],
+  html:not(.motion-off) .hero-type-position,
+  html:not(.motion-off) .nnrg-title-move {
+    will-change: transform;
+  }
+}
 .hero-world {
   /* At 3840×2160 the road starts ten pixels below the base on the
      left of the steps. Tuck that edge behind the trees without stretching. */
@@ -380,15 +396,15 @@ html.dark .nnrg-glass-panel:hover {
   );
 }
 .hero-nav-solid {
-  background: rgba(250, 248, 245, 0.88);
-  backdrop-filter: blur(14px) saturate(150%);
-  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  background: rgba(250, 248, 245, 0.9);
+  backdrop-filter: blur(12px) saturate(145%);
+  -webkit-backdrop-filter: blur(12px) saturate(145%);
   border-bottom: 1px solid var(--hairline);
 }
 html.dark .hero-nav-solid {
-  background: rgba(11, 7, 10, 0.74);
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  background: rgba(11, 7, 10, 0.9);
+  backdrop-filter: blur(12px) saturate(145%);
+  -webkit-backdrop-filter: blur(12px) saturate(145%);
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 

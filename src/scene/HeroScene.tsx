@@ -61,6 +61,11 @@ export function HeroScene() {
     let height = 0
     let mobile = false
     let last = -1
+    let lastLand = -1
+    let lastRise = -1
+    let lastText = -1
+    let lastZoom = -1
+    let lastLeave = -1
 
     // Sticky positioning owns the pin and the slide into Events. Scroll and
     // Explore both drive just this one projection, with no React frame state.
@@ -74,28 +79,43 @@ export function HeroScene() {
       const text = ramp(p, 0.51, 0.69)
       const zoom = ramp(p, 0.66, 1.1)
       const leave = ramp(y - track, 0, height)
-      ground.style.transform = `translate3d(0,${100 * (1 - land) ** 2}%,0)`
-      ground.style.opacity = String(ease(ramp(land, 0, 0.86)))
-      building.style.transform = `translate3d(0,${(mobile ? 76 : 82) * (1 - rise) ** 1.65}%,0)`
-      building.style.opacity = String(ease(ramp(rise, 0, 0.21)))
-      lettering.style.transform = `translate3d(0,${108 * (1 - text) ** 2}%,0)`
-      lettering.style.opacity = String(ease(ramp(text, 0, 0.24)))
-      glow.setRevealed(text > 0)
+      if (land !== lastLand) {
+        lastLand = land
+        ground.style.transform = `translate3d(0,${100 * (1 - land) ** 2}%,0)`
+        ground.style.opacity = String(ease(ramp(land, 0, 0.86)))
+      }
+      if (rise !== lastRise) {
+        lastRise = rise
+        building.style.transform = `translate3d(0,${(mobile ? 76 : 82) * (1 - rise) ** 1.65}%,0)`
+        building.style.opacity = String(ease(ramp(rise, 0, 0.21)))
+      }
+      if (text !== lastText) {
+        lastText = text
+        lettering.style.transform = `translate3d(0,${108 * (1 - text) ** 2}%,0)`
+        lettering.style.opacity = String(ease(ramp(text, 0, 0.24)))
+      }
+      glow.setRevealed(text > 0 && leave < 1)
       // Track the off-centre desktop façade. Keep the headline anchored to
       // the sign while letting the nearer photo planes grow faster than type.
-      const scale = 1 + 0.82 * zoom ** 1.5
-      const pan = mobile ? 0 : 18 * (scale - 1)
-      const typeScale = (1 + (mobile ? 0.05 : 0.1) * (scale - 1)) / scale
-      camera.style.transform = `translate3d(${pan}%,0,0) scale(${scale})`
-      titleFrame.style.transform = `translate3d(calc(-50% - ${pan / scale}vw),0,0) scale(${typeScale})`
-      stage.style.opacity = String(1 - ease(leave))
+      if (zoom !== lastZoom) {
+        lastZoom = zoom
+        const scale = 1 + 0.82 * zoom ** 1.5
+        const pan = mobile ? 0 : 18 * (scale - 1)
+        const typeScale = (1 + (mobile ? 0.05 : 0.1) * (scale - 1)) / scale
+        camera.style.transform = `translate3d(${pan}%,0,0) scale(${scale})`
+        titleFrame.style.transform = `translate3d(calc(-50% - ${pan / scale}vw),0,0) scale(${typeScale})`
+      }
+      if (leave !== lastLeave) {
+        lastLeave = leave
+        stage.style.opacity = String(1 - ease(leave))
+      }
       if (qa) Object.assign(window, { __nnrgProgress: Math.min(1, p) })
     }
     function measure() {
       height = stage.clientHeight
       mobile = matchMedia(portrait).matches
       track = Math.max(1, home.offsetHeight - height)
-      last = -1
+      last = lastLand = lastRise = lastText = lastZoom = lastLeave = -1
       paint()
     }
     const observer = new ResizeObserver(measure)
