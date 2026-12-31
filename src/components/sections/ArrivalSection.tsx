@@ -1,69 +1,25 @@
 import { useEffect, useRef, useState } from 'react'
 import { ExternalLink, MapPin, Navigation } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
-import { Tabs, type TabOption } from '@/components/ui/Tabs'
 import { buildDirectionsUrl, SITE } from '@/data/site'
-
-type MapSpotId = 'campus' | 'gate'
-
-const MAP_SPOTS: Record<
-  MapSpotId,
-  {
-    title: string
-    subtitle: string
-    embedUrl: string
-    mapsUrl: string
-  }
-> = {
-  campus: {
-    title: 'NNRG Integrated Campus — Chowdariguda',
-    subtitle: 'Integrated Campus, Chowdariguda (Vill), Ghatkesar, Hyderabad',
-    embedUrl:
-      'https://maps.google.com/maps?q=Nalla+Narasimha+Reddy+Group+of+Institutions,+Chowdariguda,+Hyderabad&t=&z=16&ie=UTF8&iwloc=&output=embed',
-    mapsUrl: SITE.mapsUrl,
-  },
-  gate: {
-    title: 'NNRG Main Gate — Korremula X Road',
-    subtitle: "Korremula 'X' Road, Via Narapally, Hyderabad — 500088",
-    embedUrl:
-      'https://maps.google.com/maps?q=Korremula+X+Road,+Narapally,+Hyderabad,+Telangana+500088&t=&z=16&ie=UTF8&iwloc=&output=embed',
-    mapsUrl:
-      'https://www.google.com/maps/search/?api=1&query=Korremula+X+Road+Narapally+Hyderabad+500088',
-  },
-}
-
-const SPOT_OPTIONS: TabOption<MapSpotId>[] = [
-  {
-    value: 'campus',
-    label: 'Integrated Campus',
-    'aria-label': 'NNRG Integrated Campus — Chowdariguda',
-  },
-  {
-    value: 'gate',
-    label: 'Main Gate',
-    'aria-label': 'NNRG Main Gate — Korremula X Road',
-  },
-]
 
 export function ArrivalSection() {
   const mapHostRef = useRef<HTMLDivElement>(null)
-  const [spot, setSpot] = useState<MapSpotId>('campus')
-  const [shouldLoadMap, setShouldLoadMap] = useState(false)
+  const [mapState, setMapState] = useState<'idle' | 'loading' | 'ready'>('idle')
   const [locStatus, setLocStatus] = useState<string | null>(null)
   const [locBusy, setLocBusy] = useState(false)
-  const activeSpot = MAP_SPOTS[spot]
 
   useEffect(() => {
-    if (shouldLoadMap) return
+    if (mapState !== 'idle') return
     const el = mapHostRef.current
     if (!el || typeof IntersectionObserver === 'undefined') {
-      setShouldLoadMap(true)
+      setMapState('loading')
       return
     }
     const io = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) {
-          setShouldLoadMap(true)
+          setMapState('loading')
           io.disconnect()
         }
       },
@@ -71,7 +27,7 @@ export function ArrivalSection() {
     )
     io.observe(el)
     return () => io.disconnect()
-  }, [shouldLoadMap])
+  }, [mapState])
 
   const handleUseLocation = () => {
     if (!('geolocation' in navigator)) {
@@ -102,41 +58,29 @@ export function ArrivalSection() {
       className="nnrg-defer-paint nnrg-section-glass border-t border-[#E5DDDF] px-4 py-20 sm:px-6 md:py-24 lg:px-8 dark:border-white/10"
     >
       <div className="mx-auto grid max-w-[1280px] items-center gap-10 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:gap-14">
-        {/* Lazy-loaded, theme-matched embedded Google Map inside rounded Liquid Glass frame */}
-        <div
-          ref={mapHostRef}
-          className="nnrg-glass-panel flex flex-col gap-3 rounded-[28px] p-3.5 sm:p-5"
-        >
-          <div className="flex flex-col gap-1.5">
-            <Tabs
-              aria-label="Choose NNRG campus map pin"
-              value={spot}
-              options={SPOT_OPTIONS}
-              onValueChange={setSpot}
-              size="sm"
-              deferUntilVisible
-            />
-            <p className="px-1 text-xs font-medium text-[#625960] dark:text-[#C7B7BE]">
-              {activeSpot.title}
-            </p>
-          </div>
-
-          <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[20px] border border-[#E5DDDF] bg-[#f4eff1] dark:border-white/14 dark:bg-[#140c11]">
-            {shouldLoadMap ? (
-              <iframe
-                key={spot}
-                src={activeSpot.embedUrl}
-                title={`Google Map — ${activeSpot.title}`}
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-                allowFullScreen
-                className="nnrg-map-frame h-full w-full border-0"
-              />
-            ) : (
-              <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-xs text-[#625960] dark:text-[#C7B7BE]">
-                <MapPin aria-hidden="true" className="size-5 text-[#A6192E] dark:text-[#FF5367]" />
-                <span>{activeSpot.subtitle}</span>
+        <div className="nnrg-glass-panel min-w-0 rounded-[28px] p-3.5 sm:p-5">
+          <div
+            ref={mapHostRef}
+            aria-busy={mapState !== 'ready'}
+            className="relative aspect-[16/10] min-h-[280px] w-full overflow-hidden rounded-[20px] border border-[var(--border)] bg-[var(--muted)]"
+          >
+            {mapState !== 'ready' && (
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-sm font-medium text-[var(--muted-foreground)]">
+                <MapPin aria-hidden className="size-7 text-[#A6192E] dark:text-[#FF5367]" />
+                Loading campus map…
               </div>
+            )}
+            {mapState !== 'idle' && (
+              <iframe
+                src={SITE.mapsEmbedUrl}
+                title="Google Map — NNRG campus"
+                loading="lazy"
+                referrerPolicy="strict-origin-when-cross-origin"
+                allowFullScreen
+                onLoad={() => setMapState('ready')}
+                className="nnrg-map-frame absolute inset-0 h-full w-full border-0"
+                style={{ visibility: mapState === 'ready' ? 'visible' : 'hidden' }}
+              />
             )}
           </div>
         </div>
@@ -179,7 +123,7 @@ export function ArrivalSection() {
               icon={<ExternalLink className="size-4" />}
               iconPosition="end"
             >
-              <a href={activeSpot.mapsUrl} target="_blank" rel="noopener noreferrer">
+              <a href={SITE.mapsUrl} target="_blank" rel="noopener noreferrer">
                 Open in Google Maps
               </a>
             </Button>

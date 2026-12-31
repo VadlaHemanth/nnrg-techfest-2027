@@ -12,6 +12,9 @@ import { startQueue } from '@/state/queue'
 import { clearAllSaved, restoreSavedIds, useSaved } from '@/state/saved'
 import { showToast } from '@/state/toast'
 import { EventDeck } from './EventDeck'
+import './events.css'
+
+const PAGE_SIZE = 6
 
 const GlassLayer = lazy(() =>
   import('@/components/liquid-glass/glass-layer').then((m) => ({ default: m.GlassLayer })),
@@ -125,6 +128,22 @@ export function EventsExplorer({ standalone = false }: { standalone?: boolean })
             .includes(q)
         })
 
+  // Keep expansion on this history entry so Back can restore a later card.
+  // Department decks and Saved stay complete. Search always scans the full catalogue.
+  const limit = hydrated ? location.state?.eventLimit ?? PAGE_SIZE : PAGE_SIZE
+  const visibleCount = dept || savedOnly ? filtered.length : Math.min(limit, filtered.length)
+
+  function showMore() {
+    navigate(
+      { pathname: location.pathname, search: location.search, hash: location.hash },
+      {
+        replace: true,
+        preventScrollReset: true,
+        state: { filterChange: true, eventLimit: visibleCount + PAGE_SIZE },
+      },
+    )
+  }
+
   function update(values: { dept?: DeptFilter; q?: string; view?: 'saved' | 'all' }) {
     let pathname = location.pathname
     for (const [key, val] of Object.entries(values)) {
@@ -174,7 +193,6 @@ export function EventsExplorer({ standalone = false }: { standalone?: boolean })
             />
           </div>
           <div className="event-search-saved">
-            <EventFilter key={fieldKey} query={query} change={(q) => update({ q })} />
             <button
               type="button"
               disabled={!hydrated}
@@ -187,13 +205,13 @@ export function EventsExplorer({ standalone = false }: { standalone?: boolean })
               <span className="hidden sm:inline">Saved</span>
               <span className="event-saved-count tabular-nums">({ids.length})</span>
             </button>
+            <EventFilter key={fieldKey} query={query} change={(q) => update({ q })} />
           </div>
         </div>
         <div className="event-results">
-          <p aria-live="polite">
-            {savedOnly
-              ? `Showing ${filtered.length} saved ${filtered.length === 1 ? 'event' : 'events'}`
-              : `Showing ${filtered.length} ${filtered.length === 1 ? 'event' : 'events'}`}
+          <p aria-live="polite" aria-atomic="true">
+            Showing {visibleCount < filtered.length ? `${visibleCount} of ` : ''}{filtered.length}
+            {savedOnly ? ' saved ' : ' '}{filtered.length === 1 ? 'event' : 'events'}
           </p>
           <div className="flex flex-wrap items-center gap-3">
             {savedOnly && ids.length > 0 && (
@@ -234,6 +252,8 @@ export function EventsExplorer({ standalone = false }: { standalone?: boolean })
           <EventDeck
             key={`${dept?.id}:${q}:${savedOnly}`}
             events={filtered}
+            visibleCount={visibleCount}
+            onShowMore={showMore}
             title={savedOnly ? 'Saved Events' : dept?.fullName ?? 'All Events'}
             filtered={Boolean(q || savedOnly)}
           />

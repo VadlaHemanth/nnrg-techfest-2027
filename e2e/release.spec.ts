@@ -1,12 +1,15 @@
 import { test, expect } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
+import { revealAllEvents } from './event-deck'
 
 test('campus has one title and no edition or statistics badges in HTML and both render paths', async ({
   page,
 }) => {
   const home = await readFile('dist/index.html', 'utf8')
   expect(home.match(/<h1\b/g)).toHaveLength(1)
-  expect(home.match(/data-deck-card=/g)).toHaveLength(31)
+  expect(home.match(/data-deck-card=/g)).toHaveLength(6)
+  const events = await readFile('dist/events/index.html', 'utf8')
+  expect(events.match(/data-deck-card=/g)).toHaveLength(6)
   const badge = /6\s+Departments|31\s+Events|Registrations are open/i
   expect(home.split('id="home"')[1].split('</section>')[0]).not.toMatch(badge)
   for (const mode of ['lite', 'full']) {
@@ -53,7 +56,7 @@ test('31 cards deal smoothly on GPU compositor across rows, resize, and OS reduc
 }) => {
   await page.goto('/events?fx=lite')
   const list = page.locator('[data-deck-card]')
-  await expect(list).toHaveCount(31)
+  await revealAllEvents(page)
   await expect(page.locator('.event-deck')).toHaveAttribute('data-dealing', 'true')
   await expect(page.locator('.deck-title')).toHaveText('All Events')
   await page.evaluate(async () => {
@@ -122,7 +125,7 @@ test('front poster is ready, dragging it stays put without opening a link, Next 
   await expect(page.getByRole('searchbox')).toHaveValue('speak sphere')
   await expect(card).toContainText('Speak Sphere')
   await page.getByRole('button', { name: 'Clear filters' }).click()
-  await expect(page.locator('[data-deck-card]')).toHaveCount(31)
+  await expect(page.locator('[data-deck-card]')).toHaveCount(6)
   await expect(page.getByRole('searchbox')).toHaveValue('')
 })
 
@@ -153,7 +156,7 @@ test('Register jumps straight to Events and toggling Liquid Glass or reduced mot
   await expect(section.locator('[data-deck-card]')).toHaveCount(6)
 })
 
-test('campus scrolling prepares all event rows before they enter view and keeps Team aligned', async ({
+test('campus scrolling prepares the first event rows before they enter view and keeps Team aligned', async ({
   page,
   isMobile,
 }) => {
@@ -168,7 +171,7 @@ test('campus scrolling prepares all event rows before they enter view and keeps 
   })
   await expect(page.locator('main')).not.toHaveAttribute('data-campus-start', '')
   const cards = events.locator('article')
-  await expect(cards).toHaveCount(31)
+  await expect(cards).toHaveCount(6)
   const initial = await cards.first().evaluate(el => el.offsetHeight)
   await cards.last().scrollIntoViewIfNeeded()
   await expect.poll(() => cards.last().evaluate(el => el.offsetHeight)).toBe(initial)
@@ -223,7 +226,7 @@ test('enhanced controls, context loss and search keep the same department and ac
   await expect(page.getByRole('searchbox')).toHaveValue('Speak')
   await expect(page.locator('.event-card')).toContainText('Speak Sphere')
   await page.getByRole('button', { name: 'Clear filters' }).click()
-  await expect(page.locator('[data-deck-card]')).toHaveCount(31)
+  await expect(page.locator('[data-deck-card]')).toHaveCount(6)
 })
 
 test('navigation, Saved only, empty results, and returning to the same hash', async ({ page, isMobile }) => {
@@ -245,7 +248,7 @@ test('navigation, Saved only, empty results, and returning to the same hash', as
   await page.locator('#team').scrollIntoViewIfNeeded()
   await nav.getByRole('link',{name:'Register',exact:true}).click()
   await expect(filters).toBeInViewport()
-  await expect(page.locator('.event-card')).toHaveCount(31)
+  await expect(page.locator('.event-card')).toHaveCount(6)
   await page.locator('#team').scrollIntoViewIfNeeded()
   await nav.getByRole('link',{name:'Register',exact:true}).click()
   await expect(filters).toBeInViewport()

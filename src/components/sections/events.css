@@ -1,0 +1,25 @@
+/* Let Saved hug the department rail while Search follows the right edge. */
+@media (min-width: 1024px) {
+  .events-section .event-controls { justify-content: flex-start; }
+  .events-section .event-search-saved { flex: 1; }
+  .events-section .event-search { margin-inline-start: auto; min-width: 0; }
+  .events-section .event-saved { flex: none; }
+}
+
+/* Use a single row for the glass lens at tablet widths too. */
+@media (min-width: 720px) and (max-width: 1023px) {
+  .events-section .event-tabs-slot .tab-rail { container-type: normal; }
+  .events-section .event-tabs-slot .tab-track { width: 100%; }
+  .events-section .event-tabs-slot .tab-track [role=radio] {
+    min-width: 0;
+    padding-inline: 8px;
+    flex: auto;
+  }
+  .events-section .event-search { max-width: none; }
+}
+
+.events-section .deck-head { flex-wrap: wrap; }
+.events-section .deck-title { overflow-wrap: anywhere; }
+.events-section .event-poster {
+  background: linear-gradient(115deg, var(--muted), var(--surface) 50%, var(--muted));
+}

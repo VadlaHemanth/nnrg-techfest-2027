@@ -256,7 +256,7 @@ test('all departments deal cards via GPU scroll timeline with zero JS scroll mut
   await page.goto('/events?fx=lite')
   const group = page.getByRole('radiogroup', { name: /Filter events/ })
   const cards = page.locator('[data-deck-card]')
-  for (const [i, count] of [31, 6, 6, 8, 6, 3, 2].entries()) {
+  for (const [i, count] of [6, 6, 6, 8, 6, 3, 2].entries()) {
     const option = group.getByRole('radio').nth(i)
     await (isMobile ? option.tap() : option.click())
     await expect(option).toHaveAttribute('aria-checked', 'true')

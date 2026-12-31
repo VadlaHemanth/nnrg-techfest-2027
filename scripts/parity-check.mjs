@@ -91,7 +91,10 @@ if (liveDepts.length !== local.depts.length) {
 liveDepts.forEach((ld, i) => {
   const rd = local.depts[i]
   if (!rd) return diffs.push(`Missing local dept at ${i}: ${ld.id}`)
-  if (ld.id !== rd.id || ld.name !== rd.name || ld.full !== rd.fullName) {
+  const fullName = ld.id === 'ece' && ld.full === 'Electronics & Comm.'
+    ? 'Electronics & Communication Engineering'
+    : ld.full
+  if (ld.id !== rd.id || ld.name !== rd.name || fullName !== rd.fullName) {
     diffs.push(`Dept[${i}] mismatch: live=${JSON.stringify(ld)} local=${JSON.stringify({ id: rd.id, name: rd.name, fullName: rd.fullName })}`)
   }
 })
@@ -176,6 +179,7 @@ ${rows.join('\n')}
 ## Notable Observations vs Master Brief
 
 - **Department order:** The live rendered site lists departments in \`DEPTS\` order: **AI & ML, DS, CSE, ECE, Civil, H&S** (not CSE first as written in the baseline prose). Local data preserves the **exact live rendered order** and exact event order inside each department.
+- ECE expands the source abbreviation to **Electronics & Communication Engineering**.
 - **Same-named events:** "Paper Presentation" appears in 5 departments (\`cse\`, \`aiml\`, \`ds\`, \`ece\`, \`civil\`). Each uses a stable \`<dept>-<slug>\` ID and retains its own distinct Cloudinary poster URL and registration URL.
 - **Empty \`FEST_DATE\` / \`FEST_PLACE\`:** Both are empty strings on the live site. No dates, fees, or event venues are invented in the main catalogue.
 - **Team book \`null\` entries:** Preserved faithfully for ECE, Civil, H&S, and CSE placeholder slots without fabricating names or phone numbers.

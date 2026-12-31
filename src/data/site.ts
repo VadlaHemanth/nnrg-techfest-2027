@@ -1,3 +1,10 @@
+const campus = {
+  name: 'Nalla Narasimha Reddy Education Society’s Group of Institutions',
+  place: '0x3bcb90cedb836e63:0xae409c5cd6f1ce0c',
+  lat: 17.4025142,
+  lng: 78.6526669,
+}
+
 export const SITE = {
   title: 'NNRG Tech Fest 2027',
   description:
@@ -8,9 +15,10 @@ export const SITE = {
   addressFull:
     "Nalla Narasimha Reddy Education Society's Group of Institutions, Integrated Campus, Korremula 'X' Road, Via Narapally, Chowdariguda (Vill), Ghatkesar (Mandal), Medchal-Malkajgiri (Dist), Hyderabad — 500088, Telangana, India",
   addressSource: 'https://nnrg.edu.in/',
-  mapsQuery: 'Nalla Narasimha Reddy Group of Institutions Chowdariguda Hyderabad',
   mapsUrl:
-    'https://www.google.com/maps/search/?api=1&query=Nalla+Narasimha+Reddy+Group+of+Institutions+Chowdariguda+Hyderabad',
+    'https://www.google.com/maps/place/Nalla+Narasimha+Reddy+Education+Society%E2%80%99s+Group+of+Institutions/@17.4022569,78.6506075,18.5z/data=!4m6!3m5!1s0x3bcb90cedb836e63:0xae409c5cd6f1ce0c!8m2!3d17.4025142!4d78.6526669!16s%2Fm%2F0zrq8db?hl=en-IN&entry=ttu&g_ep=EgoyMDI2MTIxNi4wIKXMDSoASAFQAw%3D%3D',
+  // Google Maps' place embed uses longitude first for the camera centre.
+  mapsEmbedUrl: `https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d1903!2d${campus.lng}!3d${campus.lat}!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s${encodeURIComponent(campus.place)}!2s${encodeURIComponent(campus.name)}!5e0!3m2!1sen!2sin!5m2!1sen!2sin`,
   hero: {
     kicker: 'Registrations are open',
     headline: 'NNRG TECH FEST 2027',
@@ -34,7 +42,7 @@ export const SITE = {
         id: 'culture',
         label: 'Campus culture',
         heading: 'Six departments on one campus',
-        body: 'CSE (AI & ML), CSE (Data Science), Computer Science, Electronics & Comm., Civil Engineering, and Humanities & Sciences come together under one roof for Tech Fest 2027.',
+        body: 'CSE (AI & ML), CSE (Data Science), Computer Science, Electronics & Communication Engineering, Civil Engineering, and Humanities & Sciences come together under one roof for Tech Fest 2027.',
         detail:
           'Faculty coordinators and student volunteers across departments manage event schedules, UTR verification, and participant WhatsApp groups.',
       },
@@ -106,6 +114,6 @@ export const SITE = {
 } as const
 
 export function buildDirectionsUrl(lat: number, lng: number): string {
-  const dest = encodeURIComponent(SITE.mapsQuery)
+  const dest = `${campus.lat},${campus.lng}`
   return `https://www.google.com/maps/dir/?api=1&origin=${lat},${lng}&destination=${dest}`
 }

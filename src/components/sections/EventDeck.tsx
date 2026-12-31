@@ -1,7 +1,8 @@
 import { EventPoster } from '@/components/ui/EventPoster'
-import { lazy, memo, Suspense, useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
+import { lazy, memo, Suspense, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import { Link, useLocation, type Location } from 'react-router'
-import { ArrowLeft, ArrowRight, Bookmark } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Bookmark, ChevronDown } from 'lucide-react'
+import { Button } from '@/components/ui/Button'
 import { ButtonGroup, ButtonGroupItem, ButtonGroupSeparator } from '@/components/ui/ButtonGroup'
 import { DEPARTMENT_BY_ID } from '@/data/departments'
 import type { FestEvent } from '@/data/types'
@@ -45,6 +46,8 @@ function watchDeckCard(node: Element, activate: () => void) {
 interface DeckProps {
   title: string
   events: readonly FestEvent[]
+  visibleCount: number
+  onShowMore: () => void
   filtered: boolean
 }
 
@@ -133,7 +136,7 @@ const LazyDeckCard = memo(function LazyDeckCard({
         aria-label={`View ${ev.name} poster and details`}
       >
         {cardActive ? (
-          <EventPoster event={ev} eager={eagerPoster} nearOnly={!eagerPoster && (!hydrated || !active)} />
+          <EventPoster event={ev} eager={eagerPoster} nearOnly={!eagerPoster && (eagerCard || !hydrated)} />
         ) : (
           <img
             src={PLACEHOLDER_GIF}
@@ -244,9 +247,12 @@ const LazyDeckCard = memo(function LazyDeckCard({
   )
 })
 
-export const EventDeck = memo(function EventDeck({ title, events, filtered }: DeckProps) {
+export const EventDeck = memo(function EventDeck({
+  title, events, visibleCount, onShowMore, filtered,
+}: DeckProps) {
   const root = useRef<HTMLDivElement>(null)
   const gridRef = useRef<HTMLUListElement>(null)
+  const firstAdded = useRef<number | null>(null)
   const pointerOrigin = useRef<{ x: number; y: number } | null>(null)
   const [cycle, setCycle] = useState({ index: 0, dir: 0, seq: 0 })
   const [motionKit, setMotionKit] = useState<typeof import('./MotionDeck') | null>(() =>
@@ -257,11 +263,12 @@ export const EventDeck = memo(function EventDeck({ title, events, filtered }: De
   const hydrated = useHydrated()
   const motion = useMotionEnabled()
   const dealing = motion && !filtered && events.length > 1
-  const cards = [...events.slice(cycle.index), ...events.slice(0, cycle.index)]
+  // Rotate through the whole result set without mounting the rest of the deck.
+  const cards = Array.from({ length: visibleCount }, (_, i) => events[(cycle.index + i) % events.length])
   const viewTimeline = hydrated ? supportsViewTimeline() : true
   const needsFallbackDeal = Boolean(dealing && hydrated && !viewTimeline)
   const useMotionFallback = Boolean(needsFallbackDeal && motionKit)
-  const glassKey = `${cards[0]?.id ?? ''}:${useMotionFallback ? 1 : 0}:${cycle.seq}`
+  const glassKey = `${cards[0]?.id ?? ''}:${useMotionFallback ? 1 : 0}:${cycle.seq}:${visibleCount}`
   const glassId = useCardGlass(root, glassKey)
 
   const turn = (delta: number) =>
@@ -270,6 +277,14 @@ export const EventDeck = memo(function EventDeck({ title, events, filtered }: De
       dir: delta,
       seq: c.seq + 1,
     }))
+
+  useLayoutEffect(() => {
+    if (firstAdded.current === null) return
+    const first = gridRef.current?.children[firstAdded.current]
+    firstAdded.current = null
+    first?.querySelector<HTMLElement>('h4 a')?.focus({ preventScroll: true })
+    first?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+  }, [visibleCount])
 
   // Keep deferred offscreen cards' intrinsic height pixel-locked to the first card
   // so content-visibility: auto introduces zero layout shift or height drift.
@@ -285,7 +300,7 @@ export const EventDeck = memo(function EventDeck({ title, events, filtered }: De
     const ro = new ResizeObserver(sync)
     ro.observe(first)
     return () => ro.disconnect()
-  }, [events.length, cycle.index])
+  }, [visibleCount, cycle.index])
 
   // Pre-warm Event Details modal ahead of click when deck nears view, and only
   // load MotionFallbackCard on browsers lacking CSS animation-timeline: view().
@@ -367,10 +382,6 @@ export const EventDeck = memo(function EventDeck({ title, events, filtered }: De
     }
   }
 
-  const isEventsView =
-    location.pathname !== '/' ||
-    (hydrated && (location.hash === '#departments' || location.hash === '#events'))
-
   return (
     <div
       ref={root}
@@ -400,18 +411,16 @@ export const EventDeck = memo(function EventDeck({ title, events, filtered }: De
         )}
       </div>
 
-      <ul ref={gridRef} className="deck-grid" aria-label={`${title} events`}>
+      <ul id="event-list" ref={gridRef} className="deck-grid" aria-label={`${title} events`}>
         {cards.map((ev, i) => {
-          const eagerCard = isEventsView ? i < 6 : i === 0 && filtered
-          const eagerPoster = i < 6 && isEventsView
           return (
             <LazyDeckCard
               key={ev.id}
               ev={ev}
               index={i}
               zIndex={cards.length - i}
-              eagerCard={eagerCard}
-              eagerPoster={eagerPoster}
+              eagerCard={i < 6}
+              eagerPoster={hydrated && i === 0 && location.pathname !== '/'}
               saved={ids.includes(ev.id)}
               glass={ev.id === glassId}
               hydrated={hydrated}
@@ -427,6 +436,24 @@ export const EventDeck = memo(function EventDeck({ title, events, filtered }: De
           )
         })}
       </ul>
+      {visibleCount < events.length && (
+        <div className="mt-8 flex justify-center">
+          <Button
+            plain
+            size="lg"
+            disabled={!hydrated}
+            aria-controls="event-list"
+            icon={<ChevronDown className="size-4" />}
+            iconPosition="end"
+            onClick={() => {
+              firstAdded.current = visibleCount
+              onShowMore()
+            }}
+          >
+            Show more
+          </Button>
+        </div>
+      )}
     </div>
   )
 })

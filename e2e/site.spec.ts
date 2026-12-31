@@ -3,6 +3,7 @@ import { chromium, expect, test } from '@playwright/test'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
+import { revealAllEvents } from './event-deck'
 import { PW_CHROMIUM_PATH } from '../scripts/browser-launch.mjs'
 
 const INV_PATH = path.resolve('docs/source/live-inventory.json')
@@ -35,6 +36,7 @@ test('parity: no All Events in navbar and all 31 external registration URLs matc
     '/#departments',
   )
 
+  await revealAllEvents(page)
   const regLinks = page.locator('#departments ul li a[target="_blank"]')
   await expect(regLinks).toHaveCount(31)
   const renderedUrls = await regLinks.evaluateAll((els) =>
@@ -64,7 +66,7 @@ test('journey 1: Liquid Glass department slider -> All Events -> flip deck -> sa
 
   // Switch back to All Events right in the same section
   await deptSlider.getByRole('radio', { name: /All Events/i }).click()
-  await expect(page.locator('#departments').getByText(/Showing 31 events/i)).toBeVisible()
+  await expect(page.locator('#departments').getByText(/Showing 6 of 31 events/i)).toBeVisible()
 
   // AI & ML now deals in the same view. Its direct URL must show the same data.
   await deptSlider.getByRole('radio', { name: /CSE \(AI & ML\)/i }).click()

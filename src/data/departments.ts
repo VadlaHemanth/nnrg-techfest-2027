@@ -35,7 +35,7 @@ export const DEPARTMENTS: readonly Department[] = [
   {
     id: 'ece',
     name: 'ECE',
-    fullName: 'Electronics & Comm.',
+    fullName: 'Electronics & Communication Engineering',
     color: '#e0457b',
     expected: 0,
     icon: 'ece',
