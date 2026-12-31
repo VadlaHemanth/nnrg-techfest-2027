@@ -1,7 +1,7 @@
 import { graphicsSettled } from './capabilities'
 import { getFxMode, setFxDegraded } from './fx'
 import { loadGlassTabs } from '@/components/ui/Tabs'
-import { loadGlassSweep, warmPageSweep } from '@/lib/glassSweep'
+import { warmThemeSweep } from '@/lib/glassSweep'
 import { preloadEventDetail } from '@/lib/preloadDetails'
 import { getMotionEnabled, pauseForPerformance } from '@/state/motion'
 
@@ -62,7 +62,6 @@ async function prepare() {
       import('@/components/liquid-glass/glass-button'),
       import('@/components/liquid-glass/glass-button-group'),
       loadGlassTabs(),
-      loadGlassSweep().catch(() => null),
       matchMedia('(min-width: 1024px)').matches ? import('@/components/liquid-glass/controls/Switch') : null,
       matchMedia('(min-width: 1024px)').matches ? import('@/components/liquid-glass/controls/glass/runtime') : null,
     ])
@@ -87,11 +86,11 @@ export function startCurtain() {
         preloadEventDetail()
       }
       setTimeout(warm, 50)
-      // Warm theme sweep shaders after the velvet curtain parts.
+      // Idle-prefetch theme band sweep module after loader dissolves (no upfront WebGL snapshot cost).
       setTimeout(() => {
         if (getFxMode() !== 'full' || !getMotionEnabled()) return
-        warmPageSweep(document.querySelector('header'), 'top')
-      }, 1800)
+        warmThemeSweep()
+      }, 900)
     }
   }
   function revealIfReady() {

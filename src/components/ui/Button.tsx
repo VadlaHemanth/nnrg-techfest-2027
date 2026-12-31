@@ -3,7 +3,9 @@ import {
   isValidElement,
   lazy,
   Suspense,
+  type FocusEvent,
   type MouseEvent,
+  type PointerEvent,
   type ReactElement,
   type ReactNode,
 } from 'react'
@@ -39,6 +41,8 @@ export interface ButtonProps {
   'aria-controls'?: string
   'aria-haspopup'?: boolean | 'menu' | 'listbox' | 'tree' | 'grid' | 'dialog'
   onClick?: (event: MouseEvent<HTMLElement>) => unknown
+  onPointerEnter?: (event: PointerEvent<HTMLElement>) => unknown
+  onFocus?: (event: FocusEvent<HTMLElement>) => unknown
 }
 
 export function Button({

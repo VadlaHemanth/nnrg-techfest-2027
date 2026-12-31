@@ -3,9 +3,50 @@ import { getFxMode } from '@/lib/fx'
 import { getMotionEnabled } from '@/state/motion'
 
 type SweepModule = typeof import('@/components/liquid-glass/glass-sweep')
+export type ThemeTarget = 'dark' | 'light'
 
 let cachedSweep: SweepModule | null = null
 let sweepPromise: Promise<SweepModule> | null = null
+
+/**
+ * Reference theme-switch configuration adapted from bilalgursen/liquid-glass (MIT,
+ * src/site/theme.ts) & glimm's theme toggle demo (MIT): subtle gather lean toward the
+ * pressed control, followed by a full-width top-to-bottom band reveal (`look: 'band'`,
+ * `from: 'top'`, `colors: null`) with directional cosine palettes.
+ */
+export const THEME_TURN = {
+  look: 'band' as const,
+  gather: 620,
+  hold: 1,
+  strike: 1,
+  snap: 440,
+  release: 220,
+  run: 2700,
+  tight: 28,
+  curve: 0.12,
+  alpha: 1.1,
+  brightness: 1.15,
+  dim: 1.15,
+  swell: 0.15,
+  tones: 0,
+  soft: 1.2,
+  dusk: 0.09,
+}
+
+export const THEME_PALETTE = {
+  dark: {
+    a: [0.6845, 0.4668, 0.5485] as [number, number, number],
+    b: [0.3523, 0.3275, 0.4449] as [number, number, number],
+    c: [0.5, 0.5, 0.5] as [number, number, number],
+    d: [0.8777, 0.2144, 0.525] as [number, number, number],
+  },
+  light: {
+    a: [0.2145, 0.5587, 0.8347] as [number, number, number],
+    b: [0.258, 0.2285, 0.173] as [number, number, number],
+    c: [0.5, 0.5, 0.5] as [number, number, number],
+    d: [0.3511, 0.9302, 0.6401] as [number, number, number],
+  },
+}
 
 export function loadGlassSweep(): Promise<SweepModule> {
   if (cachedSweep) return Promise.resolve(cachedSweep)
@@ -36,7 +77,7 @@ function liteThemeSweepAllowed(): boolean {
 
 /**
  * Force every mounted Liquid Glass host to re-sample surface color & backdrop snapshot
- * immediately (e.g., on dark<->light theme switch), eliminating stale header pills.
+ * cleanly when dark<->light flips, eliminating stale header pills.
  */
 export function refreshAllGlass(): void {
   if (typeof document === 'undefined') return
@@ -47,42 +88,33 @@ export function refreshAllGlass(): void {
   window.setTimeout(pulse, 220)
 }
 
-/** Idle-warm the sweep WebGL shaders once full glass + motion are active. */
-export function warmPageSweep(anchor?: Element | null, from: SweepFrom = 'top'): () => void {
-  if (!sweepAllowed()) return () => {}
-  let stop = () => {}
-  let cancelled = false
-  void loadGlassSweep().then(
-    (mod) => {
-      if (cancelled || !sweepAllowed()) return
-      stop = mod.warmSweep(anchor ?? undefined, from)
-    },
-    () => {},
-  )
-  return () => {
-    cancelled = true
-    stop()
-  }
+/**
+ * Lightweight idle/intent module prefetch for the reference band theme switch.
+ * Avoids costly upfront WebGL wave snapshot compilation while keeping first toggle responsive.
+ */
+export function warmThemeSweep(): void {
+  if (!sweepAllowed() || cachedSweep) return
+  void loadGlassSweep().catch(() => {})
 }
 
 /**
- * Lightweight viewport-wide top-to-bottom theme sweep for Motion On without WebGL2 Liquid Glass.
- * Uses GPU-composited View Transition clip-path when available plus a subtle luminous glass ribbon.
+ * Lightweight full-width top-to-bottom band reveal for Motion On devices without WebGL2 glass.
+ * Uses GPU-composited View Transition clip-path plus a soft palette-matched band gliding top-to-bottom.
  */
-function runLiteTopThemeSweep(applyTheme: () => void): void {
+function runLiteTopThemeSweep(nextTheme: ThemeTarget, applyTheme: () => void): void {
   const root = document.documentElement
-  const spawnRibbon = () => {
-    const ribbon = document.createElement('div')
-    ribbon.className = 'nnrg-theme-sweep-ribbon'
-    ribbon.setAttribute('aria-hidden', 'true')
-    ribbon.setAttribute('data-glass-skip', '')
-    document.body.appendChild(ribbon)
-    window.setTimeout(() => ribbon.remove(), 620)
+  const spawnBand = () => {
+    const band = document.createElement('div')
+    band.className = `nnrg-theme-sweep-band nnrg-theme-sweep-band--${nextTheme}`
+    band.setAttribute('aria-hidden', 'true')
+    band.setAttribute('data-glass-skip', '')
+    document.body.appendChild(band)
+    window.setTimeout(() => band.remove(), 700)
   }
 
   if (typeof document.startViewTransition === 'function') {
     root.dataset.themeSweep = 'top'
-    spawnRibbon()
+    spawnBand()
     try {
       const vt = document.startViewTransition(() => {
         applyTheme()
@@ -97,64 +129,72 @@ function runLiteTopThemeSweep(applyTheme: () => void): void {
     }
   }
 
-  spawnRibbon()
+  spawnBand()
   applyTheme()
   refreshAllGlass()
 }
 
 /**
- * Run viewport-wide top-to-bottom Liquid Glass sweep for theme toggling in BOTH directions
- * (never button-origin / radial). Uses genuine Liquid Glass when supported, lightweight top-down
- * fallback when Motion On (lite), and instant swap when Motion Off or reduced motion.
+ * Reference header theme switch:
+ * - Supported Liquid Glass (fx=full + Motion On): faithful `sweepPage` band turn (`TURN`,
+ *   `PALETTE[nextTheme]`, subtle lean toward the pressed control via `sweepFrom(control, 'center')`,
+ *   full-width top-down band `from: 'top'`, `colors: null`).
+ * - Lite Motion On fallback: lightweight GPU View-Transition top-down band reveal both ways.
+ * - Motion Off / prefers-reduced-motion: instantaneous theme swap.
  */
-export function runThemeSweep(_originEl: Element | null | undefined, applyTheme: () => void): void {
+export function runThemeSweep(
+  originEl: Element | null | undefined,
+  nextTheme: ThemeTarget,
+  applyTheme: () => void,
+): void {
   if (!sweepAllowed()) {
     if (liteThemeSweepAllowed()) {
-      runLiteTopThemeSweep(applyTheme)
+      runLiteTopThemeSweep(nextTheme, applyTheme)
     } else {
       applyTheme()
       refreshAllGlass()
     }
     return
   }
+
   const run = (mod: SweepModule) => {
-    const started = mod.sweepPage({
-      at: { x: window.innerWidth / 2, y: 0 },
+    const control = originEl && originEl.isConnected ? originEl : null
+    const origin = control
+      ? mod.sweepFrom(control, 'center')
+      : { at: { x: window.innerWidth - 44, y: 34 }, keep: undefined, above: 0 }
+    const played = mod.sweepPage({
+      at: origin.at,
+      keep: origin.keep,
+      above: origin.above,
       from: 'top',
-      under: null,
-      tune: {
-        gather: 60,
-        snap: 100,
-        run: 640,
-        release: 360,
-        letGo: 180,
-        hold: 0.22,
-        strike: 0.36,
-        peek: 0.04,
-      },
+      colors: null,
+      tune: { ...THEME_TURN, palette: THEME_PALETTE[nextTheme] },
       work: Promise.resolve(),
       change: () => {
         applyTheme()
         refreshAllGlass()
       },
     })
-    if (!started) {
-      runLiteTopThemeSweep(applyTheme)
+    if (!played) {
+      runLiteTopThemeSweep(nextTheme, applyTheme)
     } else {
-      window.setTimeout(refreshAllGlass, 760)
+      window.setTimeout(refreshAllGlass, 900)
+      window.setTimeout(refreshAllGlass, THEME_TURN.gather + THEME_TURN.run + 120)
     }
   }
+
   if (cachedSweep) {
     run(cachedSweep)
   } else {
     void loadGlassSweep().then(run, () => {
-      runLiteTopThemeSweep(applyTheme)
+      runLiteTopThemeSweep(nextTheme, applyTheme)
     })
   }
 }
 
 /**
  * Run a radial Liquid Glass sweep from an Event Register button into the Redirecting screen.
+ * Kept strictly separate from theme toggling.
  */
 export function runRadialSweep(originEl: Element | null | undefined, onSwap: () => void): void {
   if (!sweepAllowed()) {

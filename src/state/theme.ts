@@ -26,6 +26,7 @@ function syncDocumentTheme(mode: ThemeMode) {
   const root = document.documentElement
   root.classList.toggle('dark', mode === 'dark')
   root.dataset.theme = mode
+  root.style.colorScheme = mode
   const meta = document.querySelector('meta[name="theme-color"]')
   if (meta) {
     meta.setAttribute('content', mode === 'dark' ? '#0B070A' : '#FAF8F5')
@@ -49,6 +50,19 @@ export function setTheme(mode: ThemeMode): void {
     // ignore storage restrictions
   }
   for (const listener of listeners) listener()
+  // Finish CSS transitions started by the theme swap before paint (from MIT reference
+  // bilalgursen/liquid-glass src/site/theme.ts) so colors swap crisply without smearing.
+  if (typeof ResizeObserver !== 'undefined' && typeof document !== 'undefined') {
+    const swap = new ResizeObserver(() => {
+      swap.disconnect()
+      if (typeof document.getAnimations === 'function') {
+        for (const a of document.getAnimations()) {
+          if (typeof CSSTransition !== 'undefined' && a instanceof CSSTransition) a.finish()
+        }
+      }
+    })
+    swap.observe(document.documentElement)
+  }
   refreshAllGlass()
 }
 
@@ -59,8 +73,9 @@ export function toggleTheme(): ThemeMode {
 }
 
 export function toggleThemeWithSweep(originEl?: Element | null): void {
-  runThemeSweep(originEl, () => {
-    toggleTheme()
+  const next: ThemeMode = currentTheme === 'dark' ? 'light' : 'dark'
+  runThemeSweep(originEl, next, () => {
+    setTheme(next)
   })
 }
 

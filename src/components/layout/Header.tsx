@@ -8,6 +8,7 @@ import { NavMenu, type NavMenuItemSpec } from '@/components/ui/NavMenu'
 import { useSaved } from '@/state/saved'
 import { setMotionEnabled, useMotionEnabled } from '@/state/motion'
 import { toggleThemeWithSweep, useTheme } from '@/state/theme'
+import { warmThemeSweep } from '@/lib/glassSweep'
 import { useHydrated, useMediaQuery } from '@/lib/glassReady'
 import { cn } from '@/lib/utils'
 
@@ -55,6 +56,19 @@ export function Header() {
     }
   }, [isHome, motionOn])
 
+  // Idle-warm the reference theme-sweep module once the page settles (no-op in lite/static mode).
+  useEffect(() => {
+    if (!motionOn) return
+    const idleId =
+      typeof requestIdleCallback === 'function'
+        ? requestIdleCallback(() => warmThemeSweep(), { timeout: 2500 })
+        : window.setTimeout(() => warmThemeSweep(), 1200)
+    return () => {
+      if (typeof cancelIdleCallback === 'function') cancelIdleCallback(idleId as number)
+      else window.clearTimeout(idleId as number)
+    }
+  }, [motionOn])
+
   const handleToggleMotion = (next: boolean) => {
     setMotionEnabled(next)
     requestAnimationFrame(() => {
@@ -93,13 +107,15 @@ export function Header() {
       to: '#theme',
       separatorBefore: true,
       onAction: () => {
+        warmThemeSweep()
         const start = performance.now()
         const trigger = () => {
           const closing =
             document.querySelector('[data-glass-morphing]') ||
             document.querySelector('[role="menu"]')
           if (!closing || performance.now() - start >= 900) {
-            toggleThemeWithSweep(null)
+            const menuBtn = document.querySelector('header button[aria-label*="navigation menu"]')
+            toggleThemeWithSweep(menuBtn)
             return
           }
           requestAnimationFrame(trigger)
@@ -190,6 +206,8 @@ export function Header() {
               size="md"
               tone={useDarkControls ? 'dark' : 'default'}
               aria-label={isDark ? 'Switch to light glass theme' : 'Switch to dark glass theme'}
+              onPointerEnter={warmThemeSweep}
+              onFocus={warmThemeSweep}
               onClick={(e) => toggleThemeWithSweep(e.currentTarget)}
               className="w-10 !px-0"
             >
