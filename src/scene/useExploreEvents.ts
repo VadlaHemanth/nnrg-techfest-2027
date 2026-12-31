@@ -12,7 +12,7 @@ export function useExploreEvents() {
   const active = useRef<AbortController | null>(null)
   useEffect(() => () => active.current?.abort(), [location.key])
 
-  return (event: MouseEvent<HTMLElement>) => {
+  function play(event: MouseEvent<HTMLElement>, revealOnly = false) {
     if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     const home = document.getElementById('home')
     const events = document.getElementById('departments')
@@ -21,8 +21,14 @@ export function useExploreEvents() {
     active.current?.abort()
 
     const from = scrollY
+    const track = home.offsetHeight - home.firstElementChild!.clientHeight
+    // Align the two legs on a whole scroll pixel. Fractional scroll offsets
+    // otherwise start a tiny zoom on the final frame of Reveal.
+    const lift = Math.round(track * LIFT_END)
+    if (revealOnly && (!getMotionEnabled() || from >= lift)) return
     const target = events.getBoundingClientRect().top + from - parseFloat(getComputedStyle(events).scrollMarginTop)
     const finish = () => {
+      if (revealOnly) return
       try {
         sessionStorage.setItem('nnrg.scroll.' + location.pathname + location.key, String(from))
       } catch {
@@ -55,14 +61,14 @@ export function useExploreEvents() {
 
     // Keep the native scroll range. Each leg plays only its remaining fraction
     // when Explore is pressed partway through a manual scroll.
-    const track = home.offsetHeight - home.firstElementChild!.clientHeight
     const stops = [
-      [track * LIFT_END, 1300],
+      [lift, 1300],
       [track * ZOOM_END, 1100],
       [track * FADE_START, 60],
       [track, 360],
       [target, 920],
     ]
+    const lastLeg = revealOnly ? 0 : stops.length - 1
     let leg = 0
     while (stops[leg][0] <= from) leg++
     const start = leg ? stops[leg - 1][0] : 0
@@ -72,7 +78,7 @@ export function useExploreEvents() {
       if (signal.aborted) return
       if (previous) elapsed += Math.min(now - previous, 64)
       previous = now
-      while (leg < stops.length - 1 && elapsed >= stops[leg][1]) {
+      while (leg < lastLeg && elapsed >= stops[leg][1]) {
         elapsed -= stops[leg++][1]
       }
       const [end, duration] = stops[leg]
@@ -87,5 +93,10 @@ export function useExploreEvents() {
       } else frame = requestAnimationFrame(tick)
     }
     frame = requestAnimationFrame(tick)
+  }
+
+  return {
+    explore: (event: MouseEvent<HTMLElement>) => play(event),
+    reveal: (event: MouseEvent<HTMLButtonElement>) => play(event, true),
   }
 }

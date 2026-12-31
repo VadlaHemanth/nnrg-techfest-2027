@@ -141,8 +141,10 @@ export function useScrollMemory() {
         window.addEventListener(type, () => pending.abort(), { passive: true, signal: pending.signal })
       }
     }
+    const anchoredY = window.scrollY
     const frame = requestAnimationFrame(() => {
-      if (id && !filtering && !restore) apply()
+      // Do not undo a scroll back into the hero while the page is hydrating.
+      if (id && !filtering && !restore && window.scrollY === anchoredY) apply()
       // Browser hash restoration can clear focus after the synchronous popstate commit.
       if (previous.current?.isConnected) previous.current.focus({ preventScroll: true })
       previous.current = null

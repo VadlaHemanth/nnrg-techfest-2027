@@ -108,27 +108,74 @@ test('camera keeps the roof, title and pillar centre clear across aspect ratios'
         scrollTo(0, (rect('#home').height - rect('.campus-stage').height) * p)
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
       }
-      await go(0.42)
+      const centred = (selector: string) => {
+        const box = rect(selector)
+        return Math.abs(box.left + box.width / 2 - innerWidth / 2) < 1
+      }
+      let fixed = true
+      for (const p of [0, 0.22, 0.42, 0.67, 0.85, 0.42]) {
+        await go(p)
+        fixed &&= centred('.campus-actions') && centred('.campus-actions a') && centred('.hero-reveal')
+      }
       const lifted = rect('h1')
       await go(0.83)
       const world = rect('.hero-world')
       const title = rect('h1')
       const cta = rect('.campus-actions a')
       const x = world.x + world.width * (portico.colLeftOuter + portico.colRightOuter) / (2 * master.w)
-      const right = world.x + world.width * portico.colRightOuter / master.w
       const steps = world.y + world.height * portico.stepsBottom / master.h
       const sign = world.y + world.height * signTopY / master.h
       const covered = world.left <= 1 && world.right >= innerWidth - 1 && world.top <= 1 && world.bottom >= innerHeight - 1
-      const clear = cta.top >= steps || cta.left >= right
+      const clear = cta.top >= steps
       const fits = title.left >= 0 && title.right <= innerWidth && title.top > rect('header').bottom &&
         title.top <= lifted.top + 1 && title.bottom < sign
       await go(0)
       const home = rect('.campus-actions a')
-      return { covered, fits, clear, centred: Math.abs(x - innerWidth / 2) < 1,
+      return { fixed, covered, fits, clear, centred: Math.abs(x - innerWidth / 2) < 1,
         restored: Math.abs(home.left + home.width / 2 - innerWidth / 2) < 1 }
     }, model)
-    expect(camera, `${width}×${height}`).toEqual({ covered: true, fits: true, clear: true, centred: true, restored: true })
+    expect(camera, `${width}×${height}`).toEqual({ fixed: true, covered: true, fits: true, clear: true, centred: true, restored: true })
   }
+})
+
+test('Reveal title stops at full lift, supports interruption and resumes into Explore', async ({ page, isMobile }) => {
+  await open(page)
+  const reveal = page.getByRole('button', { name: 'Reveal title' })
+  const explore = page.getByRole('link', { name: 'Explore Events' })
+  const activate = () => isMobile ? reveal.tap() : reveal.press('Enter')
+  const world = page.locator('.hero-world')
+  const initial = (await world.boundingBox())!.width
+  const lift = await page.locator('#home').evaluate(el =>
+    Math.round(0.42 * (el.clientHeight - el.firstElementChild!.clientHeight)),
+  )
+  await activate()
+  await page.waitForFunction(() => scrollY > 40)
+  await page.keyboard.press('Escape')
+  const stopped = await page.evaluate(() => scrollY)
+  await page.waitForTimeout(150)
+  expect(await page.evaluate(() => scrollY)).toBe(stopped)
+  expect(stopped).toBeLessThan(lift)
+  await activate()
+  await expect(reveal).toBeHidden()
+  await expect(page.locator('.nnrg-title-move')).toHaveCSS('opacity', '1')
+  await page.waitForTimeout(300)
+  expect(await page.evaluate(() => scrollY)).toBe(lift)
+  expect(await page.evaluate(() => window.__nnrgTitleY)).toBe(0)
+  expect((await world.boundingBox())!.width).toBeCloseTo(initial, 1)
+  await expect(page.locator('.hero-fade-veil')).toHaveCSS('opacity', '0')
+  expect(new URL(page.url()).hash).toBe('')
+  await page.evaluate(() => scrollTo(0, 0))
+  await expect(reveal).toBeVisible()
+  await activate()
+  await expect(reveal).toBeHidden()
+  await (isMobile ? explore.tap() : explore.press('Enter'))
+  await expect(page.locator('#events-heading')).toBeFocused()
+  await expect(page).toHaveURL(/#departments$/)
+  await page.goBack()
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(lift)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(reveal).toBeHidden()
+  await expect(page.locator('.nnrg-title-move')).toHaveCSS('opacity', '1')
 })
 
 test('a fresh Events link overrides an old homepage offset and reverse scroll wakes the stars', async ({ page }) => {

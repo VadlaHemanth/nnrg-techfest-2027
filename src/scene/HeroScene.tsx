@@ -24,7 +24,7 @@ export function HeroScene() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const overlayWrapRef = useRef<HTMLDivElement>(null)
   const fadeVeilRef = useRef<HTMLDivElement>(null)
-  const explore = useExploreEvents()
+  const { explore, reveal } = useExploreEvents()
 
   useLayoutEffect(() => {
     const home = section.current
@@ -35,6 +35,7 @@ export function HeroScene() {
     const overlayWrap = overlayWrapRef.current
     const fadeVeil = fadeVeilRef.current
     const actions = overlayWrap?.querySelector<HTMLElement>('.campus-actions')
+    const revealButton = actions?.querySelector<HTMLButtonElement>('.hero-reveal')
     if (!home || !stage || !world1 || !titleWrap || !titleMove || !motion || !getMotionEnabled()) return
 
     const qa = new URLSearchParams(location.search).get('qa') === '1'
@@ -45,7 +46,7 @@ export function HeroScene() {
     let panX = 0
     let panY = 0
     let hiddenDelta = 0
-    let actionShift = 0
+    let lift = 1
     let lastY = -1
     let lastTitleP = -1
     let lastZoomU = -1
@@ -68,11 +69,6 @@ export function HeroScene() {
       const width = world1!.offsetWidth
       const height = world1!.offsetHeight
       const sign = signTopY / master.h
-      // Centre Explore at rest. On shallow screens move the same focusable
-      // control to the right as the entrance comes into view.
-      actionShift = actions && (stage!.clientWidth / vh >= 2 || (stage!.clientWidth > vh && vh < 650))
-        ? Math.max(0, (stage!.clientWidth - actions.offsetWidth) / 2)
-        : 0
       const header = document.querySelector('header')?.offsetHeight ?? 72
       const titleTop = titleWrap!.offsetTop
       const skyBottom = mob ? mainRoofY + 48 : anchorsData.desktop.engPharmGapSkyBottomY + 30
@@ -84,14 +80,26 @@ export function HeroScene() {
       zoom = mob ? 1.48 : 1.34
       const pillarX = (portico.colLeftOuter + portico.colRightOuter) / (2 * master.w)
       const pillarY = (portico.canopyTop + portico.stepsBottom) / (2 * master.h)
-      const signY = sign * vh
-      const room = Math.max(0, signY + titleTop - sign * height - header - 16)
+      const signY = world1!.offsetTop
+      const typeGap = signY + titleTop - sign * height - header
+      const room = Math.max(0, typeGap - (vh < 480 ? 8 : 12))
+      // Very wide and short viewports have less vertical clearance between
+      // the roof and the fixed, centred action. Keep all four columns visible.
+      const exploreLink = actions?.querySelector('a')
+      const controls = exploreLink
+        ? stage!.getBoundingClientRect().bottom - exploreLink.getBoundingClientRect().top
+        : 60
+      const steps = (portico.stepsBottom - signTopY) / master.h * height
+      const maxScale = (vh - controls - 6 - signY + room) / steps
+      zoom = Math.max(1, Math.min(zoom, maxScale))
       const rise = Math.min(room, Math.max(0, signY + (pillarY - sign) * height * zoom - vh / 2))
-      panX = (0.5 - pillarX) * width * zoom
+      const maxPan = (width * zoom - stage!.clientWidth) / 2
+      panX = Math.min(maxPan, (0.5 - pillarX) * width * zoom)
       panY = (0.5 - sign) * height * (zoom - 1) - rise
       // The photo must still cover the stage below the entrance.
       panY = Math.max(panY, (1 - sign) * (vh - height) - height * (zoom - 1) / 2)
       track = Math.max(1, home!.offsetHeight - vh)
+      lift = Math.round(track * LIFT_END)
 
       lastY = lastTitleP = lastZoomU = lastVeilA = -1
       lastW1Hidden = false
@@ -107,18 +115,25 @@ export function HeroScene() {
       const p = Math.min(1, y / track)
 
       // Scroll and Explore paint the same reversible sequence.
-      const titleP = ramp(p, 0, LIFT_END)
+      const titleP = ramp(y, 0, lift)
       const ty = hiddenDelta * (1 - ease(titleP))
       if (titleP !== lastTitleP) {
+        if (lastTitleP === -1 || (titleP === 1) !== (lastTitleP === 1)) {
+          actions?.toggleAttribute('data-lifted', titleP === 1)
+        }
         lastTitleP = titleP
         titleMove!.style.transform = `translate3d(0, ${ty.toFixed(2)}px, 0)`
         titleMove!.style.opacity = String(ease(ramp(titleP, 0, 0.24)))
-        if (actions) actions.style.transform = actionShift
-          ? `translate3d(${actionShift * ease(titleP)}px, 0, 0)`
-          : ''
+        if (revealButton) {
+          if (titleP === 1 && document.activeElement === revealButton) {
+            actions?.querySelector('a')?.focus({ preventScroll: true })
+          }
+          revealButton.style.opacity = String(1 - ease(ramp(titleP, 0.78, 1)))
+          revealButton.style.visibility = titleP === 1 ? 'hidden' : 'visible'
+        }
       }
 
-      const zoomU = ease(ramp(p, LIFT_END, ZOOM_END))
+      const zoomU = ease(ramp(y, lift, track * ZOOM_END))
       const scale = 1 + (zoom - 1) * zoomU
       if (zoomU !== lastZoomU) {
         lastZoomU = zoomU
@@ -161,6 +176,7 @@ export function HeroScene() {
     const observer = new ResizeObserver(layoutHero)
     observer.observe(home)
     observer.observe(stage)
+    if (actions) observer.observe(actions)
     layoutHero()
     void document.fonts?.ready.then(() => glow?.markDirty())
     window.addEventListener('scroll', paint, { passive: true })
@@ -169,7 +185,8 @@ export function HeroScene() {
       observer.disconnect()
       window.removeEventListener('scroll', paint)
       glow?.destroy()
-      for (const el of [world1, titleWrap, titleMove, overlayWrap, fadeVeil, actions]) {
+      actions?.removeAttribute('data-lifted')
+      for (const el of [world1, titleWrap, titleMove, overlayWrap, fadeVeil, revealButton]) {
         if (!el) continue
         el.style.removeProperty('transform')
         el.style.removeProperty('opacity')
@@ -205,7 +222,7 @@ export function HeroScene() {
           <div className="hero-sky-clip">
             <div ref={titleWrapRef} className="hero-type-position">
               <div ref={titleMoveRef} className="nnrg-title-move">
-                <h1 aria-label="NNRG TECH FEST 2027" className="flex flex-col items-center">
+                <h1 id="campus-title" aria-label="NNRG TECH FEST 2027" className="flex flex-col items-center">
                   <span data-title-line="" className="nnrg-title-line">NNRG<i aria-hidden className="inline-block w-0" /></span>
                   <span className="nnrg-title-tail">
                     <span data-title-line="" className="nnrg-title-line">TECH FEST<i aria-hidden className="inline-block w-0" /></span>
@@ -222,7 +239,7 @@ export function HeroScene() {
         <div ref={fadeVeilRef} aria-hidden="true" className="hero-fade-veil pointer-events-none" style={{ opacity: 0 }} />
 
         <div ref={overlayWrapRef} className="hero-overlay-wrap">
-          <HeroOverlay onExplore={explore} />
+          <HeroOverlay onExplore={explore} onReveal={reveal} />
         </div>
       </div>
     </section>
