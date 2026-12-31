@@ -9,14 +9,14 @@ async function openEvents(page: Page, query = '') {
   await expect(control(page)).toBeEnabled()
 }
 
-async function turn(page: Page, to: 'dark' | 'light', mobile: boolean) {
+async function turn(page: Page, to: 'dark' | 'light', mobile: boolean, timeout?: number) {
   if (mobile) {
-    await page.getByRole('button', { name: 'Open navigation menu' }).click()
-    await page.getByText(/^Theme: (Light|Dark) Glass$/).first().click()
+    await page.getByRole('button', { name: 'Open navigation menu' }).tap()
+    await page.getByText(/^Theme: (Light|Dark) Glass$/).first().tap()
   } else {
     await page.getByRole('button', { name: `Switch to ${to} glass theme` }).click()
   }
-  await expect(page.locator('html')).toHaveAttribute('data-theme', to)
+  await expect(page.locator('html')).toHaveAttribute('data-theme', to, { timeout })
 }
 
 test('a failed page context leaves an interactive CSS switch and does not retry on refresh with Off saved', async ({ page, isMobile }) => {
@@ -162,7 +162,8 @@ test('motion and transparency preferences keep the glass choice accessible', asy
 
 test('the shared engine survives toggles, plays both reference bands and falls back on real context loss', async ({ page, browserName, isMobile }) => {
   test.skip(browserName !== 'chromium', 'WebGL2 test browser')
-  test.setTimeout(180000)
+  // At 3x DPR SwiftShader draws the real menu and both full-screen sweeps on the CPU.
+  test.setTimeout(240000)
   await allowTestRenderer(page)
   await page.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext
@@ -192,11 +193,12 @@ test('the shared engine survives toggles, plays both reference bands and falls b
   await openEvents(page)
   const html = page.locator('html')
   const ready = page.locator('header [data-glass-ready]').first()
+  const toggle = () => isMobile ? control(page).tap() : control(page).click()
   await expect(ready).toBeVisible({ timeout: 60000 })
   await expect(html).toHaveAttribute('data-glass-mode', 'webgl')
-  await control(page).click()
+  await toggle()
   await expect(page.locator('[data-glass-host]')).toHaveCount(0)
-  await control(page).click()
+  await toggle()
   await expect(ready).toBeVisible({ timeout: 30000 })
   await expect(html).toHaveAttribute('data-contexts', '1')
   // Idle loading the chunk must not play a hidden sweep or save a theme.
@@ -204,15 +206,15 @@ test('the shared engine survives toggles, plays both reference bands and falls b
   await expect(html).not.toHaveAttribute('data-sweeps')
   expect(await page.evaluate(() => localStorage.getItem('nnrg.theme.v1'))).toBeNull()
   for (const theme of ['light', 'dark'] as const) {
-    await turn(page, theme, isMobile)
+    await turn(page, theme, isMobile, 60000)
     await expect(html).toHaveAttribute('data-sweeps', theme === 'light' ? 'dark' : 'darklight')
-    await expect(page.locator('[data-sweep-band], [data-glass-gather], html[data-sweep], header [inert]')).toHaveCount(0)
+    await expect(page.locator('[data-sweep-band], [data-glass-gather], html[data-sweep], header [inert]')).toHaveCount(0, { timeout: 60000 })
   }
   await page.evaluate(() => window.dispatchEvent(new Event('lose-engine')))
   await expect(html).toHaveAttribute('data-glass-mode', 'css')
   await expect(page.locator('[data-glass-host]')).toHaveCount(0)
-  await control(page).click()
-  await control(page).click()
+  await toggle()
+  await toggle()
   await expect(html).toHaveAttribute('data-glass-mode', 'css')
   await expect(html).toHaveAttribute('data-motion', 'on')
 })
