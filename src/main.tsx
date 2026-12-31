@@ -1,6 +1,7 @@
 import '@fontsource/archivo-black/latin-400.css'
 import '@fontsource-variable/inter/wght.css'
 import './styles.css'
+import './styles/palette-preview.css'
 
 import { StrictMode } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'

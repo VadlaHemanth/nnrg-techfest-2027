@@ -291,17 +291,27 @@ export function createTitleGlow({
     ctx.clearRect(0, 0, cssW, cssH)
 
     // 1. Living crimson shimmer gliding across letter ink (subtle ambient/touch fallback)
+    const logoRed = document.documentElement.dataset.palette === 'logo-red'
     ctx.save()
     const phase = ((now % 5400) / 5400) * 2 - 0.5
     const gx0 = cssW * (phase - 0.45)
     const gx1 = cssW * (phase + 0.55)
     const sheen = ctx.createLinearGradient(gx0, 0, gx1, cssH * 0.85)
-    sheen.addColorStop(0, 'rgba(69, 13, 32, 0)')
-    sheen.addColorStop(0.28, 'rgba(153, 20, 47, 0.34)')
-    sheen.addColorStop(0.48, 'rgba(255, 83, 103, 0.54)')
-    sheen.addColorStop(0.56, 'rgba(255, 178, 192, 0.48)')
-    sheen.addColorStop(0.74, 'rgba(166, 25, 46, 0.30)')
-    sheen.addColorStop(1, 'rgba(69, 13, 32, 0)')
+    if (logoRed) {
+      sheen.addColorStop(0, 'rgba(92, 5, 4, 0)')
+      sheen.addColorStop(0.28, 'rgba(185, 2, 0, 0.34)')
+      sheen.addColorStop(0.48, 'rgba(255, 77, 71, 0.56)')
+      sheen.addColorStop(0.56, 'rgba(255, 198, 192, 0.48)')
+      sheen.addColorStop(0.74, 'rgba(222, 3, 1, 0.32)')
+      sheen.addColorStop(1, 'rgba(92, 5, 4, 0)')
+    } else {
+      sheen.addColorStop(0, 'rgba(69, 13, 32, 0)')
+      sheen.addColorStop(0.28, 'rgba(153, 20, 47, 0.34)')
+      sheen.addColorStop(0.48, 'rgba(255, 83, 103, 0.54)')
+      sheen.addColorStop(0.56, 'rgba(255, 178, 192, 0.48)')
+      sheen.addColorStop(0.74, 'rgba(166, 25, 46, 0.30)')
+      sheen.addColorStop(1, 'rgba(69, 13, 32, 0)')
+    }
     ctx.fillStyle = sheen
     ctx.fillRect(0, 0, cssW, cssH)
 
@@ -314,9 +324,15 @@ export function createTitleGlow({
       cssH * 0.48,
       Math.max(cssW * 0.34, 140),
     )
-    orb.addColorStop(0, 'rgba(255, 107, 129, 0.30)')
-    orb.addColorStop(0.5, 'rgba(181, 20, 56, 0.16)')
-    orb.addColorStop(1, 'rgba(69, 13, 32, 0)')
+    if (logoRed) {
+      orb.addColorStop(0, 'rgba(255, 86, 78, 0.30)')
+      orb.addColorStop(0.5, 'rgba(222, 3, 1, 0.16)')
+      orb.addColorStop(1, 'rgba(92, 5, 4, 0)')
+    } else {
+      orb.addColorStop(0, 'rgba(255, 107, 129, 0.30)')
+      orb.addColorStop(0.5, 'rgba(181, 20, 56, 0.16)')
+      orb.addColorStop(1, 'rgba(69, 13, 32, 0)')
+    }
     ctx.fillStyle = orb
     ctx.fillRect(0, 0, cssW, cssH)
 

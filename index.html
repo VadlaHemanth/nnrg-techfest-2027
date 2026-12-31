@@ -8,42 +8,31 @@
       (() => {
         const root = document.documentElement
         const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+        const qs = new URLSearchParams(location.search)
+        if (qs.get('palette') === 'logo-red') root.dataset.palette = 'logo-red'
+        const qTheme = qs.get('theme')
         let motion
-        let isLight = false
         try {
-          if (localStorage.getItem('nnrg.theme.v1') === 'light') {
-            isLight = true
+          const storedTheme = localStorage.getItem('nnrg.theme.v1')
+          const resolvedTheme = qTheme === 'light' || qTheme === 'dark' ? qTheme : storedTheme
+          if (resolvedTheme === 'light') {
             root.classList.remove('dark')
             root.dataset.theme = 'light'
             document.querySelector('meta[name="theme-color"]').content = '#FAF8F5'
-          } else root.dataset.theme = 'dark'
+          } else {
+            root.classList.add('dark')
+            root.dataset.theme = 'dark'
+          }
           motion = localStorage.getItem('nnrg.motion.v1')
         } catch { /* Storage is optional. */ }
         if (motion === 'off' || reduced) root.classList.add('motion-off')
-        window.__nnrgSyncFavicons = (mode) => {
-          const t = mode === 'light' ? 'light' : 'dark'
-          const map = {
-            webp: '/media/favicon-' + t + '.webp',
-            '64': '/media/favicon-' + t + '-64.png',
-            '192': '/media/favicon-' + t + '-192.png',
-            apple: '/media/apple-touch-icon-' + t + '.png',
-          }
-          document.querySelectorAll('link[data-favicon]').forEach((el) => {
-            const href = map[el.getAttribute('data-favicon')]
-            if (href && el.getAttribute('href') !== href) el.setAttribute('href', href)
-          })
-        }
-        if (isLight) {
-          addEventListener('DOMContentLoaded', () => window.__nnrgSyncFavicons('light'), { once: true })
-        }
       })()
     </script>
     <style>.skip-link:not(:focus-visible){position:fixed!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important;opacity:0!important;pointer-events:none!important}</style>
-    <link rel="icon" data-favicon="webp" type="image/webp" href="/media/favicon-dark.webp" />
-    <link rel="icon" data-favicon="64" type="image/png" sizes="64x64" href="/media/favicon-dark-64.png" />
-    <link rel="icon" data-favicon="192" type="image/png" sizes="192x192" href="/media/favicon-dark-192.png" />
-    <link rel="apple-touch-icon" data-favicon="apple" sizes="180x180" href="/media/apple-touch-icon-dark.png" />
-    <script>if (document.documentElement.dataset.theme === 'light' && window.__nnrgSyncFavicons) window.__nnrgSyncFavicons('light')</script>
+    <link rel="icon" type="image/webp" href="/media/favicon-light.webp" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/media/favicon-light-64.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/media/favicon-light-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/media/apple-touch-icon-light.png" />
     <!--app-head-->
     <title>NNRG Tech Fest 2027</title>
     <meta
@@ -82,10 +71,8 @@
       <div class="campus-intro-mark">
         <div class="campus-emblem">
           <img
-            data-dark-src="/media/nnrg-logo-dark-192.webp"
-            data-dark-srcset="/media/nnrg-logo-dark-192.webp 1x, /media/nnrg-logo-dark-384.webp 2x"
-            data-light-src="/media/nnrg-logo-192.webp"
-            data-light-srcset="/media/nnrg-logo-192.webp 1x, /media/nnrg-logo-384.webp 2x"
+            src="/media/nnrg-logo-192.webp"
+            srcset="/media/nnrg-logo-192.webp 1x, /media/nnrg-logo-384.webp 2x"
             width="192"
             height="149"
             alt="NNRG Integrated Campus"
@@ -102,17 +89,11 @@
       (() => {
         const root = document.documentElement
         const isDark = () => root.classList.contains('dark')
+        const isLogoRed = () => root.dataset.palette === 'logo-red'
         const embImg = document.querySelector('#campus-loader .campus-emblem img')
-        if (embImg) {
-          const dark = isDark()
-          const wantedSrc = embImg.getAttribute(dark ? 'data-dark-src' : 'data-light-src')
-          const wantedSet = embImg.getAttribute(dark ? 'data-dark-srcset' : 'data-light-srcset')
-          if (wantedSet) embImg.srcset = wantedSet
-          if (wantedSrc) embImg.src = wantedSrc
-          if (embImg.complete) {
-            if (embImg.naturalWidth > 0) embImg.parentElement.dataset.ready = 'true'
-            else embImg.parentElement.style.display = 'none'
-          }
+        if (embImg && embImg.complete) {
+          if (embImg.naturalWidth > 0) embImg.parentElement.dataset.ready = 'true'
+          else embImg.parentElement.style.display = 'none'
         }
         const canvas = document.getElementById('campus-loader-stars')
         if (!canvas || !root.hasAttribute('data-campus-loading')) return
@@ -225,6 +206,7 @@
           }
           ctx.clearRect(0, 0, w, h)
           const dark = isDark()
+          const lr = isLogoRed()
 
           // 1. Sparse lifelike night-sky pinpricks with subtle individual twinkle
           for (let i = 0; i < field.length; i++) {
@@ -233,12 +215,12 @@
             const a = Math.max(0.08, Math.min(0.95, tw))
             if (dark) {
               ctx.fillStyle = p.warm
-                ? 'rgba(255, 224, 232, ' + a.toFixed(2) + ')'
+                ? 'rgba(255, ' + (lr ? '218, 214' : '224, 232') + ', ' + a.toFixed(2) + ')'
                 : 'rgba(255, 252, 254, ' + a.toFixed(2) + ')'
             } else {
               ctx.fillStyle = p.warm
-                ? 'rgba(166, 25, 46, ' + (a * 0.58).toFixed(2) + ')'
-                : 'rgba(122, 18, 42, ' + (a * 0.44).toFixed(2) + ')'
+                ? 'rgba(' + (lr ? '222, 3, 1' : '166, 25, 46') + ', ' + (a * 0.58).toFixed(2) + ')'
+                : 'rgba(' + (lr ? '156, 8, 6' : '122, 18, 42') + ', ' + (a * 0.44).toFixed(2) + ')'
             }
             if (p.r < 0.9) {
               const d = p.r * 2

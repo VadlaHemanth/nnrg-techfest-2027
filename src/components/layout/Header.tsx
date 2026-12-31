@@ -156,45 +156,20 @@ export function Header() {
       )}
     >
       <div className="safe-top safe-x mx-auto flex h-[64px] max-w-[1440px] items-center justify-between gap-2 pb-2 lg:h-[72px] lg:gap-4">
-        {/* Left: Theme-matched original NNRG logo on matched surface (never downloads inactive theme asset) */}
+        {/* Left: Original light NNRG logo on crisp white badge in both light and dark themes */}
         <Link
           to="/"
           aria-label="NNRG Tech Fest 2027 home"
-          className={cn(
-            'site-logo inline-flex shrink-0 items-center rounded-md p-1 transition-colors',
-            isDark
-              ? 'bg-[#0b0b0b] shadow-[0_2px_10px_rgba(0,0,0,0.45)] ring-1 ring-white/14'
-              : 'bg-white shadow-[0_1px_6px_rgba(0,0,0,0.18)] ring-1 ring-[#E5DDDF]',
-          )}
+          className="site-logo inline-flex shrink-0 items-center rounded-md bg-white p-1 shadow-[0_1px_6px_rgba(0,0,0,0.22)] ring-1 ring-[#E5DDDF] dark:ring-white/20"
         >
-          {hydrated ? (
-            <img
-              src={isDark ? '/media/nnrg-logo-dark-192.webp' : '/media/nnrg-logo-192.webp'}
-              srcSet={
-                isDark
-                  ? '/media/nnrg-logo-dark-192.webp 1x, /media/nnrg-logo-dark-384.webp 2x'
-                  : '/media/nnrg-logo-192.webp 1x, /media/nnrg-logo-384.webp 2x'
-              }
-              alt="Nalla Narasimha Reddy Group of Institutions logo"
-              width={62}
-              height={48}
-              className="h-8 w-auto object-contain sm:h-9 lg:h-10"
-            />
-          ) : (
-            <span
-              aria-hidden="true"
-              className="block h-8 w-[41px] sm:h-9 sm:w-[46px] lg:h-10 lg:w-[52px]"
-            />
-          )}
-          <noscript>
-            <img
-              src="/media/nnrg-logo-dark-96.webp"
-              alt="Nalla Narasimha Reddy Group of Institutions logo"
-              width={62}
-              height={48}
-              className="h-8 w-auto object-contain sm:h-9 lg:h-10"
-            />
-          </noscript>
+          <img
+            src="/media/nnrg-logo-192.webp"
+            srcSet="/media/nnrg-logo-192.webp 1x, /media/nnrg-logo-384.webp 2x"
+            alt="Nalla Narasimha Reddy Group of Institutions logo"
+            width={62}
+            height={48}
+            className="h-8 w-auto object-contain sm:h-9 lg:h-10"
+          />
         </Link>
 
         {/* Centre: Quiet desktop links */}

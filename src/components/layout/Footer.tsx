@@ -1,13 +1,7 @@
 import { Link } from 'react-router'
 import { SITE } from '@/data/site'
-import { useTheme } from '@/state/theme'
-import { useHydrated } from '@/lib/glassReady'
-import { cn } from '@/lib/utils'
 
 export function Footer() {
-  const isDark = useTheme() === 'dark'
-  const hydrated = useHydrated()
-
   return (
     <footer className="safe-bottom border-t border-[#E5DDDF] bg-[#FAF8F5] px-4 py-14 sm:px-6 lg:px-8 dark:border-white/10 dark:bg-[#090609]/95">
       <div className="mx-auto max-w-[1280px]">
@@ -15,40 +9,17 @@ export function Footer() {
           <div>
             <Link
               to="/"
-              className={cn(
-                'inline-flex items-center rounded-md p-1.5 transition-colors',
-                isDark
-                  ? 'bg-[#0b0b0b] shadow-[0_2px_12px_rgba(0,0,0,0.45)] ring-1 ring-white/14'
-                  : 'bg-white shadow-[0_1px_6px_rgba(0,0,0,0.18)] ring-1 ring-[#E5DDDF]',
-              )}
+              className="inline-flex items-center rounded-md bg-white p-1.5 shadow-[0_1px_6px_rgba(0,0,0,0.2)] ring-1 ring-[#E5DDDF] dark:ring-white/20"
             >
-              {hydrated ? (
-                <img
-                  src={isDark ? '/media/nnrg-logo-dark-192.webp' : '/media/nnrg-logo-192.webp'}
-                  srcSet={
-                    isDark
-                      ? '/media/nnrg-logo-dark-192.webp 1x, /media/nnrg-logo-dark-384.webp 2x'
-                      : '/media/nnrg-logo-192.webp 1x, /media/nnrg-logo-384.webp 2x'
-                  }
-                  alt="Nalla Narasimha Reddy Group of Institutions logo"
-                  width={93}
-                  height={72}
-                  loading="lazy"
-                  className="h-14 w-auto object-contain"
-                />
-              ) : (
-                <span aria-hidden="true" className="block h-14 w-[72px]" />
-              )}
-              <noscript>
-                <img
-                  src="/media/nnrg-logo-dark-192.webp"
-                  alt="Nalla Narasimha Reddy Group of Institutions logo"
-                  width={93}
-                  height={72}
-                  loading="lazy"
-                  className="h-14 w-auto object-contain"
-                />
-              </noscript>
+              <img
+                src="/media/nnrg-logo-192.webp"
+                srcSet="/media/nnrg-logo-192.webp 1x, /media/nnrg-logo-384.webp 2x"
+                alt="Nalla Narasimha Reddy Group of Institutions logo"
+                width={93}
+                height={72}
+                loading="lazy"
+                className="h-14 w-auto object-contain"
+              />
             </Link>
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-[#625960] dark:text-[#C7B7BE]">
               {SITE.addressShort}
