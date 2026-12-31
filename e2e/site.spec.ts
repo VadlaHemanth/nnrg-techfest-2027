@@ -331,6 +331,7 @@ test('axe accessibility audit across key routes (0 critical/serious violations)'
 test('no horizontal overflow across desktop & mobile viewports + 0 WebGL context leak on modal open/close', async ({
   page,
   browserName,
+  isMobile,
 }) => {
   test.setTimeout(240000)
   await page.addInitScript(() => {
@@ -363,8 +364,9 @@ test('no horizontal overflow across desktop & mobile viewports + 0 WebGL context
 
   if (browserName === 'chromium') {
     const startCount = await page.evaluate(() => (window as unknown as { __glCount?: number }).__glCount ?? 0)
+    const details = page.getByRole('link', { name: 'Details', exact: true }).first()
     for (let i = 0; i < 5; i++) {
-      await page.getByRole('link', { name: 'Details', exact: true }).first().click()
+      await (isMobile ? details.tap() : details.click())
       await expect(page.getByRole('dialog')).toBeVisible({ timeout: 60000 })
       await page.keyboard.press('Escape')
       await expect(page.getByRole('dialog')).toBeHidden({ timeout: 20000 })
