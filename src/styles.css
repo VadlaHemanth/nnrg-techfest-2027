@@ -1223,6 +1223,82 @@ html[data-campus-loading] .campus-intro {
   z-index: 1;
 }
 
+/* Plain Team controls: no liquid-glass layer, same press/hover timing */
+.nnrg-team-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.nnrg-team-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 22px;
+  border: 1px solid rgba(23, 20, 23, 0.14);
+  border-radius: 12px;
+  background: #ffffff;
+  color: #171417;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 150ms var(--ease-out),
+    background-color 150ms var(--ease-out),
+    border-color 150ms var(--ease-out);
+}
+.nnrg-team-btn:hover {
+  background: #f7e9ec;
+  border-color: rgba(23, 20, 23, 0.22);
+}
+.nnrg-team-btn:active {
+  transform: scale(0.97);
+}
+.nnrg-team-btn:focus-visible {
+  outline: 2px solid #a6192e;
+  outline-offset: 2px;
+}
+.nnrg-team-btn--icon {
+  width: 48px;
+  padding: 0;
+}
+.nnrg-team-btn--primary {
+  min-width: 124px;
+  background: #a6192e;
+  border-color: #a6192e;
+  color: #ffffff;
+}
+.nnrg-team-btn--primary:hover {
+  background: #931429;
+  border-color: #931429;
+}
+html.dark .nnrg-team-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #f8f3f5;
+}
+html.dark .nnrg-team-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+html.dark .nnrg-team-btn--primary {
+  background: #a6192e;
+  border-color: #a6192e;
+  color: #ffffff;
+}
+html.dark .nnrg-team-btn--primary:hover {
+  background: #931429;
+  border-color: #931429;
+}
+html.dark .nnrg-team-btn:focus-visible {
+  outline-color: #ff8c9a;
+}
+
 /* Behind-content atmosphere (stage 8+) */
 .nnrg-team-atmosphere {
   position: absolute;

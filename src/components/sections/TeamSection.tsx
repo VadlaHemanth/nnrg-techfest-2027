@@ -1,7 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Pause, Phone, Play } from 'lucide-react'
-import { Button } from '@/components/ui/Button'
-import { ButtonGroup, ButtonGroupItem, ButtonGroupSeparator } from '@/components/ui/ButtonGroup'
 import { Tabs } from '@/components/ui/Tabs'
 import { TEAM_SECTIONS } from '@/data/team'
 import type { TeamPageSpec, TeamPerson } from '@/data/types'
@@ -228,27 +226,38 @@ export function TeamSection() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <ButtonGroup aria-label="Team directory navigation" size="lg" deferUntilVisible>
-              <ButtonGroupItem aria-label="Previous team section" onClick={() => jumpTo(index - 1)}>
-                <ArrowLeft aria-hidden="true" className="size-4" />
-              </ButtonGroupItem>
-              <ButtonGroupSeparator />
-              <ButtonGroupItem aria-label="Next team section" onClick={() => jumpTo(index + 1)}>
-                <ArrowRight aria-hidden="true" className="size-4" />
-              </ButtonGroupItem>
-            </ButtonGroup>
+          <div className="nnrg-team-controls">
+            <button
+              type="button"
+              aria-label="Previous team section"
+              onClick={() => jumpTo(index - 1)}
+              className="nnrg-team-btn nnrg-team-btn--icon"
+            >
+              <ArrowLeft aria-hidden="true" className="size-4" />
+            </button>
+            <button
+              type="button"
+              aria-label="Next team section"
+              onClick={() => jumpTo(index + 1)}
+              className="nnrg-team-btn nnrg-team-btn--icon"
+            >
+              <ArrowRight aria-hidden="true" className="size-4" />
+            </button>
 
             {motionOn && (
-              <Button
-                size="lg"
-                tone={autoTurn ? 'cherry' : 'default'}
+              <button
+                type="button"
                 aria-pressed={autoTurn}
                 onClick={() => setAutoTurn((a) => !a)}
-                icon={autoTurn ? <Pause className="size-4" /> : <Play className="size-4" />}
+                className="nnrg-team-btn nnrg-team-btn--primary"
               >
+                {autoTurn ? (
+                  <Pause aria-hidden="true" className="size-4" />
+                ) : (
+                  <Play aria-hidden="true" className="size-4" />
+                )}
                 {autoTurn ? 'Pause' : 'Resume'}
-              </Button>
+              </button>
             )}
           </div>
         </div>
