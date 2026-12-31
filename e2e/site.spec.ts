@@ -180,7 +180,7 @@ test('hover acceptance: living gradient, clipped desktop hover and stars during 
     return dept ? Math.max(0, dept.getBoundingClientRect().top + window.scrollY - window.innerHeight) : 3600
   })
 
-  await page.evaluate(y => scrollTo(0, y), totalPin * 0.26)
+  await page.evaluate(y => scrollTo(0, y), totalPin * 0.46)
   await expect
     .poll(
       async () =>
@@ -246,7 +246,7 @@ test('hover acceptance: living gradient, clipped desktop hover and stars during 
       })
       expect(skyAlpha).toBe(0)
 
-      await page.evaluate(y => scrollTo(0, y), totalPin * 0.38)
+      await page.evaluate(y => scrollTo(0, y), totalPin * 0.72)
       const zoomed = (await page.locator('[data-title-line]').first().boundingBox())!
       await page.mouse.move(zoomed.x + zoomed.width * 0.04, zoomed.y + zoomed.height * 0.65)
       await expect.poll(() => page.evaluate(() => window.__nnrgQA?.hoverActive)).toBe(true)

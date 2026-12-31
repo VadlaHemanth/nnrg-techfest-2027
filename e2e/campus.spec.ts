@@ -7,7 +7,7 @@ const open = async (page: Page) => {
   await expect(page.locator('.event-deck')).toHaveAttribute('data-dealing', 'true')
 }
 
-test('full campus at rest, title emerges behind roof and stays risen through portico zoom and 4-pillar blades', async ({ page, isMobile }) => {
+test('full campus at rest, title emerges behind roof, slight zoom on same photo, and seamless fade into Events', async ({ page, isMobile }) => {
   const media: string[] = []
   page.on('request', request => {
     const path = new URL(request.url()).pathname
@@ -29,7 +29,8 @@ test('full campus at rest, title emerges behind roof and stays risen through por
   const world1 = page.locator('.hero-world-1')
   const track = await page.locator('#home').evaluate(el => el.clientHeight - el.firstElementChild!.clientHeight)
   const go = (p: number) => page.evaluate(y => scrollTo({ top: y, behavior: 'instant' }), track * p)
-  // No post-loading sweep attribute; full campus base photo is visible at rest while title stays tucked behind roof
+  // No curtains, no post-loading sweep, no portico/blades; single wide campus base photo at rest
+  await expect(page.locator('.curtain-panel, .hero-world-2, .hero-portal-blades')).toHaveCount(0)
   await expect(page.locator('.campus-stage')).not.toHaveAttribute('data-reveal', '')
   const baseImg = await page
     .locator('.hero-world-1 [data-hero-base] img')
@@ -46,14 +47,17 @@ test('full campus at rest, title emerges behind roof and stays risen through por
   expect(baseImg.complete).toBe(true)
   expect(baseImg.rawWidth).toBeGreaterThanOrEqual(isMobile ? 1100 : 1400)
   expect(baseImg.currentSrc).toMatch(new RegExp(`/media/campus-${isMobile ? 'm' : 'd'}-\\d+\\.(avif|webp)$`))
-  await page.waitForTimeout(800)
+  await expect(page.getByText('Scroll to explore')).toBeVisible()
+  await page.waitForTimeout(500)
   await expect(page.locator('html')).not.toHaveAttribute('data-flash', 'true')
   await expect(title).toHaveCSS('opacity', '0')
+  // Loader star canvas must stop and clear after dissolve (zero lingering loop)
+  await expect.poll(() => page.evaluate(() => (document.getElementById('campus-loader-stars') as HTMLCanvasElement | null)?.width ?? -1)).toBe(0)
   expect(media.some(url => url.startsWith('/media/campus-' + (isMobile ? 'm-' : 'd-')))).toBe(true)
-  expect(media.some(url => url.includes('hero-v2') || url.includes('gate-'))).toBe(false)
+  expect(media.some(url => /hero-v2|gate-|portico-/.test(url))).toBe(false)
 
   // Scroll into title emergence: title rises cleanly behind real roof and stays risen on forward progress
-  await go(0.24)
+  await go(0.45)
   await expect(title).toHaveCSS('opacity', '1')
   const risenY = await page.evaluate(() => window.__nnrgTitleY ?? 999)
   expect(risenY).toBeLessThan(1)
@@ -61,21 +65,27 @@ test('full campus at rest, title emerges behind roof and stays risen through por
   const stars = () => page.evaluate(() => window.__nnrgQA?.ambientStarsSpawned ?? 0)
   await expect.poll(stars).toBeGreaterThan(0)
 
-  // Forward progression zooms toward portico while keeping title risen (never dipping back down)
-  await go(0.45)
+  // Forward progression applies only slight smooth zoom (~1.1-1.15x) on the SAME photo while keeping title risen
+  await go(0.95)
+  await expect
+    .poll(() => page.evaluate(() => (window as Window & { __nnrgZoom?: number }).__nnrgZoom ?? 0))
+    .toBeGreaterThan(1.08)
   expect(await page.evaluate(() => window.__nnrgTitleY ?? 999)).toBeLessThan(1)
-  await expect.poll(async () => (await world1.boundingBox())!.width).toBeGreaterThan(width0 * 1.4)
+  const zoomNow = await page.evaluate(() => (window as Window & { __nnrgZoom?: number }).__nnrgZoom ?? 0)
+  expect(zoomNow).toBeLessThanOrEqual(1.16)
+  const widthEnd = (await world1.boundingBox())!.width
+  expect(widthEnd / width0).toBeGreaterThan(1.05)
+  expect(widthEnd / width0).toBeLessThan(1.16)
+  expect(media.some(url => url.includes('portico-'))).toBe(false)
   await expect.poll(stars).toBeGreaterThan(await stars())
 
-  // Architectural 4-pillar blades open cleanly into Events
-  await go(0.9)
-  await expect(page.locator('.hero-portal-blades')).toHaveCSS('opacity', '1')
+  // Seamless fade into Events (no blades, no lingering rAF loop)
   await page.locator('#departments').evaluate(el => el.scrollIntoView({ behavior: 'instant' }))
   await expect(page.locator('#events-heading')).toBeInViewport()
   await expect.poll(() => page.evaluate(() => window.__nnrgQA?.rafActive)).toBe(false)
 
   // Reverse scroll back to visible title wakes stars; scroll to 0 hides title cleanly behind roof
-  await go(0.32)
+  await go(0.5)
   await expect.poll(stars).toBeGreaterThan(await stars())
   await go(0)
   await expect(title).toHaveCSS('opacity', '0')
@@ -122,8 +132,8 @@ test('Explore follows the remaining camera, then hands off to the event heading'
   await expect(page.locator('#events-heading')).toBeInViewport()
   await expect(page.locator('#events-heading')).toBeFocused()
   const samples = await page.evaluate(() => (window as Window & { samples?: number[][] }).samples!)
-  for (const fraction of [0.26, 0.42, 0.61, 0.81, 0.91, 0.99]) {
-    expect(samples.some(([, p]) => Math.abs(p - fraction) < 0.035)).toBe(true)
+  for (const fraction of [0.22, 0.44, 0.66, 0.86, 0.98]) {
+    expect(samples.some(([, p]) => Math.abs(p - fraction) < 0.045)).toBe(true)
   }
   const steps = samples.slice(1).map(([y], i) => y - samples[i][0])
   expect(Math.min(...steps)).toBeGreaterThanOrEqual(-1)

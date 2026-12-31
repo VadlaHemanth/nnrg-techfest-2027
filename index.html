@@ -58,19 +58,163 @@
       })()
     </script>
     <div id="campus-loader" data-glass-skip="" class="campus-intro" role="status" aria-label="Welcome to NNRG Tech Fest 2027">
-      <div class="curtain-panel curtain-outer curtain-left" aria-hidden="true"></div>
-      <div class="curtain-panel curtain-outer curtain-right" aria-hidden="true"></div>
-      <div class="curtain-panel curtain-inner curtain-left" aria-hidden="true"></div>
-      <div class="curtain-panel curtain-inner curtain-right" aria-hidden="true"></div>
+      <div class="campus-intro-glow" aria-hidden="true"></div>
+      <canvas id="campus-loader-stars" class="campus-intro-stars" aria-hidden="true"></canvas>
       <div class="campus-intro-mark">
         <div class="campus-emblem">
-          <img src="/media/nnrg-logo-384.webp" width="192" height="149" alt="NNRG Integrated Campus" fetchpriority="high" />
+          <img
+            src="/media/nnrg-logo-384.webp"
+            width="192"
+            height="149"
+            alt="NNRG Integrated Campus"
+            fetchpriority="high"
+            onload="this.parentElement.dataset.ready='true'"
+            onerror="this.parentElement.style.display='none'"
+          />
         </div>
         <span class="campus-welcome-kicker">Welcome to</span>
         <strong class="campus-welcome-title">NNRG TECH FEST <span>2027</span></strong>
-        <span class="campus-light" aria-hidden="true"></span>
       </div>
     </div>
+    <script>
+      (() => {
+        const root = document.documentElement
+        const embImg = document.querySelector('#campus-loader .campus-emblem img')
+        if (embImg && embImg.complete) {
+          if (embImg.naturalWidth > 0) embImg.parentElement.dataset.ready = 'true'
+          else embImg.parentElement.style.display = 'none'
+        }
+        const canvas = document.getElementById('campus-loader-stars')
+        if (!canvas || !root.hasAttribute('data-campus-loading')) return
+        if (root.classList.contains('motion-off') || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+        const ctx = canvas.getContext('2d')
+        if (!ctx) return
+        let raf = 0, w = 0, h = 0, dpr = 1, last = 0, stopTimer = 0, dead = false
+        const stars = []
+        const isDark = () => root.classList.contains('dark')
+        const resize = () => {
+          dpr = Math.min(1.5, devicePixelRatio || 1)
+          w = innerWidth || 1024
+          h = innerHeight || 768
+          canvas.width = Math.ceil(w * dpr)
+          canvas.height = Math.ceil(h * dpr)
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+        }
+        const spawn = (now, initial) => {
+          const ang = (Math.PI / 180) * (66 + Math.random() * 16)
+          const spd = 64 + Math.random() * 58
+          const dir = Math.random() < 0.8 ? 1 : -1
+          const life = 900 + Math.random() * 750
+          stars.push({
+            x: Math.random() * w,
+            y: initial ? Math.random() * h * 0.85 : -12 + Math.random() * h * 0.45,
+            vx: Math.cos(ang) * spd * dir,
+            vy: Math.sin(ang) * spd,
+            tail: 24 + Math.random() * 28,
+            core: 1.25 + Math.random() * 1.15,
+            width: 1.15 + Math.random() * 0.75,
+            birth: initial ? now - Math.random() * life * 0.85 : now,
+            life,
+            flare: Math.random() < 0.5,
+          })
+          if (stars.length > 22) stars.shift()
+        }
+        const stop = () => {
+          if (dead) return
+          dead = true
+          clearTimeout(stopTimer)
+          cancelAnimationFrame(raf)
+          raf = 0
+          removeEventListener('resize', resize)
+          canvas.width = 0
+          canvas.height = 0
+        }
+        const onReady = () => {
+          clearTimeout(stopTimer)
+          stopTimer = setTimeout(stop, 420)
+        }
+        resize()
+        const t0 = performance.now()
+        for (let i = 0; i < 15; i++) spawn(t0, true)
+        let nextSpawn = t0 + 140
+        const draw = (now) => {
+          if (dead) return
+          if (last && now - last < 24) {
+            raf = requestAnimationFrame(draw)
+            return
+          }
+          last = now
+          if (now >= nextSpawn && root.hasAttribute('data-campus-loading')) {
+            spawn(now, false)
+            nextSpawn = now + 170 + Math.random() * 210
+          }
+          ctx.clearRect(0, 0, w, h)
+          const dark = isDark()
+          let alive = 0
+          for (let i = 0; i < stars.length; i++) {
+            const s = stars[i]
+            const age = (now - s.birth) / s.life
+            if (age < 0 || age >= 1) continue
+            stars[alive++] = s
+            const env = Math.sin(age * Math.PI)
+            const dt = (now - s.birth) / 1000
+            const hx = s.x + s.vx * dt
+            const hy = s.y + s.vy * dt
+            const sp = Math.hypot(s.vx, s.vy) || 1
+            const tx = hx - (s.vx / sp) * s.tail * (0.45 + 0.55 * env)
+            const ty = hy - (s.vy / sp) * s.tail * (0.45 + 0.55 * env)
+            const grad = ctx.createLinearGradient(tx, ty, hx, hy)
+            if (dark) {
+              grad.addColorStop(0, 'rgba(255, 83, 103, 0)')
+              grad.addColorStop(0.58, 'rgba(255, 168, 186, ' + (0.62 * env).toFixed(2) + ')')
+              grad.addColorStop(1, 'rgba(255, 252, 254, ' + (0.96 * env).toFixed(2) + ')')
+            } else {
+              grad.addColorStop(0, 'rgba(166, 25, 46, 0)')
+              grad.addColorStop(0.58, 'rgba(166, 25, 46, ' + (0.48 * env).toFixed(2) + ')')
+              grad.addColorStop(1, 'rgba(255, 92, 118, ' + (0.88 * env).toFixed(2) + ')')
+            }
+            ctx.strokeStyle = grad
+            ctx.lineWidth = s.width
+            ctx.lineCap = 'round'
+            ctx.beginPath()
+            ctx.moveTo(tx, ty)
+            ctx.lineTo(hx, hy)
+            ctx.stroke()
+            ctx.fillStyle = dark
+              ? 'rgba(255, 128, 152, ' + (0.42 * env).toFixed(2) + ')'
+              : 'rgba(186, 28, 56, ' + (0.28 * env).toFixed(2) + ')'
+            ctx.beginPath()
+            ctx.arc(hx, hy, s.core * 2.8, 0, Math.PI * 2)
+            ctx.fill()
+            if (s.flare && env > 0.25) {
+              const arm = s.core * 3.8 * env
+              ctx.strokeStyle = dark
+                ? 'rgba(255, 250, 252, ' + (0.85 * env).toFixed(2) + ')'
+                : 'rgba(166, 25, 46, ' + (0.68 * env).toFixed(2) + ')'
+              ctx.lineWidth = 1
+              ctx.beginPath()
+              ctx.moveTo(hx - arm, hy)
+              ctx.lineTo(hx + arm, hy)
+              ctx.moveTo(hx, hy - arm * 0.85)
+              ctx.lineTo(hx, hy + arm * 0.85)
+              ctx.stroke()
+            }
+            ctx.fillStyle = dark
+              ? 'rgba(255, 253, 254, ' + (0.98 * env).toFixed(2) + ')'
+              : 'rgba(138, 16, 40, ' + (0.92 * env).toFixed(2) + ')'
+            ctx.beginPath()
+            ctx.arc(hx, hy, s.core, 0, Math.PI * 2)
+            ctx.fill()
+          }
+          stars.length = alive
+          raf = requestAnimationFrame(draw)
+        }
+        addEventListener('resize', resize, { passive: true })
+        addEventListener('campus:ready', onReady, { once: true })
+        addEventListener('pagehide', stop, { once: true })
+        raf = requestAnimationFrame(draw)
+      })()
+    </script>
     <div id="root"><!--app-html--></div>
     <script>
       if (document.documentElement.hasAttribute('data-campus-loading')) {

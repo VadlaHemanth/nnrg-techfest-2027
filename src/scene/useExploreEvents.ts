@@ -19,6 +19,11 @@ export function useExploreEvents() {
     const from = scrollY
     const target = events.getBoundingClientRect().top + from - parseFloat(getComputedStyle(events).scrollMarginTop)
     const finish = () => {
+      try {
+        sessionStorage.setItem('nnrg.scroll.' + location.pathname + location.key, String(from))
+      } catch {
+        /* storage optional */
+      }
       navigate({ pathname: '/', hash: '#departments', search: location.search }, {
         state: { exploreFrom: from },
       })
@@ -44,10 +49,9 @@ export function useExploreEvents() {
       active.current = null
     })
 
-    // Smooth video-like playback across title emergence, portico zoom, and
-    // 4-pillar blade opening into Events. Bound dropped frames to avoid skips.
+    // Smooth, interruptible playback across title rise, gentle zoom, and seamless fade into Events.
     const distance = target - from
-    const duration = Math.max(900, 6200 * distance / home.offsetHeight)
+    const duration = Math.max(850, Math.min(2600, 2350 * distance / home.offsetHeight))
     let elapsed = 0
     let previous = 0
     function tick(now: number) {
@@ -55,7 +59,7 @@ export function useExploreEvents() {
       if (previous) elapsed += Math.min(now - previous, 64)
       previous = now
       const t = Math.min(1, elapsed / duration)
-      const ease = t < 0.1 ? t * t / 0.18 : t > 0.9 ? 1 - (1 - t) ** 2 / 0.18 : (t - 0.05) / 0.9
+      const ease = t < 0.1 ? (t * t) / 0.18 : t > 0.9 ? 1 - (1 - t) ** 2 / 0.18 : (t - 0.05) / 0.9
       window.scrollTo({ top: from + distance * ease, behavior: 'instant' })
       if (t === 1) {
         cancel()

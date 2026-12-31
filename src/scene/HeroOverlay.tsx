@@ -1,16 +1,15 @@
-import { ArrowDown, ArrowRight, MapPin } from 'lucide-react'
+import { ArrowRight, ChevronDown } from 'lucide-react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/Button'
-import { SITE } from '@/data/site'
 
 export function HeroOverlay({ onExplore }: {
   onExplore: React.MouseEventHandler<HTMLElement>
 }) {
   return (
-    <div className="campus-controls pointer-events-none absolute inset-x-0 top-0 z-40 flex items-end">
+    <div className="campus-controls pointer-events-none absolute inset-x-0 top-0 z-40 flex items-end justify-center">
       <div aria-hidden className="hero-edge-vignette absolute inset-0" />
-      <div aria-hidden className="hero-corner-scrim-bl absolute bottom-0 left-0 h-56 w-[min(92vw,460px)]" />
-      <div className="safe-x relative mx-auto flex w-full max-w-[1440px] flex-col items-start gap-3 pb-[max(24px,env(safe-area-inset-bottom))] md:pb-10">
+      <div aria-hidden className="hero-bottom-scrim absolute inset-x-0 bottom-0 h-52" />
+      <div className="safe-x relative mx-auto flex w-full max-w-[1440px] flex-col items-center gap-3 pb-[max(20px,env(safe-area-inset-bottom))] text-center md:gap-3.5 md:pb-9">
         <Button
           asChild
           size="lg"
@@ -22,14 +21,10 @@ export function HeroOverlay({ onExplore }: {
         >
           <Link to="/#departments">Explore Events</Link>
         </Button>
-        <p className="inline-flex items-center gap-2 text-sm font-medium text-white">
-          <MapPin aria-hidden className="size-4" />
-          {SITE.locationShort}
+        <p className="hero-scroll-cue inline-flex flex-col items-center gap-1 text-[13px] font-medium tracking-[0.04em] text-white/95">
+          <span>Scroll to explore</span>
+          <ChevronDown aria-hidden className="hero-scroll-chevron size-4 text-white/90" />
         </p>
-        <ArrowDown
-          aria-hidden
-          className="absolute bottom-10 left-1/2 hidden size-6 -translate-x-1/2 text-white/90 md:block"
-        />
       </div>
     </div>
   )

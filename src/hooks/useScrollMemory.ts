@@ -14,7 +14,24 @@ export function useScrollMemory() {
   useLayoutEffect(() => {
     const mode = history.scrollRestoration
     history.scrollRestoration = 'manual'
+    const onPop = () => {
+      if (wasModal.current || history.state?.usr?.background) return
+      const key = PREFIX + window.location.pathname + (history.state?.key || 'default')
+      // Only intervene when React has not yet committed the intermediate PUSH
+      // (so the location-keyed useLayoutEffect will not re-run for this POP).
+      if (key !== lastKey.current) return
+      try {
+        const saved = sessionStorage.getItem(key)
+        if (saved !== null && Number.isFinite(+saved)) {
+          window.scrollTo({ top: Number(saved), behavior: 'instant' })
+        }
+      } catch {
+        /* storage optional */
+      }
+    }
+    window.addEventListener('popstate', onPop)
     return () => {
+      window.removeEventListener('popstate', onPop)
       history.scrollRestoration = mode
     }
   }, [])

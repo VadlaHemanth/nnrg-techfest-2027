@@ -165,11 +165,12 @@ html.dark .nnrg-page-vignette {
   user-select: none;
 }
 
-/* Reserve the entire native scroll distance before hydration.
-   Full composed campus photo rests cleanly; only the title emerges behind the real roof. */
+/* Reserve the native scroll distance before hydration.
+   Single full campus photo rests cleanly; title emerges behind the roof,
+   slight zoom eases toward the building, then dissolves seamlessly into Events. */
 .nnrg-hero-track {
   position: relative;
-  min-height: 450lvh;
+  min-height: 235lvh;
   overflow-anchor: none;
   background: var(--background);
 }
@@ -198,11 +199,6 @@ html.dark .nnrg-page-vignette {
   contain: layout style;
 }
 .hero-world-1 { z-index: 10; }
-.hero-world-2 { z-index: 20; }
-.hero-world-2-feathered {
-  -webkit-mask-image: radial-gradient(ellipse 68% 68% at 50% 50%, #000 62%, transparent 98%);
-  mask-image: radial-gradient(ellipse 68% 68% at 50% 50%, #000 62%, transparent 98%);
-}
 .hero-photo {
   position: absolute;
   inset: 0;
@@ -237,64 +233,36 @@ html.dark .nnrg-page-vignette {
 }
 .nnrg-title-move { position: relative; }
 
-/* Architectural 4-pillar light blades opening into Events (warm pearl / black cherry by theme) */
-.hero-portal-blades {
+/* Simple seamless dissolve into Events */
+.hero-fade-veil {
   position: absolute;
   inset: 0;
-  z-index: 32;
-  overflow: clip;
-}
-.hero-portal-blade {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  transform-origin: center center;
-  background: linear-gradient(
-    90deg,
-    rgba(166, 25, 46, 0.24) 0%,
-    #f6eff1 6%,
-    #faf8f5 50%,
-    #f6eff1 94%,
-    rgba(166, 25, 46, 0.24) 100%
-  );
-  box-shadow:
-    inset 1px 0 0 rgba(166, 25, 46, 0.42),
-    inset -1px 0 0 rgba(166, 25, 46, 0.42),
-    0 0 26px rgba(255, 240, 236, 0.55);
-}
-html.dark .hero-portal-blade {
-  background: linear-gradient(
-    90deg,
-    rgba(255, 83, 103, 0.34) 0%,
-    #1c0913 7%,
-    #0b070a 50%,
-    #1c0913 93%,
-    rgba(255, 83, 103, 0.34) 100%
-  );
-  box-shadow:
-    inset 1px 0 0 rgba(255, 132, 152, 0.55),
-    inset -1px 0 0 rgba(255, 132, 152, 0.55),
-    0 0 32px rgba(166, 25, 46, 0.45);
-}
-.hero-portal-veil {
-  position: absolute;
-  inset: 0;
-  z-index: 34;
+  z-index: 30;
   background: var(--background);
 }
 
+.hero-scroll-cue {
+  text-shadow: 0 1px 10px rgba(11, 7, 10, 0.72);
+}
+@keyframes hero-cue-float {
+  0%, 100% { transform: translate3d(0, 0, 0); opacity: 0.78; }
+  50% { transform: translate3d(0, 3.5px, 0); opacity: 1; }
+}
 @media (prefers-reduced-motion: no-preference) {
   html:not(.motion-off) .campus-stage {
     will-change: opacity;
   }
   html:not(.motion-off) .hero-world,
   html:not(.motion-off) .nnrg-title-move,
-  html:not(.motion-off) .hero-portal-blade {
+  html:not(.motion-off) .hero-fade-veil {
     will-change: transform, opacity;
+  }
+  html:not(.motion-off) .hero-scroll-chevron {
+    animation: hero-cue-float 2.1s ease-in-out infinite;
   }
 }
 @media (max-aspect-ratio: 4/5) {
-  .nnrg-hero-track { min-height: 400lvh; }
+  .nnrg-hero-track { min-height: 220lvh; }
   .hero-world {
     width: max(100%, 56.25lvh);
     aspect-ratio: 9 / 16;
@@ -437,14 +405,16 @@ html.dark .nnrg-glass-panel:hover {
   display: none;
 }
 
-/* Liquid Glass subtle light scrim helpers */
-.hero-corner-scrim-bl {
-  background: radial-gradient(
-    ellipse 85% 90% at 15% 88%,
-    rgba(17, 14, 18, 0.56) 0%,
-    rgba(17, 14, 18, 0.28) 52%,
-    rgba(17, 14, 18, 0) 100%
-  );
+/* Liquid Glass subtle legibility scrim helpers */
+.hero-bottom-scrim {
+  background:
+    radial-gradient(
+      ellipse 70% 88% at 50% 100%,
+      rgba(11, 7, 10, 0.62) 0%,
+      rgba(11, 7, 10, 0.28) 54%,
+      rgba(11, 7, 10, 0) 100%
+    ),
+    linear-gradient(180deg, rgba(11, 7, 10, 0) 0%, rgba(11, 7, 10, 0.34) 100%);
 }
 .hero-sky-scrim {
   background: linear-gradient(
@@ -1217,7 +1187,7 @@ html[data-theme-sweep="top"]::view-transition-new(root) {
   }
 }
 
-/* Branded Welcome Loader + Theatrical Layered Pleated Black Cherry Velvet Curtain Reveal */
+/* Clean Living Black Cherry Ruby Gradient + Pinpoint Shooting-Star Loader (no curtains/sweeps) */
 .campus-intro {
   position: fixed;
   inset: 0;
@@ -1227,106 +1197,57 @@ html[data-theme-sweep="top"]::view-transition-new(root) {
   overflow: clip;
   pointer-events: none;
   visibility: hidden;
+  opacity: 0;
+  transform: scale(1.018);
+  background:
+    radial-gradient(ellipse 88% 72% at 50% 44%, rgba(153, 20, 47, 0.38) 0%, rgba(69, 13, 32, 0.62) 44%, #0b070a 100%),
+    linear-gradient(180deg, #100910 0%, #240814 52%, #0b070a 100%);
   color: #fff9f4;
-  transition: visibility 0s 940ms;
+  transition:
+    opacity 380ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 380ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s 390ms;
+}
+html:not(.dark) .campus-intro {
+  background:
+    radial-gradient(ellipse 86% 72% at 50% 44%, rgba(255, 83, 103, 0.16) 0%, rgba(166, 25, 46, 0.12) 46%, #faf6f4 100%),
+    linear-gradient(180deg, #fffbfa 0%, #f8ecef 54%, #f4e6ea 100%);
+  color: #240914;
 }
 html[data-campus-loading] { overflow: hidden; }
 html[data-campus-loading] .campus-intro {
   pointer-events: auto;
   touch-action: none;
   visibility: visible;
+  opacity: 1;
+  transform: scale(1);
   transition: none;
 }
 
-/* Layered pleated black cherry velvet drapes with fine luminous center seams */
-.curtain-panel {
+/* Living Black Cherry ruby gradient aura matching the hero title gradient */
+.campus-intro-glow {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 50.6%;
-  will-change: transform;
-  backface-visibility: hidden;
-}
-.curtain-left { left: 0; }
-.curtain-right { right: 0; }
-
-.curtain-outer {
+  inset: -18%;
   z-index: 1;
-  background-color: #16050d;
-  background-image:
-    repeating-linear-gradient(
-      90deg,
-      rgba(10, 2, 7, 0.56) 0px,
-      rgba(74, 15, 36, 0.34) 24px,
-      rgba(128, 24, 52, 0.22) 44px,
-      rgba(16, 4, 10, 0.62) 68px
-    ),
-    radial-gradient(ellipse at 50% 42%, #3a0c1d 0%, #16050c 68%, #0a0307 100%);
-  transition: transform 760ms cubic-bezier(0.76, 0, 0.24, 1) 130ms;
+  pointer-events: none;
+  background:
+    radial-gradient(circle 42vmax at 34% 38%, rgba(255, 83, 103, 0.24) 0%, rgba(166, 25, 46, 0.14) 38%, transparent 72%),
+    radial-gradient(circle 48vmax at 68% 62%, rgba(153, 20, 47, 0.32) 0%, rgba(69, 13, 32, 0.18) 44%, transparent 76%);
+  opacity: 0.92;
+  will-change: transform, opacity;
 }
-.curtain-inner {
+html:not(.dark) .campus-intro-glow {
+  background:
+    radial-gradient(circle 42vmax at 34% 38%, rgba(255, 83, 103, 0.2) 0%, rgba(166, 25, 46, 0.08) 40%, transparent 72%),
+    radial-gradient(circle 46vmax at 68% 62%, rgba(153, 20, 47, 0.14) 0%, rgba(69, 13, 32, 0.06) 44%, transparent 74%);
+}
+.campus-intro-stars {
+  position: absolute;
+  inset: 0;
   z-index: 2;
-  background-color: #290714;
-  background-image:
-    repeating-linear-gradient(
-      90deg,
-      rgba(16, 3, 9, 0.52) 0px,
-      rgba(104, 20, 46, 0.44) 28px,
-      rgba(166, 25, 46, 0.24) 48px,
-      rgba(18, 4, 10, 0.58) 76px
-    ),
-    radial-gradient(ellipse at 50% 45%, #5b122b 0%, #2b0816 52%, #0e0409 98%);
-  transition: transform 700ms cubic-bezier(0.76, 0, 0.24, 1) 45ms;
-}
-/* Fine luminous hairline seam along the parting center edge */
-.curtain-inner.curtain-left {
-  box-shadow: inset -1px 0 0 rgba(255, 196, 206, 0.42), 14px 0 38px rgba(0, 0, 0, 0.55);
-}
-.curtain-inner.curtain-right {
-  box-shadow: inset 1px 0 0 rgba(255, 196, 206, 0.42), -14px 0 38px rgba(0, 0, 0, 0.55);
-}
-.curtain-outer.curtain-left {
-  box-shadow: inset -1px 0 0 rgba(255, 118, 140, 0.26);
-}
-.curtain-outer.curtain-right {
-  box-shadow: inset 1px 0 0 rgba(255, 118, 140, 0.26);
-}
-/* Light-theme regal crimson-berry velvet with warm pearl-rose highlights */
-html:not(.dark) .curtain-outer {
-  background-color: #3a0b1d;
-  background-image:
-    repeating-linear-gradient(
-      90deg,
-      rgba(36, 7, 18, 0.45) 0px,
-      rgba(118, 22, 48, 0.34) 24px,
-      rgba(176, 36, 62, 0.22) 44px,
-      rgba(34, 6, 16, 0.5) 68px
-    ),
-    radial-gradient(ellipse at 50% 42%, #5e132c 0%, #340919 72%, #200610 100%);
-}
-html:not(.dark) .curtain-inner {
-  background-color: #4f1026;
-  background-image:
-    repeating-linear-gradient(
-      90deg,
-      rgba(34, 6, 16, 0.42) 0px,
-      rgba(138, 24, 52, 0.38) 28px,
-      rgba(218, 66, 92, 0.22) 48px,
-      rgba(38, 7, 18, 0.48) 76px
-    ),
-    radial-gradient(ellipse at 50% 44%, #7a1836 0%, #450d20 56%, #240611 98%);
-}
-
-/* Closed while loading; staggered center parting once ready */
-html[data-campus-loading] .curtain-panel {
-  transform: translate3d(0, 0, 0);
-  transition: none;
-}
-html:not([data-campus-loading]) .curtain-left {
-  transform: translate3d(-104%, 0, 0);
-}
-html:not([data-campus-loading]) .curtain-right {
-  transform: translate3d(104%, 0, 0);
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
 .campus-intro-mark {
@@ -1338,8 +1259,8 @@ html:not([data-campus-loading]) .curtain-right {
   text-align: center;
   gap: 14px;
   opacity: 0;
-  transform: translate3d(0, -10px, 0) scale(0.97);
-  transition: opacity 240ms ease-out, transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translate3d(0, -8px, 0) scale(0.975);
+  transition: opacity 280ms ease-out, transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 html[data-campus-loading] .campus-intro-mark {
   opacity: 1;
@@ -1348,14 +1269,27 @@ html[data-campus-loading] .campus-intro-mark {
 }
 .campus-emblem {
   position: relative;
-  width: clamp(148px, 34vw, 198px);
+  width: clamp(144px, 34vw, 192px);
   padding: 10px;
   border-radius: 22px;
   background: #fff;
+  opacity: 0;
+  transform: translate3d(0, 6px, 0) scale(0.96);
+  transition: opacity 220ms ease-out, transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
   box-shadow:
-    0 22px 60px rgba(14, 2, 8, 0.62),
+    0 22px 58px rgba(14, 2, 8, 0.56),
     0 0 0 6px rgba(255, 255, 255, 0.08),
-    0 0 0 7px rgba(255, 204, 212, 0.28);
+    0 0 0 7px rgba(255, 196, 208, 0.28);
+}
+.campus-emblem[data-ready] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+html:not(.dark) .campus-emblem {
+  box-shadow:
+    0 18px 46px rgba(69, 13, 32, 0.16),
+    0 0 0 6px rgba(166, 25, 46, 0.06),
+    0 0 0 7px rgba(166, 25, 46, 0.16);
 }
 .campus-emblem img { display: block; width: 100%; height: auto; }
 .campus-welcome-kicker {
@@ -1363,52 +1297,53 @@ html[data-campus-loading] .campus-intro-mark {
   letter-spacing: 0.3em;
   padding-left: 0.3em;
   text-transform: uppercase;
-  color: rgba(255, 218, 224, 0.88);
+  color: rgba(255, 218, 224, 0.86);
+}
+html:not(.dark) .campus-welcome-kicker {
+  color: rgba(69, 13, 32, 0.78);
 }
 .campus-welcome-title {
   font: 400 clamp(18px, 4.4vw, 24px)/1.12 var(--font-display);
   letter-spacing: 0.04em;
   color: #fff9f5;
-  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.42);
   white-space: nowrap;
 }
 .campus-welcome-title span {
-  color: #ffc2cc;
+  color: #ff99ab;
 }
-.campus-light {
-  height: 2px;
-  width: 72%;
-  background: rgba(255, 255, 255, 0.16);
-  overflow: hidden;
-  border-radius: 2px;
-  margin-top: 4px;
+html:not(.dark) .campus-welcome-title {
+  background-image: linear-gradient(180deg, #100d12 0%, #450d20 52%, #99142f 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
 }
-.campus-light::before {
-  content: '';
-  display: block;
-  width: 58%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, #ff7a94, #fff4f4, #ff7a94, transparent);
+html:not(.dark) .campus-welcome-title span {
+  color: #a6192e;
+  -webkit-text-fill-color: #a6192e;
+}
+@keyframes loader-glow-drift {
+  0%, 100% { transform: translate3d(-2%, -1.5%, 0) scale(1); opacity: 0.86; }
+  50% { transform: translate3d(2.5%, 2%, 0) scale(1.06); opacity: 1; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  [data-campus-loading] .campus-emblem {
-    animation: emblem-arrive 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  }
-  [data-campus-loading] .campus-light::before {
-    animation: campus-sweep 1.35s ease-in-out infinite alternate;
+  html[data-campus-loading]:not(.motion-off) .campus-intro-glow {
+    animation: loader-glow-drift 5.2s ease-in-out infinite;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .campus-intro,
-  .curtain-panel,
-  .campus-intro-mark {
+  .campus-intro-mark,
+  .campus-emblem {
     transition: none !important;
   }
-  html:not([data-campus-loading]) .campus-intro {
-    opacity: 0;
-    visibility: hidden;
-  }
-  .campus-light { display: none; }
+  .campus-intro-stars { display: none; }
 }
-@keyframes emblem-arrive { from { transform: translateY(9px) scale(0.94); opacity: 0.6; } }
-@keyframes campus-sweep { from { transform: translateX(-35%); } to { transform: translateX(110%); } }
+html.motion-off .campus-intro,
+html.motion-off .campus-intro-mark,
+html.motion-off .campus-emblem {
+  transition: none !important;
+}
+html.motion-off .campus-intro-stars { display: none; }
