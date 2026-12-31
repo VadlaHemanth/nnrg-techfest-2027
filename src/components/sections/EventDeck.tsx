@@ -24,7 +24,7 @@ import { EventPoster } from '@/components/ui/EventPoster'
 import { DEPARTMENT_BY_ID } from '@/data/departments'
 import type { FestEvent } from '@/data/types'
 import { useHydrated } from '@/lib/glassReady'
-import { useMotionEnabled } from '@/state/motion'
+import { useInteractionMotionEnabled } from '@/state/motion'
 import { startRegisterRedirect } from '@/state/registerRedirect'
 import { toggleSavedEvent, useSaved } from '@/state/saved'
 import { notifyBookmark } from '@/state/toast'
@@ -97,7 +97,7 @@ export const EventDeck = memo(function EventDeck({ title, events }: DeckProps) {
   const location = useLocation()
   const { ids } = useSaved()
   const hydrated = useHydrated()
-  const motion = useMotionEnabled()
+  const motion = useInteractionMotionEnabled()
   const rawId = useId()
   const uid = rawId.replace(/[^a-zA-Z0-9_-]/g, '')
 

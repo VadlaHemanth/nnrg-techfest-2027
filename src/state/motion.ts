@@ -22,6 +22,7 @@ export function pauseForPerformance() {
   recompute()
 }
 const listeners = new Set<Listener>()
+const interactionListeners = new Set<Listener>()
 
 function syncHtmlClass(on: boolean) {
   if (typeof document === 'undefined') return
@@ -79,6 +80,7 @@ function recompute(initialProbe = false) {
   } else {
     syncHtmlClass(effective)
   }
+  for (const listener of interactionListeners) listener()
 }
 
 function ensureInit() {
@@ -140,4 +142,20 @@ export function subscribeMotion(listener: Listener): () => void {
 
 export function useMotionEnabled(): boolean {
   return useSyncExternalStore(subscribeMotion, getMotionEnabled, () => true)
+}
+
+function subscribeInteractionMotion(listener: Listener): () => void {
+  ensureInit()
+  interactionListeners.add(listener)
+  return () => interactionListeners.delete(listener)
+}
+
+function getInteractionMotionEnabled() {
+  ensureInit()
+  return !osReduced && userChoice !== 'off'
+}
+
+// Lightweight feedback can run when the device skips the heavier page effects.
+export function useInteractionMotionEnabled(): boolean {
+  return useSyncExternalStore(subscribeInteractionMotion, getInteractionMotionEnabled, () => true)
 }

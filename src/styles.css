@@ -249,12 +249,12 @@ html.motion-off .nnrg-hero-track {
   }
   /* In the static list the image already reserves its space. Keep enough
      height for two lines of metadata as each card enters the viewport. */
-  html.motion-off #home ~ #departments .event-copy {
+  html.motion-off #home ~ #departments .event-deck:not([data-dealing]) .event-copy {
     content-visibility: auto;
     contain-intrinsic-block-size: auto 190px;
   }
   @media (max-width: 700px) {
-    html.motion-off #home ~ #departments .event-copy {
+    html.motion-off #home ~ #departments .event-deck:not([data-dealing]) .event-copy {
       contain-intrinsic-block-size: auto 182px;
     }
   }
@@ -674,7 +674,9 @@ html { -webkit-tap-highlight-color: transparent; }
 }
 .dark :focus-visible, .hero-sky-scrim :focus-visible { --ring: #ffa9b5; }
 [role=radio]:focus-visible, [role=group] button:focus-visible { outline-offset: -3px; }
-html.motion-off #root *, html.motion-off #root *::before, html.motion-off #root *::after {
+html.motion-off #root :where(:not(.event-deck[data-dealing], .event-deck[data-dealing] *)),
+html.motion-off #root :where(:not(.event-deck[data-dealing], .event-deck[data-dealing] *))::before,
+html.motion-off #root :where(:not(.event-deck[data-dealing], .event-deck[data-dealing] *))::after {
   animation: none !important;
   transition: none !important;
   scroll-behavior: auto !important;
@@ -1246,9 +1248,11 @@ html.dark .event-deck {
   -webkit-user-drag: none;
 }
 .ev-slide[data-ev-active="true"] .ev-card {
-  backdrop-filter: blur(14px) saturate(135%);
   pointer-events: auto;
   border-color: var(--ev-card-border-active);
+}
+html:not(.motion-off) .ev-slide[data-ev-active="true"] .ev-card {
+  backdrop-filter: blur(14px) saturate(135%);
 }
 .ev-card::before {
   content: '';
@@ -1545,7 +1549,6 @@ html.dark .event-deck {
     --ev-angle: 30deg;
     --ev-perspective: 1100px;
     --ev-foot-gap: 6px;
-    --ev-slide-duration: 460ms;
     margin-top: 8px;
   }
   .deck-head { gap: 10px; margin-bottom: 4px; }

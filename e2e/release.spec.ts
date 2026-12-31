@@ -115,7 +115,7 @@ test('31 cards render a CSS cover-flow rail across resize and OS reduction', asy
         card.inlineTransform === '' &&
         card.height === layout[0].height &&
         card.anim === 'none' &&
-        card.transition.includes(width > 700 ? '0.56s' : '0.46s'),
+        card.transition.includes('0.56s'),
     ),
   ).toBe(true)
   // Advancing wraps the rail circularly while keeping DOM order and card boxes stable.
@@ -151,6 +151,28 @@ test('31 cards render a CSS cover-flow rail across resize and OS reduction', asy
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await expect(deck).toHaveAttribute('data-dealing', 'true')
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'on')
+})
+
+test('event slides settle with lightweight effects and respect explicit motion off', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'deviceMemory', { value: 1 }))
+  await page.goto('/#departments', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'off')
+
+  const deck = page.locator('.event-deck')
+  const active = deck.locator('[data-ev-active]')
+  await expect(deck).toHaveAttribute('data-deck-ready', '')
+  await expect(deck).toHaveAttribute('data-dealing', 'true')
+  await expect(active).toHaveCSS('transition-duration', '0.56s, 0.56s, 0.56s, 0s')
+  await deck.getByRole('button', { name: 'Next event' }).click()
+  await expect(active).toHaveAttribute('data-deck-card', 'cse-pro-champs')
+
+  await page.evaluate(() => {
+    const key = 'nnrg.motion.v1'
+    localStorage.setItem(key, 'off')
+    window.dispatchEvent(new StorageEvent('storage', { key, newValue: 'off' }))
+  })
+  await expect(deck).not.toHaveAttribute('data-dealing', 'true')
+  await expect(active).toHaveCSS('transition-duration', '0s')
 })
 
 test('front poster is ready, drag advances without opening a link, and search restores from URL', async ({
