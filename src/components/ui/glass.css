@@ -145,22 +145,8 @@ html:is([data-glass-mode=off], [data-glass-mode=opaque]) select.glass-control {
   to { transform: none; opacity: 1; }
 }
 
-/* The standalone band and the View Transition use the same 76px strip,
-   palettes and keyframes. Give the strip its own layer above both pages. */
-html[data-theme-sweep=top] .nnrg-theme-sweep-band {
-  animation: none;
-  view-transition-name: nnrg-band;
-}
 html[data-theme-sweep=top]::view-transition { pointer-events: none; }
-html[data-theme-sweep=top]::view-transition-group(nnrg-band) {
-  animation: none;
-  z-index: 3;
-}
-html[data-theme-sweep=top]::view-transition-new(nnrg-band) {
-  animation: nnrg-theme-band 620ms cubic-bezier(.22, 1, .36, 1) both;
-}
-html:is([data-glass-mode=css], [data-glass-mode=off], [data-glass-mode=opaque]) .nnrg-theme-sweep-band {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
+html[data-theme-sweep=top]::view-transition-group(root) { animation: none; }
+html[data-theme-sweep=top]::view-transition-old(root),
+html[data-theme-sweep=top]::view-transition-new(root) { mix-blend-mode: normal; }
 html.motion-off .nnrg-theme-sweep-band { display: none; }

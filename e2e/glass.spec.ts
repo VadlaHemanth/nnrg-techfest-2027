@@ -100,7 +100,7 @@ for (const transition of ['native', 'absent', 'throwing']) {
         })
       }
       document.addEventListener('animationstart', event => {
-        if (event.animationName !== 'nnrg-theme-band') return
+        if (!['nnrg-theme-top-clip', 'nnrg-theme-band'].includes(event.animationName)) return
         const root = document.documentElement
         root.dataset.bands = (root.dataset.bands || '') + root.dataset.theme
         root.dataset.bandLayer = event.pseudoElement || 'standalone'
@@ -118,7 +118,7 @@ for (const transition of ['native', 'absent', 'throwing']) {
       await turn(page, theme, isMobile)
       await expect(html).toHaveAttribute('data-bands', theme === 'light' ? 'light' : 'lightdark')
       await expect(html).toHaveAttribute('data-band-layer', transition === 'native' && native
-        ? '::view-transition-new(nnrg-band)' : 'standalone')
+        ? '::view-transition-new(root)' : 'standalone')
       await expect(page.locator('.nnrg-theme-sweep-band, html[data-theme-sweep]')).toHaveCount(0)
       await expect(page.locator('header [inert]')).toHaveCount(0)
       expect(await page.evaluate(() => localStorage.getItem('nnrg.theme.v1'))).toBe(theme)

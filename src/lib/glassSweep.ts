@@ -101,12 +101,12 @@ function runLiteTopThemeSweep(nextTheme: ThemeTarget, applyTheme: () => void): v
     if (changed || cancelBand !== finish) return
     changed = true
     applyTheme()
-    document.body.appendChild(band)
   }
   const playStandalone = () => {
     if (cancelBand !== finish) return
     delete root.dataset.themeSweep
     change()
+    document.body.appendChild(band)
     band.addEventListener('animationend', finish, { once: true })
     band.addEventListener('animationcancel', finish, { once: true })
     // On a busy phone the first paint can be later than the entire sweep.
@@ -121,9 +121,9 @@ function runLiteTopThemeSweep(nextTheme: ThemeTarget, applyTheme: () => void): v
     return
   }
 
-  // A named layer in the new snapshot starts *with* the clip, even if the
-  // browser takes a while to capture the page. A rejected capture still gets
-  // the same animated band, with no second theme change.
+  // The root reveal supplies the only moving edge. A separate band would
+  // drift away from that edge as viewport height changes. Use it only when
+  // snapshotting is unavailable, without applying the theme twice.
   root.dataset.themeSweep = 'top'
   try {
     transition = document.startViewTransition(change)
