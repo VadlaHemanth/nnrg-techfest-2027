@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, Pause, Phone, Play } from 'lucide-react'
+import { Phone } from 'lucide-react'
 import { Tabs } from '@/components/ui/Tabs'
 import { TEAM_SECTIONS } from '@/data/team'
 import type { TeamPageSpec, TeamPerson } from '@/data/types'
@@ -226,40 +226,6 @@ export function TeamSection() {
             </p>
           </div>
 
-          <div className="nnrg-team-controls">
-            <button
-              type="button"
-              aria-label="Previous team section"
-              onClick={() => jumpTo(index - 1)}
-              className="nnrg-team-btn nnrg-team-btn--icon"
-            >
-              <ArrowLeft aria-hidden="true" className="size-4" />
-            </button>
-            <button
-              type="button"
-              aria-label="Next team section"
-              onClick={() => jumpTo(index + 1)}
-              className="nnrg-team-btn nnrg-team-btn--icon"
-            >
-              <ArrowRight aria-hidden="true" className="size-4" />
-            </button>
-
-            {motionOn && (
-              <button
-                type="button"
-                aria-pressed={autoTurn}
-                onClick={() => setAutoTurn((a) => !a)}
-                className="nnrg-team-btn nnrg-team-btn--primary"
-              >
-                {autoTurn ? (
-                  <Pause aria-hidden="true" className="size-4" />
-                ) : (
-                  <Play aria-hidden="true" className="size-4" />
-                )}
-                {autoTurn ? 'Pause' : 'Resume'}
-              </button>
-            )}
-          </div>
         </div>
 
         {/* Liquid Glass group jump slider */}

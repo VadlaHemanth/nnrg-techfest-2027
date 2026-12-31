@@ -137,16 +137,17 @@ test('Team turns only while visible and stops for manual browsing', async ({ pag
   await open(page)
   const team = page.locator('#team')
   const active = team.locator('[role=radio][aria-checked=true]')
-  await expect(team.getByRole('button', { name: 'Pause' })).toBeAttached()
+  await expect(
+    team.getByRole('button', { name: /Pause|Resume|Previous team section|Next team section/ }),
+  ).toHaveCount(0)
   await page.waitForTimeout(4700)
   await expect(active).toHaveText('Leadership')
   await team.evaluate((e) => e.scrollIntoView({ behavior: 'instant' }))
   await expect(active).not.toHaveText('Leadership', { timeout: 6200 })
-  await team.getByRole('button', { name: 'Pause' }).click()
-  await expect(team.getByRole('button', { name: 'Resume' })).toBeFocused()
-  await team.getByRole('button', { name: 'Resume' }).click()
-  await team.getByRole('button', { name: 'Next team section' }).click()
-  await expect(team.getByRole('button', { name: 'Resume' })).toBeVisible()
+  await team.getByRole('radio', { name: 'ECE' }).click()
+  await expect(active).toHaveText('ECE')
+  await page.waitForTimeout(5000)
+  await expect(active).toHaveText('ECE')
 })
 
 test('all departments deal cards via GPU scroll timeline with zero JS scroll mutations', async ({
