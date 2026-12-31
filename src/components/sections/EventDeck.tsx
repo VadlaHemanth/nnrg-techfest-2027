@@ -1,7 +1,7 @@
 import { EventPoster } from '@/components/ui/EventPoster'
 import { lazy, memo, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router'
-import { ArrowLeft, ArrowRight, ArrowDown, Bookmark } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Bookmark } from 'lucide-react'
 import { ButtonGroup, ButtonGroupItem, ButtonGroupSeparator } from '@/components/ui/ButtonGroup'
 import { DEPARTMENT_BY_ID } from '@/data/departments'
 import type { FestEvent } from '@/data/types'
@@ -52,10 +52,10 @@ export const EventDeck = memo(function EventDeck({ title, events, filtered }: De
   const motion = useMotionEnabled()
   const dealing = motion && !filtered && events.length > 1
   const cards = [...events.slice(cycle.index), ...events.slice(0, cycle.index)]
-  const useMotionSwipe = Boolean(dealing && hydrated && motionKit)
   const viewTimeline = hydrated ? supportsViewTimeline() : true
-  const useMotionFallback = Boolean(useMotionSwipe && !viewTimeline)
-  const glassKey = `${cards[0]?.id ?? ''}:${useMotionSwipe ? 1 : 0}:${useMotionFallback ? 1 : 0}:${cycle.seq}`
+  const needsFallbackDeal = Boolean(dealing && hydrated && !viewTimeline)
+  const useMotionFallback = Boolean(needsFallbackDeal && motionKit)
+  const glassKey = `${cards[0]?.id ?? ''}:${useMotionFallback ? 1 : 0}:${cycle.seq}`
   const glassId = useCardGlass(root, glassKey)
 
   const turn = (delta: number) =>
@@ -65,45 +65,44 @@ export const EventDeck = memo(function EventDeck({ title, events, filtered }: De
       seq: c.seq + 1,
     }))
 
-  // Lazy-load motion/react only when Motion is ON and the deck is near view
-  // (0 KB at hero startup and during hero zoom; loads right after arrival
-  // settles or immediately on pointer/touch intent so exit scroll never hitches).
+  // Pre-warm Event Details modal ahead of click when deck nears view, and only
+  // load MotionFallbackCard on browsers lacking CSS animation-timeline: view().
   useEffect(() => {
-    if (!dealing || !getMotionEnabled() || motionKit) return
     let cancelled = false
     let timer = 0
     let started = false
-    const startLoad = () => {
+    const startWarm = () => {
       if (cancelled || started) return
       started = true
       window.clearTimeout(timer)
       preloadEventDetail()
-      loadMotionDeck().then(
-        (mod) => {
-          if (!cancelled) setMotionKit(mod)
-        },
-        () => {},
-      )
+      if (needsFallbackDeal && getMotionEnabled() && !motionKit) {
+        loadMotionDeck().then(
+          (mod) => {
+            if (!cancelled) setMotionKit(mod)
+          },
+          () => {},
+        )
+      }
     }
     const el = root.current
     if (location.pathname !== '/' || !el || typeof IntersectionObserver === 'undefined') {
-      startLoad()
+      startWarm()
       return () => {
         cancelled = true
       }
     }
-    const onIntent = () => startLoad()
+    const onIntent = () => startWarm()
     el.addEventListener('pointerdown', onIntent, { passive: true, once: true })
     el.addEventListener('touchstart', onIntent, { passive: true, once: true })
     const io = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) {
           io.disconnect()
-          // Wait briefly so Explore's exit fade completes before parsing motion/react.
-          timer = window.setTimeout(startLoad, 180)
+          timer = window.setTimeout(startWarm, 180)
         }
       },
-      { rootMargin: '120px 0px' },
+      { rootMargin: '160px 0px' },
     )
     io.observe(el)
     return () => {
@@ -113,7 +112,14 @@ export const EventDeck = memo(function EventDeck({ title, events, filtered }: De
       el.removeEventListener('touchstart', onIntent)
       io.disconnect()
     }
-  }, [dealing, motionKit, location.pathname])
+  }, [needsFallbackDeal, motionKit, location.pathname])
+
+  const firstCardTurnClass =
+    dealing && cycle.seq > 0
+      ? cycle.dir > 0
+        ? 'event-card nnrg-card-turn-next'
+        : 'event-card nnrg-card-turn-prev'
+      : 'event-card'
 
   return (
     <div
@@ -121,16 +127,10 @@ export const EventDeck = memo(function EventDeck({ title, events, filtered }: De
       className="event-deck"
       data-deck-ready={hydrated ? '' : undefined}
       data-dealing={dealing ? 'true' : undefined}
-      data-stack={dealing ? 'true' : undefined}
     >
       <div className="deck-head">
         <div className="deck-heading-group">
           <h3 className="deck-title">{title}</h3>
-          {dealing && (
-            <span className="deck-cue" aria-hidden="true">
-              <ArrowDown size={15} /> Swipe top card or scroll all {events.length} events
-            </span>
-          )}
         </div>
         {dealing && (
           <div className="deck-pager">
@@ -157,6 +157,7 @@ export const EventDeck = memo(function EventDeck({ title, events, filtered }: De
           const glass = ev.id === glassId
           const details = { to: `/events/${ev.id}`, state: { background: location } }
           const zIndex = cards.length - i
+          const eagerPoster = i === 0 && location.pathname !== '/'
 
           const cardInner = (
             <>
@@ -165,22 +166,20 @@ export const EventDeck = memo(function EventDeck({ title, events, filtered }: De
                 className="event-poster"
                 draggable={false}
                 tabIndex={-1}
+                onPointerEnter={preloadEventDetail}
                 aria-label={`View ${ev.name} poster and details`}
               >
-                <EventPoster
-                  event={ev}
-                  eager={i === 0 && location.pathname !== '/'}
-                  nearOnly={location.pathname === '/'}
-                />
+                <EventPoster event={ev} eager={eagerPoster} nearOnly={!eagerPoster} />
               </Link>
               <div className="event-copy">
                 <div className="event-meta">
                   <span>{dept.name}</span>
-                  {dealing && i === 0 && <span className="toss-handle" aria-hidden />}
                   <EventBookmark event={ev} saved={saved} />
                 </div>
                 <h4>
-                  <Link {...details}>{ev.name}</Link>
+                  <Link {...details} draggable={false} onPointerEnter={preloadEventDetail} onFocus={preloadEventDetail}>
+                    {ev.name}
+                  </Link>
                 </h4>
                 <p>
                   {[ev.fee, ev.team, ev.date].filter(Boolean).join(' · ') ||
@@ -189,6 +188,7 @@ export const EventDeck = memo(function EventDeck({ title, events, filtered }: De
                 <div className="event-actions">
                   <Link
                     {...details}
+                    draggable={false}
                     onPointerEnter={preloadEventDetail}
                     onFocus={preloadEventDetail}
                     data-glass-host={glass ? '' : undefined}
@@ -210,6 +210,7 @@ export const EventDeck = memo(function EventDeck({ title, events, filtered }: De
                     href={ev.registerUrl}
                     target="_blank"
                     rel="noopener noreferrer"
+                    draggable={false}
                     className="btn-cherry"
                     data-glass-host={glass ? '' : undefined}
                     onClick={(e) => {
@@ -230,22 +231,11 @@ export const EventDeck = memo(function EventDeck({ title, events, filtered }: De
             </>
           )
 
-          if (i === 0 && useMotionSwipe && motionKit) {
-            const { MotionTopCard } = motionKit
-            return (
-              <li key={ev.id} data-deck-card={ev.id} style={{ zIndex }}>
-                <MotionTopCard key={`${ev.id}-${cycle.seq}`} turnDir={cycle.dir} onTurn={turn}>
-                  {cardInner}
-                </MotionTopCard>
-              </li>
-            )
-          }
-
           if (i > 0 && useMotionFallback && motionKit) {
             const { MotionFallbackCard } = motionKit
             return (
               <MotionFallbackCard key={ev.id} cardId={ev.id} index={i} zIndex={zIndex}>
-                <article className="event-card" onDragStart={(e) => e.preventDefault()}>
+                <article className="event-card" draggable={false} onDragStart={(e) => e.preventDefault()}>
                   {cardInner}
                 </article>
               </MotionFallbackCard>
@@ -254,7 +244,12 @@ export const EventDeck = memo(function EventDeck({ title, events, filtered }: De
 
           return (
             <li key={ev.id} data-deck-card={ev.id} style={{ zIndex }}>
-              <article className="event-card" onDragStart={(e) => e.preventDefault()}>
+              <article
+                key={i === 0 ? `${ev.id}-${cycle.seq}` : ev.id}
+                className={i === 0 ? firstCardTurnClass : 'event-card'}
+                draggable={false}
+                onDragStart={(e) => e.preventDefault()}
+              >
                 {cardInner}
               </article>
             </li>

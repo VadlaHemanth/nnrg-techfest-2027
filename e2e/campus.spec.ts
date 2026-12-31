@@ -4,7 +4,7 @@ const open = async (page: Page) => {
   await page.goto('/?fx=lite&qa=1')
   await expect(page.locator('html')).not.toHaveAttribute('data-campus-loading', '')
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'on')
-  await expect(page.locator('.event-deck')).toHaveAttribute('data-stack', 'true')
+  await expect(page.locator('.event-deck')).toHaveAttribute('data-dealing', 'true')
 }
 
 test('full campus at rest, title emerges behind roof and stays risen through portico zoom and 4-pillar blades', async ({ page, isMobile }) => {
@@ -247,7 +247,7 @@ test('all departments deal cards via GPU scroll timeline with zero JS scroll mut
     await (isMobile ? option.tap() : option.click())
     await expect(option).toHaveAttribute('aria-checked', 'true')
     await expect(cards).toHaveCount(count)
-    await expect(page.locator('.event-deck')).toHaveAttribute('data-stack', 'true')
+    await expect(page.locator('.event-deck')).toHaveAttribute('data-dealing', 'true')
     await expect(page.locator('.event-deck')).toHaveAttribute('data-dealing', 'true')
     const dealCheck = await cards.evaluateAll((els) => {
       const z0 = Number(getComputedStyle(els[0]).zIndex)
@@ -266,7 +266,7 @@ test('all departments deal cards via GPU scroll timeline with zero JS scroll mut
     const heights = await cards.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))
     expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(1)
     await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
-    await expect(page.locator('.event-deck')).toHaveAttribute('data-stack', 'true')
+    await expect(page.locator('.event-deck')).toHaveAttribute('data-dealing', 'true')
   }
 })
 

@@ -212,12 +212,19 @@ html.dark .nnrg-page-vignette {
 }
 .hero-sky-clip {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 56%;
   z-index: 2;
+  overflow: clip;
+  contain: layout style;
   -webkit-mask-image: url('/media/campus-d-sky-mask.png');
   mask-image: url('/media/campus-d-sky-mask.png');
-  -webkit-mask-size: 100% 100%;
-  mask-size: 100% 100%;
+  -webkit-mask-size: 100% 178.5714%;
+  mask-size: 100% 178.5714%;
+  -webkit-mask-position: 0 0;
+  mask-position: 0 0;
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
 }
@@ -293,8 +300,11 @@ html.dark .hero-portal-blade {
     aspect-ratio: 9 / 16;
   }
   .hero-sky-clip {
+    height: 50%;
     -webkit-mask-image: url('/media/campus-m-sky-mask.png');
     mask-image: url('/media/campus-m-sky-mask.png');
+    -webkit-mask-size: 100% 200%;
+    mask-size: 100% 200%;
   }
   @media (width < 600px) {
     .nnrg-title-line:nth-child(3) { margin-top: 0.14em; }
@@ -611,7 +621,13 @@ html.dark .lite-btn-clear:hover {
   }
 }
 .nnrg-about-photo {
+  object-position: 50% 42%;
   transform: translate3d(0, 0, 0) scale(1);
+}
+@media (min-width: 701px) {
+  .nnrg-about-photo {
+    object-position: 50% 19%;
+  }
 }
 .nnrg-about-photo-motion {
   transition: transform 920ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -985,21 +1001,6 @@ html.dark .nnrg-map-frame {
   gap: clamp(18px, 1.8vw, 26px);
 }
 .deck-grid > li { position: relative; min-width: 0; }
-.event-deck[data-stack="true"] .deck-grid > li:first-child::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: 22px;
-  background: rgba(69, 13, 32, 0.08);
-  border: 1px solid rgba(69, 13, 32, 0.1);
-  transform: translate3d(0, -10px, 0) scale(0.955) rotate(-1.2deg);
-  pointer-events: none;
-}
-.dark .event-deck[data-stack="true"] .deck-grid > li:first-child::before {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(255, 255, 255, 0.12);
-}
 .event-card {
   display: flex;
   flex-direction: column;
@@ -1013,12 +1014,22 @@ html.dark .nnrg-map-frame {
   background: linear-gradient(145deg, #26151f, #180f15 84%);
   box-shadow: 0 2px 4px #07020740, 0 14px 38px #0702074a, 0 0 0 1px #fff2;
 }
-.event-deck[data-stack="true"] li:first-child .event-card {
-  touch-action: pan-y pinch-zoom;
-  user-select: none;
-  cursor: grab;
+@keyframes nnrg-card-turn-next {
+  from { opacity: 0.72; transform: translate3d(24px, 0, 0) scale(0.985); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
-.event-deck[data-stack="true"] li:first-child .event-card:active { cursor: grabbing; }
+@keyframes nnrg-card-turn-prev {
+  from { opacity: 0.72; transform: translate3d(-24px, 0, 0) scale(0.985); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.motion-off) .nnrg-card-turn-next {
+    animation: nnrg-card-turn-next 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  html:not(.motion-off) .nnrg-card-turn-prev {
+    animation: nnrg-card-turn-prev 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
 @keyframes deck-deal-in {
   0% {
     transform: translate3d(var(--deal-x, 0px), var(--deal-y, -48px), 0) rotate(var(--deal-rot, -1.4deg)) scale(0.92);
@@ -1076,16 +1087,6 @@ html.dark .nnrg-map-frame {
 .event-meta button { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -10px; border-radius: 50%; cursor: pointer; }
 .event-meta button[aria-pressed=false] { color: var(--muted-foreground); }
 .event-meta button:hover { background: var(--muted); }
-.event-deck[data-stack="true"] .toss-handle {
-  display: grid;
-  place-items: center;
-  position: absolute;
-  left: calc(50% - 36px);
-  width: 72px;
-  height: 44px;
-  pointer-events: none;
-}
-.toss-handle::before { content: ''; width: 32px; height: 4px; border-radius: 4px; background: var(--border); }
 .event-copy h4 { font-size: clamp(20px, 1.65vw, 24px); line-height: 1.16; letter-spacing: -.035em; font-weight: 680; }
 .event-copy h4 a { display: flex; align-items: center; width: fit-content; min-height: 30px; }
 .event-copy p { font-size: 14px; color: var(--muted-foreground); line-height: 1.5; margin: 8px 0 20px; text-wrap: pretty; }

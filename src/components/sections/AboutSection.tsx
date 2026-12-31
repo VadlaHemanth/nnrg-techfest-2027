@@ -12,11 +12,12 @@ const LazyAboutChapterMotion = lazy(() =>
   import('./AboutChapterMotion').then((m) => ({ default: m.AboutChapterMotion })),
 )
 
-/** Distinct GPU focal zones on the full-bleed campus backdrop per chapter. */
+/** Distinct GPU focal zones on the full-bleed campus backdrop per chapter,
+ *  keeping the NNRG building facade & glass front framed high rather than road. */
 const CHAPTER_FOCAL: Record<ChapterId, string> = {
   institution: 'translate3d(0%, 0%, 0) scale(1.05)',
-  culture: 'translate3d(-3%, -1.6%, 0) scale(1.13)',
-  experience: 'translate3d(3%, -2.4%, 0) scale(1.16)',
+  culture: 'translate3d(-2.2%, 1.4%, 0) scale(1.12)',
+  experience: 'translate3d(2.2%, 0.8%, 0) scale(1.14)',
 }
 
 export function AboutSection() {
@@ -124,7 +125,7 @@ export function AboutSection() {
               })
             }}
             className={cn(
-              'nnrg-about-photo h-full w-full object-cover object-center',
+              'nnrg-about-photo h-full w-full object-cover',
               motionOn && 'nnrg-about-photo-motion',
             )}
             style={motionOn ? { transform: CHAPTER_FOCAL[chapterId] } : undefined}

@@ -17,7 +17,7 @@ function watchPoster(node: HTMLImageElement, load: () => void) {
         pending.delete(entry.target)
       }
     },
-    { rootMargin: '240px 0px' },
+    { rootMargin: '360px 0px' },
   )
   pending.set(node, load)
   observer.observe(node)

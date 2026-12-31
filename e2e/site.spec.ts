@@ -69,7 +69,7 @@ test('journey 1: Liquid Glass department slider -> All Events -> flip deck -> sa
   // AI & ML now deals in the same view. Its direct URL must show the same data.
   await deptSlider.getByRole('radio', { name: /CSE \(AI & ML\)/i }).click()
   await expect(page.locator('#departments [data-deck-card]')).toHaveCount(6)
-  await expect(page.locator('.event-deck')).toHaveAttribute('data-stack', 'true')
+  await expect(page.locator('.event-deck')).toHaveAttribute('data-dealing', 'true')
   await page.getByRole('button', { name: 'Next event' }).click()
   await expect(page.locator('main article').first()).toContainText('Tech Titans')
   await page.getByRole('button', { name: 'Previous event' }).click()

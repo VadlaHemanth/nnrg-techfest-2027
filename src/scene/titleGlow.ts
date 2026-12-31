@@ -74,6 +74,7 @@ export function createTitleGlow({
   const ink = document.createElement('canvas')
   const mask = ink.getContext('2d', { willReadFrequently: true })
   const sky = new Image()
+  sky.crossOrigin = 'anonymous'
   sky.decoding = 'async'
   let skyUrl = ''
 

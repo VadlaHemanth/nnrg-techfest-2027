@@ -156,6 +156,8 @@ export function HeroScene() {
     let lastBladeP = -1
     let lastLeave = -1
     let lastW2Feathered = false
+    let lastW1Hidden = false
+    let lastW2Hidden = false
 
     const glow = activeMotion && canvasRef.current
       ? createTitleGlow({
@@ -319,6 +321,9 @@ export function HeroScene() {
       }
 
       lastY = lastTitleP = lastZoomU = lastOverlayA = lastBladeP = lastLeave = -1
+      lastW1Hidden = lastW2Hidden = false
+      world1!.style.visibility = 'visible'
+      if (world2) world2.style.visibility = 'visible'
       paint()
       glow?.markDirty()
     }
@@ -367,6 +372,11 @@ export function HeroScene() {
           const s2 = w1T.scale / rMatch
           s2Now = s2
           const w2Alpha = ease(ramp(s2, 0.58, 0.84))
+          const hideW1 = w2Alpha >= 0.999 && s2 >= 1.02
+          if (hideW1 !== lastW1Hidden) {
+            lastW1Hidden = hideW1
+            world1!.style.visibility = hideW1 ? 'hidden' : 'visible'
+          }
           if (w2Alpha > 0.001) {
             const rawX2 = w1T.x + dxW2InW1 * w1T.scale
             const rawY2 = w1T.y + focalNow + dyW2InW1 * w1T.scale
@@ -401,6 +411,10 @@ export function HeroScene() {
         if (bladeP <= 0.001) {
           bladesHost.style.opacity = '0'
           if (veil) veil.style.opacity = '0'
+          if (world2 && lastW2Hidden) {
+            lastW2Hidden = false
+            world2.style.visibility = 'visible'
+          }
         } else {
           bladesHost.style.opacity = '1'
           for (let i = 0; i < blades.length; i++) {
@@ -414,7 +428,15 @@ export function HeroScene() {
             b.style.transform = `scale3d(${scaleX.toFixed(4)}, ${scaleY.toFixed(4)}, 1)`
           }
           if (veil) {
-            veil.style.opacity = ease(ramp(bladeP, 0.68, 0.98)).toFixed(4)
+            const veilA = ease(ramp(bladeP, 0.68, 0.98))
+            veil.style.opacity = veilA.toFixed(4)
+            if (world2) {
+              const hideW2 = veilA >= 0.999
+              if (hideW2 !== lastW2Hidden) {
+                lastW2Hidden = hideW2
+                world2.style.visibility = hideW2 ? 'hidden' : 'visible'
+              }
+            }
           }
         }
       }

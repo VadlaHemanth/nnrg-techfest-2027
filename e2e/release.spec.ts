@@ -11,7 +11,7 @@ test('campus has one title and no edition or statistics badges in HTML and both 
   expect(home.split('id="home"')[1].split('</section>')[0]).not.toMatch(badge)
   for (const mode of ['lite', 'full']) {
     await page.goto('/?qa=1&fx=' + mode, { waitUntil: 'domcontentloaded' })
-    await expect(page.locator('.event-deck')).toHaveAttribute('data-stack', 'true')
+    await expect(page.locator('.event-deck')).toHaveAttribute('data-dealing', 'true')
     const hero = page.locator('#home')
     await expect(hero).not.toContainText(badge)
     await expect(hero.locator('h1')).toHaveAccessibleName('NNRG TECH FEST 2027')
@@ -85,7 +85,7 @@ test('31 cards deal smoothly on GPU compositor across rows, resize, and OS reduc
   expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(1)
   await page.evaluate(() => scrollTo(0, 0))
   await page.setViewportSize({ width: 768, height: 1024 })
-  await expect(page.locator('.event-deck')).toHaveAttribute('data-stack', 'true')
+  await expect(page.locator('.event-deck')).toHaveAttribute('data-dealing', 'true')
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(page.locator('.event-deck')).not.toHaveAttribute('data-dealing', 'true')
   expect(
@@ -129,7 +129,7 @@ test('Register jumps straight to Events and toggling motion preserves the active
   isMobile,
 }) => {
   await page.goto('/?fx=lite')
-  await expect(page.locator('.event-deck')).toHaveAttribute('data-stack', 'true')
+  await expect(page.locator('.event-deck')).toHaveAttribute('data-dealing', 'true')
   await page.locator('header').getByRole('link', { name: 'Register', exact: true }).click()
   const section = page.locator('#departments')
   await expect(section.getByRole('heading', { name: 'Events', exact: true })).toBeInViewport()
@@ -143,7 +143,7 @@ test('Register jumps straight to Events and toggling motion preserves the active
   await expect(section.getByRole('radio', { name: /CSE \(AI/ })).toHaveAttribute('aria-checked', 'true')
   await expect(section.locator('.event-controls')).toBeInViewport()
   await toggle.click()
-  await expect(section.locator('.event-deck')).toHaveAttribute('data-stack', 'true')
+  await expect(section.locator('.event-deck')).toHaveAttribute('data-dealing', 'true')
   await expect(section.locator('.event-controls')).toBeInViewport()
   await expect(section.locator('[data-deck-card]')).toHaveCount(6)
 })
@@ -154,7 +154,7 @@ test('campus scrolling prepares all event rows before they enter view and keeps 
 }) => {
   await page.goto('/?fx=lite')
   await expect(page.locator('html')).not.toHaveAttribute('data-campus-loading', '')
-  await expect(page.locator('.event-deck')).toHaveAttribute('data-stack', 'true')
+  await expect(page.locator('.event-deck')).toHaveAttribute('data-dealing', 'true')
   await page.evaluate(() => document.fonts.ready)
   const events = page.locator('#departments')
   await events.evaluate(el => {
@@ -223,7 +223,7 @@ test('enhanced controls, context loss and search keep the same department and ac
 
 test('navigation, Saved only, empty results, and returning to the same hash', async ({ page, isMobile }) => {
   await page.goto('/?fx=lite')
-  await expect(page.locator('.event-deck')).toHaveAttribute('data-stack', 'true')
+  await expect(page.locator('.event-deck')).toHaveAttribute('data-dealing', 'true')
   const nav = page.locator('header')
   if (isMobile) await nav.getByRole('button', { name: 'Open navigation menu' }).click()
   await expect(nav.getByRole('link', {name: 'All Events', exact: true})).toHaveCount(0)
