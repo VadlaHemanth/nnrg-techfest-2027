@@ -271,6 +271,7 @@ test('storage persistence across browser restart + two-tab sync', async ({ brows
     await p1.goto(`${baseURL}/events`, { waitUntil: 'networkidle' })
     await p2.goto(`${baseURL}/saved`, { waitUntil: 'networkidle' })
 
+    await p1.getByRole('button', { name: 'Show more', exact: true }).click()
     await p1.getByRole('button', { name: /Save Speak Sphere/i }).click()
     await expect(p2.getByText('Speak Sphere')).toBeVisible()
     await ctx1.close()
@@ -303,7 +304,9 @@ test('WebGL2 disabled fallback + failed media graceful degradation + deep links 
   await page.route('**/media/posters/**', (route) => route.abort())
   await page.goto('/#events', { waitUntil: 'domcontentloaded' })
   await expect(page.locator('#departments')).toBeVisible()
+  await page.getByRole('searchbox').fill('Speak Sphere')
   await expect(page.locator('#departments').getByRole('link', { name: 'Speak Sphere', exact: true })).toBeVisible()
+  await expect(page.locator('.event-poster [role=img]')).toHaveText('Speak Sphere')
   await page.goto('/events/aiml-speak-sphere', { waitUntil: 'domcontentloaded' })
   await expect(page.getByRole('heading', { name: 'Speak Sphere' })).toBeVisible()
   await b.close()
