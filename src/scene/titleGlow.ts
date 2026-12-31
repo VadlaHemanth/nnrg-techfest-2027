@@ -1,6 +1,3 @@
-import { isTitleVisible, subscribeSceneProgress } from './sceneStore'
-import { getMotionEnabled, subscribeMotion } from '@/state/motion'
-
 interface QACounters {
   glowActivations: number
   starsSpawned: number
@@ -20,11 +17,6 @@ declare global {
   }
 }
 
-export interface TitleGlowController {
-  rebuildGeometry: () => void
-  destroy: () => void
-}
-
 interface PinpointStar {
   x: number
   y: number
@@ -37,14 +29,7 @@ interface PinpointStar {
   fromHover: boolean
 }
 
-export function createTitleGlow(opts: {
-  container: HTMLElement
-  visualCanvas: HTMLCanvasElement
-  titleEl: HTMLElement
-  maskUrl: string
-  getWorldRect: () => DOMRect
-}): TitleGlowController {
-  const { container, visualCanvas, titleEl, maskUrl, getWorldRect } = opts
+export function createTitleGlow(container: HTMLElement, visualCanvas: HTMLCanvasElement) {
   const ctx = visualCanvas.getContext('2d')
 
   const isQa =
@@ -64,10 +49,10 @@ export function createTitleGlow(opts: {
   if (isQa) window.__nnrgQA = qa
 
   const fine = matchMedia('(hover: hover) and (pointer: fine)')
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const ink = document.createElement('canvas')
   const mask = ink.getContext('2d', { willReadFrequently: true })
-  const sky = new Image()
+  let revealed = false
+  let inView = false
 
   let destroyed = false
   let pixels: Uint8ClampedArray | undefined
@@ -76,7 +61,6 @@ export function createTitleGlow(opts: {
   let cssH = 0
   let dpr = 1
   let frame = 0
-  let lastScroll = -Infinity
   let lastMove = -Infinity
   let lastFrame = 0
   let nextAmbientSpawn = 0
@@ -86,7 +70,6 @@ export function createTitleGlow(opts: {
   let y = 0
   let aimX = 0
   let aimY = 0
-  let rect: DOMRect | undefined
   let stars: PinpointStar[] = []
 
   function clearHover() {
@@ -118,37 +101,35 @@ export function createTitleGlow(opts: {
     )
   }
 
-  // Mask and hit-test the exact same raster (letter ink intersected with sky roofline mask).
+  // Build ink once in local type coordinates, even if the ancestor is
+  // already zoomed. The real building and trees occlude both type and ink.
   function rebuildGeometry() {
+    if (destroyed || !ctx || !mask) return
     stopLoop()
-    if (destroyed || !ctx || !mask || !qa.armed || !sky.naturalWidth) return
-    rect = container.getBoundingClientRect()
+    qa.inkReady = false
+    const rect = container.getBoundingClientRect()
     if (!rect.width || !rect.height) return
-    cssW = rect.width
-    cssH = rect.height
+    cssW = container.offsetWidth
+    cssH = container.offsetHeight
+    const sx = cssW / rect.width
+    const sy = cssH / rect.height
     dpr = Math.min(2, devicePixelRatio || 1)
     ink.width = visualCanvas.width = Math.ceil(cssW * dpr)
     ink.height = visualCanvas.height = Math.ceil(cssH * dpr)
-    visualCanvas.style.width = `${ink.width / dpr}px`
-    visualCanvas.style.height = `${ink.height / dpr}px`
     mask.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     mask.clearRect(0, 0, cssW, cssH)
 
-    for (const line of titleEl.querySelectorAll<HTMLElement>('[data-title-line]')) {
+    for (const line of container.querySelectorAll<HTMLElement>('[data-title-line]')) {
       const box = line.getBoundingClientRect()
       const baseline = line.lastElementChild!.getBoundingClientRect().top
       const style = getComputedStyle(line)
       mask.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
       mask.letterSpacing = style.letterSpacing
       mask.fillStyle = '#000'
-      mask.fillText(line.textContent.trim(), box.left - rect.left, baseline - rect.top)
+      mask.fillText(line.textContent.trim(), (box.left - rect.left) * sx, (baseline - rect.top) * sy)
     }
 
-    const world = getWorldRect()
-    mask.globalCompositeOperation = 'destination-in'
-    mask.drawImage(sky, world.left - rect.left, world.top - rect.top, world.width, world.height)
-    mask.globalCompositeOperation = 'source-over'
     pixels = mask.getImageData(0, 0, ink.width, ink.height).data
 
     // Pre-sample interior ink coordinates so pinpoint falling stars always originate inside visible letters.
@@ -162,7 +143,7 @@ export function createTitleGlow(opts: {
     }
 
     qa.inkReady = inkPoints.length > 0
-    if (qa.inkReady && !document.hidden) {
+    if (qa.armed && qa.inkReady && !document.hidden) {
       lastFrame = performance.now()
       nextAmbientSpawn = lastFrame + 160
       startLoop()
@@ -332,15 +313,15 @@ export function createTitleGlow(opts: {
       document.hidden ||
       !qa.armed ||
       !qa.inkReady ||
-      !rect ||
-      now - lastScroll < 140
+      !container.isConnected
     ) {
       clearHover()
       return
     }
     if (!e.movementX && !e.movementY) return
-    const px = e.clientX - rect.left
-    const py = e.clientY - rect.top
+    const rect = container.getBoundingClientRect()
+    const px = (e.clientX - rect.left) * cssW / rect.width
+    const py = (e.clientY - rect.top) * cssH / rect.height
     if (!painted(px, py)) {
       qa.maskBlocked++
       clearHover()
@@ -368,61 +349,46 @@ export function createTitleGlow(opts: {
     startLoop()
   }
 
-  function onScroll() {
-    lastScroll = performance.now()
-    clearHover()
-  }
-
-  function onVisibility() {
-    if (document.hidden) stopLoop()
-    else if (qa.armed && qa.inkReady) startLoop()
-  }
-
   function syncArmed() {
-    const next = getMotionEnabled() && !reduced.matches && isTitleVisible()
-    if (qa.armed === next) {
-      if (next && qa.inkReady && !frame && !document.hidden) startLoop()
-      return
-    }
+    const next = revealed && inView && !document.hidden
+    if (qa.armed === next) return
     qa.armed = next
-    qa.inkReady = false
-    rect = undefined
     if (next) {
-      rebuildGeometry()
-      if (fine.matches) window.addEventListener('pointermove', onMove)
+      startLoop()
+      window.addEventListener('pointermove', onMove)
     } else {
       stopLoop()
       window.removeEventListener('pointermove', onMove)
     }
   }
 
-  sky.onload = rebuildGeometry
-  sky.src = maskUrl
-  const unsubProgress = subscribeSceneProgress(syncArmed)
-  const unsubMotion = subscribeMotion(syncArmed)
-  fine.addEventListener('change', syncArmed)
-  reduced.addEventListener('change', syncArmed)
-  window.addEventListener('scroll', onScroll, { passive: true })
+  const resize = new ResizeObserver(rebuildGeometry)
+  resize.observe(container)
+  const visibility = new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting
+    syncArmed()
+  })
+  visibility.observe(container)
   window.addEventListener('blur', clearHover)
   window.addEventListener('touchstart', clearHover, { passive: true })
-  document.addEventListener('visibilitychange', onVisibility)
+  document.addEventListener('visibilitychange', syncArmed)
   document.documentElement.addEventListener('mouseleave', clearHover)
-  syncArmed()
 
   return {
-    rebuildGeometry,
+    setRevealed(value: boolean) {
+      if (value === revealed) return
+      revealed = value
+      syncArmed()
+    },
     destroy() {
       destroyed = true
       stopLoop()
-      unsubProgress()
-      unsubMotion()
-      fine.removeEventListener('change', syncArmed)
-      reduced.removeEventListener('change', syncArmed)
+      resize.disconnect()
+      visibility.disconnect()
       window.removeEventListener('pointermove', onMove)
-      window.removeEventListener('scroll', onScroll)
       window.removeEventListener('blur', clearHover)
       window.removeEventListener('touchstart', clearHover)
-      document.removeEventListener('visibilitychange', onVisibility)
+      document.removeEventListener('visibilitychange', syncArmed)
       document.documentElement.removeEventListener('mouseleave', clearHover)
       if (window.__nnrgQA === qa) delete window.__nnrgQA
     },

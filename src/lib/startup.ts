@@ -3,7 +3,7 @@ import { getFxMode, setFxDegraded } from './fx'
 import { loadMotionDeck } from '@/components/sections/deal'
 import { loadGlassDialog } from '@/components/ui/Dialog'
 import { loadGlassTabs } from '@/components/ui/Tabs'
-import { loadGlassSweep, runLoaderRevealSweep, warmPageSweep } from '@/lib/glassSweep'
+import { loadGlassSweep, warmPageSweep } from '@/lib/glassSweep'
 import { getMotionEnabled, pauseForPerformance } from '@/state/motion'
 
 const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
@@ -46,7 +46,7 @@ function controlsDrawn() {
   return !actions || !!document.querySelector('.event-actions [data-glass-ready]')
 }
 
-async function prepare(signal: AbortSignal) {
+async function prepare() {
   const motion = getMotionEnabled()
   const full = getFxMode() === 'full'
   const home = document.getElementById('home')
@@ -67,24 +67,10 @@ async function prepare(signal: AbortSignal) {
     document.getElementById('main')?.removeAttribute('data-campus-start')
   }
   const critical = Array.from(document.querySelectorAll<HTMLImageElement>(
-    '#campus-loader img, header img, [data-campus-photo]',
+    '#campus-loader img, header img, #home [data-layer] img',
   ))
-  if (home) {
-    const mask = new Image()
-    mask.crossOrigin = 'anonymous'
-    const format = matchMedia('(max-aspect-ratio: 4/5)').matches ? 'm' : 'd'
-    mask.src = `/media/campus-${format}-sky-mask.png`
-    critical.push(mask)
-  }
   const assets = Promise.all(critical.map(image => image.decode()))
   await Promise.all([fonts, surfaces, deckMotion, assets])
-  if (home && motion) {
-    while (getMotionEnabled() && !home.hasAttribute('data-camera-ready') && !signal.aborted) await frame()
-    if (!getMotionEnabled() || signal.aborted) return
-    const images = Array.from(home.querySelectorAll<HTMLImageElement>('[data-entrance] img'))
-    await Promise.all(images.map(image => image.decode()))
-  }
-
 }
 
 export function startCurtain() {
@@ -106,18 +92,17 @@ export function startCurtain() {
           void loadGlassDialog().catch(() => {})
         }
         setTimeout(warm, 50)
-        // Warm sweep shaders well after the 1.24s hero entrance settles so they never contend with first-second frames.
+        // Warm theme sweep shaders after the logo reveal.
         setTimeout(() => {
           if (getFxMode() !== 'full' || !getMotionEnabled()) return
           warmPageSweep(document.querySelector('header'), 'center')
         }, 2200)
       }
     }
-    if (getFxMode() === 'full' && getMotionEnabled() && document.getElementById('home')) {
-      runLoaderRevealSweep(reveal)
-    } else {
-      reveal()
+    if (getMotionEnabled() && scrollY === 0) {
+      document.querySelector('.campus-stage')?.setAttribute('data-reveal', '')
     }
+    reveal()
   }
   function revealIfReady() {
     if (!decoded || signal.aborted) return
@@ -141,7 +126,7 @@ export function startCurtain() {
     if (signal.aborted) return
     await frame()
     try {
-      await prepare(signal)
+      await prepare()
     } catch {
       fallback()
       return

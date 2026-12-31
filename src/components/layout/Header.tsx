@@ -8,7 +8,6 @@ import { NavMenu, type NavMenuItemSpec } from '@/components/ui/NavMenu'
 import { useSaved } from '@/state/saved'
 import { setMotionEnabled, useMotionEnabled } from '@/state/motion'
 import { toggleThemeWithSweep, useTheme } from '@/state/theme'
-import { getSceneProgress, subscribeSceneProgress } from '@/scene/sceneStore'
 import { useHydrated, useMediaQuery } from '@/lib/glassReady'
 import { cn } from '@/lib/utils'
 
@@ -35,7 +34,7 @@ export function Header() {
     const update = () => {
       const y = window.scrollY + 100
       const current = sections[stops.findIndex(top => top <= y)]?.id ?? 'home'
-      const solid = current !== 'home' || getSceneProgress() >= 0.935
+      const solid = current !== 'home' || (motionOn && stops[2] - y <= innerHeight)
       if (current !== lastSection) setActiveSection(current)
       if (solid !== lastSolid) setHomeScrolled(solid)
       lastSection = current
@@ -49,10 +48,8 @@ export function Header() {
     measure()
     const observer = new ResizeObserver(measure)
     document.querySelectorAll('main > section').forEach(el => observer.observe(el))
-    const unsubscribe = subscribeSceneProgress(update)
     window.addEventListener('scroll', update, { passive: true })
     return () => {
-      unsubscribe()
       observer.disconnect()
       window.removeEventListener('scroll', update)
     }

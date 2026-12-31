@@ -106,51 +106,6 @@ export function runThemeSweep(originEl: Element | null | undefined, applyTheme: 
 }
 
 /**
- * Trigger an official Liquid Glass radial sweep as #campus-loader lifts on capable Motion-On devices.
- * Never blocks or hangs the reveal: falls back immediately if sweep cannot run.
- */
-export function runLoaderRevealSweep(onReveal: () => void): void {
-  let revealed = false
-  const revealOnce = () => {
-    if (revealed) return
-    revealed = true
-    onReveal()
-  }
-  if (!sweepAllowed() || !cachedSweep) {
-    revealOnce()
-    return
-  }
-  // Failsafe so the startup curtain can never stay up past 260ms even if a browser defers view transition.
-  const guard = window.setTimeout(revealOnce, 260)
-  const started = cachedSweep.sweepPage({
-    at: { x: window.innerWidth / 2, y: window.innerHeight * 0.44 },
-    from: 'center',
-    under: null,
-    tune: {
-      gather: 0,
-      snap: 0,
-      hold: 0,
-      strike: 0,
-      beat: 0,
-      run: 720,
-      release: 340,
-      letGo: 200,
-      peek: 0.04,
-      alpha: 0.85,
-    },
-    work: Promise.resolve(),
-    change: () => {
-      window.clearTimeout(guard)
-      revealOnce()
-    },
-  })
-  if (!started) {
-    window.clearTimeout(guard)
-    revealOnce()
-  }
-}
-
-/**
  * Run a radial Liquid Glass sweep from an Event Register button into the Redirecting screen.
  */
 export function runRadialSweep(originEl: Element | null | undefined, onSwap: () => void): void {

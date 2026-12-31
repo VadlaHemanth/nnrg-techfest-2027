@@ -42,14 +42,6 @@
   --ring: #a6192e;
   --stage: #faf8f5;
 
-  --gate-void-bg: radial-gradient(ellipse at 50% 110%, #f7e9ec 0%, #faf8f5 58%, #ffffff 100%);
-  --threshold-veil-bg: radial-gradient(circle at 50% 42%, #faf8f5 0%, #f7e9ec 55%, #faf8f5 100%);
-
-  /* Hero defaults (refined dynamically from anchors.json + font measure) */
-  --hero-ar: 1.776833;
-  --hero-roof-pct: 39.74%;
-  --hero-title-size: clamp(3rem, 10.6vw, 182px);
-  --hero-cap-ratio: 0.72;
   --header-h: 64px;
 }
 
@@ -64,9 +56,6 @@ html.dark {
   --hairline: rgba(255, 255, 255, 0.12);
   --border: rgba(255, 255, 255, 0.14);
   --stage: #0b070a;
-
-  --gate-void-bg: radial-gradient(ellipse at 50% 110%, #361823, #140a0f 60%, #070406);
-  --threshold-veil-bg: radial-gradient(circle at 50% 42%, #291019 0%, #160a10 58%, #0b070a 100%);
 }
 
 @layer base {
@@ -176,62 +165,89 @@ html.dark .nnrg-page-vignette {
   user-select: none;
 }
 
-/* Fallback hero responsive mode */
-@media (max-aspect-ratio: 4/5) {
-  :root {
-    --hero-ar: 0.5625;
-    --hero-title-size: clamp(2.5rem, 16vw, 4.5rem);
-  }
-}
-@media (max-aspect-ratio: 4/5) and (width < 600px) {
-  .nnrg-title-move { --year-offset: 0.235em; }
-  .nnrg-title-line:nth-child(3) { margin-top: var(--year-offset); }
-  /* Before hydration the year shares the second line. */
-  .nnrg-inline-year {
-    position: absolute;
-    inset-inline: 0;
-    top: calc(100% + var(--year-offset));
-    background: inherit;
-    background-clip: text;
-  }
-}
-
-/* Pre-hide headline behind building on initial paint when motion is enabled (prevents CLS) */
-.nnrg-title-move {
-  transform: translate3d(0, 42vh, 0);
-  opacity: 0;
-}
-html.motion-off .nnrg-title-move,
-.hero-static .nnrg-title-move {
-  transform: none;
-  opacity: 1;
-  visibility: visible;
-}
-@media (prefers-reduced-motion: reduce) {
-  .nnrg-title-move {
-    transform: none;
-    opacity: 1;
-    visibility: visible;
-  }
-}
-
-/* Reserve exact hero scroll track on SSR so scroll height never jumps and below-the-fold cards defer fetches */
+/* Reserve the entire native scroll distance before hydration. The camera
+   shares the same roof landmark with both the photos and the type. */
 .nnrg-hero-track {
-  min-height: 500lvh;
+  position: relative;
+  min-height: 470lvh;
   overflow-anchor: none;
+  background: var(--background);
 }
-@media (max-aspect-ratio: 4/5) {
-  .nnrg-hero-track {
-    min-height: 440lvh;
+.campus-stage {
+  height: 100vh;
+  height: 100lvh;
+  overflow: clip;
+  background: #91bfe9;
+}
+.campus-controls { height: 100dvh; }
+.hero-camera { transform-origin: 50% 35.4%; }
+.hero-world {
+  /* At 3840×2160 the road starts ten pixels below the base on the
+     left of the steps. Tuck that edge behind the trees without stretching. */
+  --overlap: 0.6%;
+  --roof: calc(35.4% + var(--overlap));
+  --type-size: min(9.5vw, max(22px, (35.4lvh - var(--header-h) - 12px) / 1.68));
+  position: absolute;
+  left: 50%;
+  top: var(--roof);
+  width: max(100%, 177.778lvh);
+  aspect-ratio: 16 / 9;
+  transform: translate(-50%, calc(-1 * var(--roof)));
+}
+.hero-layer {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: var(--height-d);
+  top: calc(var(--top-d) + var(--nudge, 0%));
+}
+.hero-layer[data-layer="building"] { --nudge: var(--overlap); }
+.hero-type-position {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  transform-origin: 50% calc(100% - 0.46em);
+  font-size: var(--type-size);
+  bottom: calc(100% - var(--roof) - 0.46em);
+  padding-bottom: 0.4em;
+  width: max-content;
+  overflow: clip;
+}
+.nnrg-title-move { position: relative; }
+@media (max-aspect-ratio: 1/1) {
+  .nnrg-hero-track { min-height: 425lvh; }
+  .hero-camera { transform-origin: 50% 47%; }
+  .hero-world {
+    --overlap: 0.4%;
+    --roof: calc(44.1% + var(--overlap));
+    --type-size: 9.5vw;
+    width: max(100%, 56.25lvh);
+    aspect-ratio: 9 / 16;
+  }
+  .hero-layer {
+    height: var(--height-m);
+    top: calc(var(--top-m) + var(--nudge, 0%));
+  }
+  @media (width < 600px) {
+    .hero-world { --type-size: min(15vw, (44.1lvh - var(--header-h) - 12px) / 2.7); }
+    .nnrg-title-line:nth-child(3) { margin-top: 0.18em; }
   }
 }
-html.motion-off .nnrg-hero-track {
-  min-height: auto;
-}
-@media (prefers-reduced-motion: reduce) {
-  .nnrg-hero-track {
-    min-height: auto;
+
+/* SSR and hydration must agree even if the GPU check is still pending. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  html:not(.motion-off) .nnrg-hero-track :is([data-layer="ground"], [data-layer="building"], .nnrg-title-move) {
+    opacity: 0;
+    transform: translateY(100%);
   }
+}
+html.motion-off .nnrg-hero-track { min-height: auto; }
+html.motion-off .campus-stage { height: 100dvh; }
+/* The boot script applies motion-off before paint. On a live OS change,
+   capturePosition must read the old track before the class collapses it. */
+@media (scripting: none) {
+  .nnrg-hero-track { min-height: auto; }
+  .campus-stage { height: 100dvh; }
 }
 
 /* Defer layout/paint work for below-the-fold heavy blocks */
@@ -258,32 +274,6 @@ html.motion-off .nnrg-hero-track {
       contain-intrinsic-block-size: auto 182px;
     }
   }
-}
-
-/* Keep the photo, sky mask and pin on the same stable large viewport.
-   Only controls follow the visible edge as Android's toolbars move. */
-.campus-stage {
-  height: 100vh;
-  height: 100lvh;
-  overflow: clip;
-}
-.campus-controls, .hero-static .campus-stage, .motion-off .campus-stage {
-  height: 100vh;
-  height: 100dvh;
-}
-@media (prefers-reduced-motion: reduce), (scripting: none) {
-  .campus-stage { height: 100dvh; }
-}
-
-/* Hero cover world geometry */
-.hero-world {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: max(100vw, calc(100lvh * var(--ar, 1.776833)));
-  aspect-ratio: var(--ar, 1.776833);
-  transform: translate(-50%, calc(-50% + var(--focal-shift, 0%)));
-  transform-origin: 50% 50%;
 }
 
 /* Mobile safe-area helper */
@@ -633,19 +623,6 @@ html.motion-off .nnrg-book-prev {
   }
 }
 
-.hero-type-position {
-  top: 0;
-  height: 100%;
-  align-items: flex-start;
-  transform: translateY(var(--title-top, 18vh));
-}
-.hero-sky-aperture {
-  mask: url(/media/campus-d-sky-mask.png) center / 100% 100% no-repeat;
-}
-@media (max-aspect-ratio: 4/5) {
-  .hero-sky-aperture { mask-image: url(/media/campus-m-sky-mask.png); }
-  .hero-type-position { transform: translateY(var(--title-top, 27vh)); }
-}
 @media (min-width: 1024px) {
   :root { --header-h: 72px; }
   .safe-x { padding-inline: max(32px, 3vw); }
@@ -1118,19 +1095,22 @@ html.dark .hero-nav-solid { background: rgb(11 7 10 / 92%); }
   .event-copy p { margin: 4px 0 10px; }
 }
 
-@media (scripting: none) {
-  .nnrg-hero-track { min-height: auto; }
-  .nnrg-title-move { transform: none; opacity: 1; }
-  .hero-type-position { top: calc(39.7% - 14.7vw); transform: none; }
-  .nnrg-title-line { font-size: min(10vw, 16svh); }
-  @media (max-aspect-ratio: 4/5) {
-    .hero-world { --ar: 0.5625; }
-    .hero-type-position { top: calc(44% - 14.7vw); }
-    @media (width < 600px) {
-      .hero-type-position { top: calc(44% - 34.88vw); }
-      .nnrg-title-line { font-size: 14.97vw; }
-    }
+/* One short cherry light pass as the logo curtain lifts. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.motion-off) .campus-stage[data-reveal]::after {
+    content: '';
+    position: absolute;
+    inset: 0 -35%;
+    z-index: 45;
+    pointer-events: none;
+    background: linear-gradient(101deg, transparent 27%, #86001b66 39%, #ed002fc9 48%, #ff6274de 50%, #c50028a6 54%, transparent 71%);
+    animation: cherry-reveal 850ms cubic-bezier(.23,.6,.37,1) both;
   }
+}
+@keyframes cherry-reveal {
+  from { transform: translate3d(-62%,0,0); opacity: 0.8; }
+  42% { opacity: 1; }
+  to { transform: translate3d(62%,0,0); opacity: 0; }
 }
 
 /* A document-level curtain leaves the real surfaces paintable underneath. */

@@ -6,6 +6,7 @@ const PREFIX = 'nnrg.scroll.'
 export function useScrollMemory() {
   const location = useLocation()
   const navType = useNavigationType()
+  const lastKey = useRef<string | null>(null)
   const previous = useRef<HTMLElement | null>(null)
   const wasModal = useRef(false)
   const modalScrollY = useRef<number | null>(null)
@@ -54,13 +55,23 @@ export function useScrollMemory() {
       }
     }
     const key = PREFIX + location.pathname + location.key
+    // A new document can reuse the router's "default" key from an older
+    // visit in this tab. Only reloads and history traversal own that offset.
+    const fresh = lastKey.current === null &&
+      (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'navigate'
     let y: string | null = null
     try {
+      // Playback moves the old entry to Events before the hash changes.
+      // Back should restore where Explore was pressed, including mid-scroll.
+      if (navType === 'PUSH' && lastKey.current && typeof location.state?.exploreFrom === 'number') {
+        sessionStorage.setItem(lastKey.current, String(location.state.exploreFrom))
+      }
+      lastKey.current = key
       y = sessionStorage.getItem(key)
     } catch {
       /* The document still has working anchors without storage. */
     }
-    const restore = navType === 'POP' && y !== null && Number.isFinite(+y)
+    const restore = !fresh && navType === 'POP' && y !== null && Number.isFinite(+y)
     const filtering = navType === 'REPLACE' && location.state?.filterChange
     const hash = location.hash.slice(1).split('?')[0]
     const id = hash === 'events' ? 'departments' : hash
@@ -93,7 +104,10 @@ export function useScrollMemory() {
     else observer.observe(document.getElementById('root')!, { childList: true, subtree: true })
     // On a cold hash visit the SSR section can exist before its preceding
     // event grid hydrates. Re-align once the grid has its measured height.
-    const deck = id && !restore && !filtering && document.querySelector('#departments .event-deck')
+    // Events itself starts above the grid. Re-applying that anchor when
+    // the deck finishes would pull a visitor back out of the hero.
+    const deck = id && id !== 'departments' && !restore && !filtering &&
+      document.querySelector('#departments .event-deck')
     const pending = new AbortController()
     if (deck && !deck.hasAttribute('data-deck-ready')) {
       const ready = new MutationObserver(() => {

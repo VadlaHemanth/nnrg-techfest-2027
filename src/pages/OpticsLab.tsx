@@ -1,3 +1,4 @@
+import { HeroLayer } from '@/scene/HeroScene'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { ArrowRight, Compass, Layers } from 'lucide-react'
@@ -17,28 +18,13 @@ export function OpticsLab() {
 
   return (
     <main className="relative min-h-screen w-full overflow-hidden bg-[#5fa3e5]">
-      <picture className="pointer-events-none fixed inset-0 block h-full w-full">
-        <source
-          media="(max-aspect-ratio: 4/5)"
-          srcSet="/media/sky-m-720.webp"
-        />
-        <img
-          src="/media/sky-d-960.webp"
-          alt=""
-          className="h-full w-full object-cover"
-        />
-      </picture>
-      <picture className="pointer-events-none fixed inset-0 block h-full w-full">
-        <source
-          media="(max-aspect-ratio: 4/5)"
-          srcSet="/media/campus-m-fg-1242.webp"
-        />
-        <img
-          src="/media/campus-d-fg-1672.webp"
-          alt="NNRG campus optics test backdrop"
-          className="h-full w-full object-cover"
-        />
-      </picture>
+      <div className="pointer-events-none fixed inset-0">
+        <div className="hero-world">
+          <HeroLayer layer="sky" />
+          <HeroLayer layer="building" />
+          <HeroLayer layer="ground" />
+        </div>
+      </div>
 
       <div className="relative z-10 mx-auto flex min-h-screen max-w-5xl flex-col justify-between p-6 md:p-10">
         <header className="flex flex-wrap items-center justify-between gap-4">

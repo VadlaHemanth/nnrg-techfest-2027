@@ -1,3 +1,4 @@
+import { preloadSky } from './scene/heroImages'
 import { Suspense } from 'react'
 import { renderToString } from 'react-dom/server'
 import { Route, Routes, StaticRouter } from 'react-router'
@@ -107,15 +108,7 @@ export function render(url: string): { html: string; head: string; path: string 
     </StaticRouter>,
   )
 
-  const heroPreloads =
-    cleanPath === '/'
-      ? [
-          `<link rel="preload" as="image" type="image/avif" fetchpriority="high" media="(aspect-ratio > 4/5)" imagesrcset="/media/campus-d-1280.avif 1280w, /media/campus-d-1672.avif 1672w" imagesizes="100vw" />`,
-          `<link rel="preload" as="image" type="image/avif" fetchpriority="high" media="(max-aspect-ratio: 4/5)" imagesrcset="/media/campus-m-828.avif 828w, /media/campus-m-1242.avif 1242w, /media/campus-m-2160.avif 2160w" imagesizes="100vw" />`,
-          `<link rel="preload" as="image" crossorigin="anonymous" fetchpriority="high" media="(aspect-ratio > 4/5)" href="/media/campus-d-sky-mask.png" />`,
-          `<link rel="preload" as="image" crossorigin="anonymous" fetchpriority="high" media="(max-aspect-ratio: 4/5)" href="/media/campus-m-sky-mask.png" />`,
-        ]
-      : []
+  const heroPreloads = cleanPath === '/' ? preloadSky() : []
 
   const head = [
     ...heroPreloads,

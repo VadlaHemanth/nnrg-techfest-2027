@@ -13,7 +13,7 @@ async function waitForTotalPin(page, fallback = 4500) {
     const res = await page.evaluate(() => {
       const dept = document.getElementById('departments')
       const pin = dept ? Math.max(0, dept.getBoundingClientRect().top + window.scrollY - window.innerHeight) : 0
-      const expected = Math.round(window.innerHeight * (window.innerWidth / window.innerHeight <= 0.8 ? 4.2 : 5.0))
+      const expected = Math.round(window.innerHeight * (window.innerWidth / window.innerHeight <= 1 ? 3.25 : 3.7))
       return { pin, expected }
     })
     totalPin = res.pin
@@ -58,7 +58,7 @@ try {
   const dPage = await dCtx.newPage()
   const dPageErrors = []
   dPage.on('pageerror', (e) => dPageErrors.push(e.message))
-  await dPage.goto(`${BASE}/?qa=1`, { waitUntil: 'networkidle' })
+  await dPage.goto(`${BASE}/?qa=1&fx=lite`, { waitUntil: 'networkidle' })
   await dPage.evaluate(() => document.fonts.ready)
   const totalPin = await waitForTotalPin(dPage, 4500)
   await dPage.waitForTimeout(1000)
@@ -70,9 +70,9 @@ try {
     await dPage.screenshot({ path: path.join(OUT, `${name}.png`) })
   }
 
-  await shotD(0.0, 'd-01-assembled')
-  await shotD(0.26, 'd-02-partial-rise')
-  await shotD(0.42, 'd-03-settled-title')
+  await shotD(0.0, 'd-01-sky')
+  await shotD(0.35, 'd-02-partial-rise')
+  await shotD(0.69, 'd-03-settled-title')
 
   // Pointer hover sweep over line 2 ink for ruby glint capture
   for (let i = 0; i < 80; i++) {
@@ -106,9 +106,9 @@ try {
     await dPage.screenshot({ path: path.join(OUT, 'd-04-hover.png') })
   }
 
-  await shotD(0.58, 'd-05-medium')
-  await shotD(0.81, 'd-06-portico')
-  await shotD(0.915, 'd-07-gate-open')
+  await shotD(0.74, 'd-05-medium')
+  await shotD(0.81, 'd-06-zoom')
+  await shotD(0.915, 'd-07-detail')
 
   const scrollSection = async (id, headingSelector, name) => {
     await dPage.evaluate((sid) => {
@@ -190,10 +190,10 @@ try {
     recordVideo: { dir: OUT, size: { width: 1280, height: 800 } },
   })
   const vPage = await vidCtx.newPage()
-  await vPage.goto(`${BASE}/?qa=1`, { waitUntil: 'networkidle' })
+  await vPage.goto(`${BASE}/?qa=1&fx=lite`, { waitUntil: 'networkidle' })
   const vPin = await waitForTotalPin(vPage, 4000)
   await vPage.evaluate(() => document.fonts.ready)
-  for (const frac of [0.0, 0.22, 0.42]) {
+  for (const frac of [0.0, 0.32, 0.69]) {
     await vPage.evaluate((y) => window.scrollTo({ top: y, behavior: 'smooth' }), Math.round(vPin * frac))
     await waitForProgress(vPage, frac, 4000)
   }
@@ -229,7 +229,7 @@ try {
     hasTouch: true,
   })
   const mPage = await mCtx.newPage()
-  await mPage.goto(`${BASE}/?qa=1`, { waitUntil: 'networkidle' })
+  await mPage.goto(`${BASE}/?qa=1&fx=lite`, { waitUntil: 'networkidle' })
   await mPage.evaluate(() => document.fonts.ready)
   const mTotal = await waitForTotalPin(mPage, 3500)
   await mPage.waitForTimeout(1000)
@@ -240,10 +240,10 @@ try {
     await blurActive(mPage)
     await mPage.screenshot({ path: path.join(OUT, `${name}.png`) })
   }
-  await shotM(0.0, 'm-01-assembled')
-  await shotM(0.42, 'm-02-settled')
-  await shotM(0.81, 'm-03-portico')
-  await shotM(0.915, 'm-04-gate-open')
+  await shotM(0.0, 'm-01-sky')
+  await shotM(0.69, 'm-02-settled')
+  await shotM(0.81, 'm-03-zoom')
+  await shotM(0.915, 'm-04-detail')
 
   await mPage.evaluate(() => {
     const el = document.getElementById('departments')

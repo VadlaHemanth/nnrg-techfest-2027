@@ -7,6 +7,88 @@ const open = async (page: Page) => {
   await expect(page.locator('.event-deck')).toHaveAttribute('data-stack', 'true')
 }
 
+test('only sky until scroll, three matched layers, reversible rise and live zoom lettering', async ({ page, isMobile }) => {
+  const media: string[] = []
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname
+    if (/^\/media\/(hero-v2|campus-|sky-|trees-|portico-|roofline-|gate-)/.test(path)) media.push(path)
+  })
+  await page.addInitScript(() => {
+    const check = () => {
+      if (scrollY !== 0) return
+      if (!document.documentElement.hasAttribute('data-campus-loading')) {
+        for (const el of document.querySelectorAll('[data-layer]:not([data-layer="sky"]), .nnrg-title-move')) {
+          if (getComputedStyle(el).opacity !== '0') document.documentElement.dataset.flash = 'true'
+        }
+      }
+      requestAnimationFrame(check)
+    }
+    requestAnimationFrame(check)
+  })
+  await open(page)
+  const ground = page.locator('[data-layer="ground"]')
+  const building = page.locator('[data-layer="building"]')
+  const title = page.locator('.nnrg-title-move')
+  const track = await page.locator('#home').evaluate(el => el.clientHeight - el.firstElementChild!.clientHeight)
+  const go = (p: number) => page.evaluate(y => scrollTo({ top: y, behavior: 'instant' }), track * p)
+  await expect(page.locator('.campus-stage')).toHaveAttribute('data-reveal', '')
+  await page.waitForTimeout(1700) // longer than the previous automatic entrance
+  await expect(page.locator('html')).not.toHaveAttribute('data-flash', 'true')
+  await expect(ground).toHaveCSS('opacity', '0')
+  await expect(building).toHaveCSS('opacity', '0')
+  await expect(title).toHaveCSS('opacity', '0')
+  expect(media).toHaveLength(3)
+  for (const layer of ['sky', 'building', 'ground']) {
+    expect(media.some(url => url.startsWith('/media/hero-v2/' + (isMobile ? 'm-' : 'd-') + layer + '-'))).toBe(true)
+  }
+  await go(0.22)
+  await expect(ground).toHaveCSS('opacity', '1')
+  await expect(building).toHaveCSS('opacity', '0')
+  await go(0.46)
+  await expect(building).toHaveCSS('opacity', '1')
+  await expect(title).toHaveCSS('opacity', '0')
+  await go(0.69)
+  await expect(title).toHaveCSS('opacity', '1')
+  const camera = page.locator('.hero-camera')
+  const width = (await camera.boundingBox())!.width
+  const stars = () => page.evaluate(() => window.__nnrgQA?.ambientStarsSpawned ?? 0)
+  await expect.poll(stars).toBeGreaterThan(0)
+  await go(0.91)
+  await expect.poll(async () => (await camera.boundingBox())!.width).toBeGreaterThan(width * 1.2)
+  await expect(title).toBeInViewport({ ratio: 0.99 })
+  await expect.poll(stars).toBeGreaterThan(await stars())
+  await page.locator('#departments').evaluate(el => el.scrollIntoView({ behavior: 'instant' }))
+  await expect(page.locator('#events-heading')).toBeInViewport()
+  await expect.poll(() => page.evaluate(() => window.__nnrgQA?.rafActive)).toBe(false)
+  await go(0.82)
+  await expect.poll(stars).toBeGreaterThan(await stars())
+  await go(0)
+  await expect(ground).toHaveCSS('opacity', '0')
+  await expect(title).toHaveCSS('opacity', '0')
+  expect(media).toHaveLength(3)
+})
+
+test('a fresh Events link overrides an old homepage offset and reverse scroll wakes the stars', async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem('nnrg.scroll./default', '100'))
+  await page.goto('/?fx=lite&qa=1#events')
+  await expect(page.locator('html')).not.toHaveAttribute('data-campus-loading', '')
+  await expect.poll(() => page.evaluate(() => {
+    const header = document.querySelector('header')!
+    return Math.abs(document.getElementById('departments')!.getBoundingClientRect().top - header.offsetHeight)
+  })).toBeLessThan(2)
+  await page.locator('#home').evaluate(el => scrollTo(0, (el.clientHeight - innerHeight) * 0.85))
+  await expect(page.locator('.event-deck')).toHaveAttribute('data-deck-ready', '')
+  await expect.poll(() => page.evaluate(() => window.__nnrgQA?.ambientStarsSpawned ?? 0)).toBeGreaterThan(1)
+  await expect(page.locator('.nnrg-title-move')).toBeInViewport()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'off')
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+  await expect(page.locator('.nnrg-title-move')).toHaveCSS('opacity', '1')
+  await page.getByRole('link', { name: 'Explore Events' }).press('Enter')
+  await expect(page.locator('#events-heading')).toBeFocused()
+  await expect(page.locator('#events-heading')).toBeInViewport()
+})
+
 test('Explore follows the remaining camera, then hands off to the event heading', async ({
   page,
   isMobile,
@@ -33,6 +115,11 @@ test('Explore follows the remaining camera, then hands off to the event heading'
   const steps = samples.slice(1).map(([y], i) => y - samples[i][0])
   expect(Math.min(...steps)).toBeGreaterThanOrEqual(-1)
   expect(Math.max(...steps)).toBeLessThan(page.viewportSize()!.height / 4)
+  await page.goBack()
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+  await expect(page.locator('.nnrg-title-move')).toHaveCSS('opacity', '0')
+  await page.goForward()
+  await expect(page.locator('#events-heading')).toBeInViewport()
 })
 
 test('wheel, keyboard, touch and navigation can interrupt Explore', async ({ page, isMobile }) => {
@@ -191,7 +278,7 @@ test('logo loader waits for delayed photo, does not dismiss on tap, replays on w
   const hold = new Promise<void>((resolve) => {
     release = resolve
   })
-  await page.route(/campus-[md]-\d+\.avif/, async (route) => {
+  await page.route(/hero-v2\/[md]-sky-\d+\.webp/, async (route) => {
     await hold
     await route.continue()
   })
@@ -217,7 +304,7 @@ test('logo loader waits for delayed photo, does not dismiss on tap, replays on w
   await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })))
   await expect(page.locator('html')).not.toHaveAttribute('data-campus-loading', '')
   await page.unrouteAll()
-  await page.route(/campus-[md]-\d+\.(avif|webp)/, (route) => route.abort())
+  await page.route(/hero-v2\/[md]-sky-\d+\.webp/, (route) => route.abort())
   await page.reload({ waitUntil: 'domcontentloaded' })
   await expect(page.locator('html')).not.toHaveAttribute('data-campus-loading', '')
   await expect(page.getByRole('link', { name: 'Explore Events' })).toBeVisible()

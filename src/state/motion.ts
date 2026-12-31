@@ -50,7 +50,7 @@ function capturePosition() {
   if (!section) return
   if (section.id === 'home') {
     const track = section.offsetHeight - (section.firstElementChild?.clientHeight ?? innerHeight)
-    const hold = track > 0 ? Math.min(1, scrollY / track) : 0.42
+    const hold = track > 0 ? Math.min(1, scrollY / track) : 0
     return () =>
       window.scrollTo({ top: Math.max(0, section.offsetHeight - (section.firstElementChild?.clientHeight ?? innerHeight)) * hold, behavior: 'instant' })
   }

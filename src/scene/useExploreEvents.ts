@@ -1,53 +1,38 @@
-import { useEffect, useRef, type MouseEvent, type RefObject } from 'react'
+import { useEffect, useRef, type MouseEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { getMotionEnabled, subscribeMotion } from '@/state/motion'
 
-// Drive the native scroll position in one continuous glide so the same ScrollTrigger owns the camera.
-export function useExploreEvents(camera: RefObject<boolean>, failed: boolean) {
+export function useExploreEvents() {
   const navigate = useNavigate()
   const location = useLocation()
   const active = useRef<AbortController | null>(null)
-
-  useEffect(() => {
-    if (failed && active.current) {
-      active.current.abort()
-      navigate('/#departments')
-    }
-  }, [failed, navigate])
   useEffect(() => () => active.current?.abort(), [location.key])
 
   return (event: MouseEvent<HTMLElement>) => {
-    if (
-      event.defaultPrevented ||
-      event.button ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.shiftKey ||
-      event.altKey ||
-      failed ||
-      !getMotionEnabled()
-    )
-      return
-    const section = document.getElementById('home')
+    if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    const home = document.getElementById('home')
     const events = document.getElementById('departments')
-    if (!section || !events) return
-    const track = section.offsetHeight - (section.firstElementChild?.clientHeight ?? innerHeight)
-    if (track <= 0) return
+    if (!home || !events) return
     event.preventDefault()
     active.current?.abort()
+
+    const from = scrollY
+    const target = events.getBoundingClientRect().top + from - parseFloat(getComputedStyle(events).scrollMarginTop)
+    const finish = () => {
+      navigate({ pathname: '/', hash: '#departments', search: location.search }, {
+        state: { exploreFrom: from },
+      })
+      const heading = document.getElementById('events-heading')
+      heading?.setAttribute('tabindex', '-1')
+      heading?.focus({ preventScroll: true })
+    }
+    if (!getMotionEnabled() || target <= from + 1) return finish()
+
     const controller = new AbortController()
     active.current = controller
     const { signal } = controller
     const cancel = () => controller.abort()
-    for (const type of [
-      'wheel',
-      'touchstart',
-      'pointerdown',
-      'keydown',
-      'popstate',
-      'hashchange',
-      'pagehide',
-    ]) {
+    for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown', 'popstate', 'hashchange', 'pagehide']) {
       window.addEventListener(type, cancel, { capture: true, passive: true, signal })
     }
     document.addEventListener('visibilitychange', cancel, { signal })
@@ -59,43 +44,23 @@ export function useExploreEvents(camera: RefObject<boolean>, failed: boolean) {
       active.current = null
     })
 
-    const target =
-      events.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(events).scrollMarginTop)
-    const from = scrollY
+    // Short acceleration and braking ramps keep the middle phases at one
+    // steady speed. Bound dropped frames instead of skipping a whole phase.
     const distance = target - from
-    if (distance <= 1) {
-      cancel()
-      navigate('/#departments')
-      const heading = document.getElementById('events-heading')
-      heading?.setAttribute('tabindex', '-1')
-      heading?.focus({ preventScroll: true })
-      return
-    }
-
-    // One unbroken smooth glide (zero mid-zoom pauses), scaled gently to remaining track.
-    const duration = Math.max(1200, Math.min(3400, (distance / Math.max(1, track)) * 3400))
+    const duration = Math.max(800, 6900 * distance / home.offsetHeight)
     let elapsed = 0
     let previous = 0
-    const started = performance.now()
     function tick(now: number) {
       if (signal.aborted) return
-      if (elapsed >= duration || now - started > 10000) {
-        window.scrollTo({ top: target, behavior: 'instant' })
-        cancel()
-        navigate('/#departments')
-        const heading = document.getElementById('events-heading')
-        heading?.setAttribute('tabindex', '-1')
-        heading?.focus({ preventScroll: true })
-        return
-      }
-      if (camera.current) {
-        if (previous) elapsed += Math.min(now - previous, 48)
-        const t = Math.min(1, elapsed / duration)
-        const ease = (1 - Math.cos(Math.PI * t)) / 2
-        window.scrollTo({ top: from + distance * ease, behavior: 'instant' })
-      }
+      if (previous) elapsed += Math.min(now - previous, 64)
       previous = now
-      frame = requestAnimationFrame(tick)
+      const t = Math.min(1, elapsed / duration)
+      const ease = t < 0.1 ? t * t / 0.18 : t > 0.9 ? 1 - (1 - t) ** 2 / 0.18 : (t - 0.05) / 0.9
+      window.scrollTo({ top: from + distance * ease, behavior: 'instant' })
+      if (t === 1) {
+        cancel()
+        finish()
+      } else frame = requestAnimationFrame(tick)
     }
     frame = requestAnimationFrame(tick)
   }

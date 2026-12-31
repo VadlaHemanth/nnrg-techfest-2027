@@ -49,7 +49,7 @@ try {
   })
   dPage.on('pageerror', (e) => dErrors.push(e.message))
 
-  await dPage.goto(`${BASE}/?qa=1`, { waitUntil: 'networkidle' })
+  await dPage.goto(`${BASE}/?qa=1&fx=lite`, { waitUntil: 'networkidle' })
   await dPage.evaluate(() => document.fonts.ready)
   await dPage.waitForTimeout(900)
 
@@ -65,9 +65,9 @@ try {
     await dPage.screenshot({ path: path.join(OUT, `${name}.png`) })
   }
 
-  await scrollToFrac(0.0, 'd-01-assembled')
-  await scrollToFrac(0.24, 'd-02-partial-rise')
-  await scrollToFrac(0.42, 'd-03-settled-idle')
+  await scrollToFrac(0.0, 'd-01-sky')
+  await scrollToFrac(0.35, 'd-02-partial-rise')
+  await scrollToFrac(0.69, 'd-03-settled-idle')
 
   const qaBefore = await dPage.evaluate(() => ({ ...window.__nnrgQA }))
   // Deliberate hover across the visible painted ink of "NNRG" / "TECH FEST 2027"
@@ -91,10 +91,10 @@ try {
     console.log('HOVER_QA', { qaBefore, qaSky, qaHover, h1Box })
   }
 
-  await scrollToFrac(0.58, 'd-05-medium')
-  await scrollToFrac(0.81, 'd-06-portico')
-  await scrollToFrac(0.92, 'd-07-gate-open')
-  await scrollToFrac(0.995, 'd-08-threshold')
+  await scrollToFrac(0.74, 'd-05-medium')
+  await scrollToFrac(0.81, 'd-06-zoom')
+  await scrollToFrac(0.92, 'd-07-detail')
+  await scrollToFrac(0.995, 'd-08-handoff')
   console.log('DESKTOP_ERRORS', dErrors)
   await dCtx.close()
 
@@ -135,11 +135,11 @@ try {
     await mPage.waitForTimeout(850)
     await mPage.screenshot({ path: path.join(OUT, `${name}.png`) })
   }
-  await mShot(0.0, 'm-01-assembled')
-  await mShot(0.42, 'm-02-settled')
-  await mShot(0.58, 'm-03-medium')
-  await mShot(0.81, 'm-04-portico')
-  await mShot(0.92, 'm-05-gate-open')
+  await mShot(0.0, 'm-01-sky')
+  await mShot(0.69, 'm-02-settled')
+  await mShot(0.74, 'm-03-medium')
+  await mShot(0.81, 'm-04-zoom')
+  await mShot(0.92, 'm-05-detail')
   console.log('MOBILE_ERRORS', mErrors)
   await mCtx.close()
 } finally {

@@ -153,7 +153,7 @@ test('journey 3: keyboard + reduced motion searches, opens details, closes, find
   await ctx.close()
 })
 
-test('hover acceptance: living gradient/stars at scrollY=0; desktop hover stays clipped and pauses on scroll', async ({
+test('hover acceptance: living gradient, clipped desktop hover and stars during zoom', async ({
   page,
   isMobile,
 }) => {
@@ -180,7 +180,7 @@ test('hover acceptance: living gradient/stars at scrollY=0; desktop hover stays 
     return dept ? Math.max(0, dept.getBoundingClientRect().top + window.scrollY - window.innerHeight) : 3600
   })
 
-  // Immediately at scrollY = 0 after layered entrance settles, ambient living gradient & pinpoint stars activate
+  await page.evaluate(y => scrollTo(0, y), totalPin * 0.69)
   await expect
     .poll(
       async () =>
@@ -216,9 +216,8 @@ test('hover acceptance: living gradient/stars at scrollY=0; desktop hover stays 
     const span2 = await page.locator('[data-title-line]').nth(1).boundingBox()
     expect(span2).not.toBeNull()
     if (span2) {
-      // Counter of the zero in 2027 and the physical raised NNRG sign -> blocked by sky+ink mask
-      await page.mouse.move(span2.x + span2.width * 0.817, span2.y + span2.height * 0.5)
-      await page.mouse.move(548, 340)
+      // The blank upper corner of the first line must reject hover.
+      await page.mouse.move(h1Box.x + 2, h1Box.y + 2)
       expect(await page.evaluate(() => window.__nnrgQA?.glowActivations)).toBe(0)
 
       // Move onto visible ink on line 1 -> cursor hover glow activates, blur clears hoverActive
@@ -251,11 +250,11 @@ test('hover acceptance: living gradient/stars at scrollY=0; desktop hover stays 
       })
       expect(skyAlpha).toBe(0)
 
-      // Scrolling past titleExitEnd immediately pauses the canvas rAF loop
-      await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), Math.round(totalPin * 0.4))
-      await expect
-        .poll(async () => page.evaluate(() => window.__nnrgQA?.rafActive), { timeout: 3000 })
-        .toBe(false)
+      await page.evaluate(y => scrollTo(0, y), totalPin * 0.86)
+      const zoomed = (await page.locator('[data-title-line]').first().boundingBox())!
+      await page.mouse.move(zoomed.x + zoomed.width * 0.04, zoomed.y + zoomed.height * 0.65)
+      await expect.poll(() => page.evaluate(() => window.__nnrgQA?.hoverActive)).toBe(true)
+      expect(await page.evaluate(() => window.__nnrgQA?.rafActive)).toBe(true)
     }
   }
 })
