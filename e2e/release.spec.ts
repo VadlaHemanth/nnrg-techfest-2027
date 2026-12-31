@@ -97,7 +97,7 @@ test('31 cards deal smoothly on GPU compositor across rows, resize, and OS reduc
   await expect(page.locator('.event-deck')).toHaveAttribute('data-dealing', 'true')
 })
 
-test('front poster is ready, drag advances without opening a link, and search restores from URL', async ({
+test('front poster is ready, dragging it stays put without opening a link, Next advances, and search restores from URL', async ({
   page,
 }) => {
   await page.goto('/departments/aiml?fx=lite')
@@ -112,8 +112,10 @@ test('front poster is ready, drag advances without opening a link, and search re
   await page.mouse.down()
   await page.mouse.move(box.x + box.width / 2 - 115, box.y + 50, { steps: 6 })
   await page.mouse.up()
-  await expect(card).toContainText('Tech Titans')
+  await expect(card).toContainText('Speak Sphere')
   await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Next event' }).click()
+  await expect(card).toContainText('Tech Titans')
   await page.getByRole('searchbox').fill('speak sphere')
   await expect(page.locator('[data-deck-card]')).toHaveCount(1)
   await page.reload()

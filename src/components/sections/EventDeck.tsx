@@ -1,5 +1,5 @@
 import { EventPoster } from '@/components/ui/EventPoster'
-import { lazy, memo, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, memo, Suspense, useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import { Link, useLocation } from 'react-router'
 import { ArrowLeft, ArrowRight, Bookmark } from 'lucide-react'
 import { ButtonGroup, ButtonGroupItem, ButtonGroupSeparator } from '@/components/ui/ButtonGroup'
@@ -42,6 +42,7 @@ function EventBookmark({ event, saved }: { event: FestEvent; saved: boolean }) {
 
 export const EventDeck = memo(function EventDeck({ title, events, filtered }: DeckProps) {
   const root = useRef<HTMLDivElement>(null)
+  const pointerOrigin = useRef<{ x: number; y: number } | null>(null)
   const [cycle, setCycle] = useState({ index: 0, dir: 0, seq: 0 })
   const [motionKit, setMotionKit] = useState<typeof import('./MotionDeck') | null>(() =>
     getLoadedMotionDeck(),
@@ -120,6 +121,26 @@ export const EventDeck = memo(function EventDeck({ title, events, filtered }: De
         ? 'event-card nnrg-card-turn-next'
         : 'event-card nnrg-card-turn-prev'
       : 'event-card'
+
+  const onCardPointerDown = (e: PointerEvent<HTMLElement>) => {
+    if (!e.isPrimary || e.button !== 0) {
+      pointerOrigin.current = null
+      return
+    }
+    pointerOrigin.current = { x: e.clientX, y: e.clientY }
+  }
+
+  const onCardClickCapture = (e: MouseEvent<HTMLElement>) => {
+    const start = pointerOrigin.current
+    pointerOrigin.current = null
+    if (!start || e.detail === 0) return
+    const target = e.target as Element | null
+    if (!target?.closest('a.event-poster, h4 a')) return
+    if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) {
+      e.preventDefault()
+      e.stopPropagation()
+    }
+  }
 
   return (
     <div
@@ -235,7 +256,14 @@ export const EventDeck = memo(function EventDeck({ title, events, filtered }: De
             const { MotionFallbackCard } = motionKit
             return (
               <MotionFallbackCard key={ev.id} cardId={ev.id} index={i} zIndex={zIndex}>
-                <article className="event-card" draggable={false} onDragStart={(e) => e.preventDefault()}>
+                <article
+                  className="event-card"
+                  draggable={false}
+                  onPointerDown={onCardPointerDown}
+                  onPointerCancel={() => { pointerOrigin.current = null }}
+                  onClickCapture={onCardClickCapture}
+                  onDragStart={(e) => e.preventDefault()}
+                >
                   {cardInner}
                 </article>
               </MotionFallbackCard>
@@ -248,6 +276,9 @@ export const EventDeck = memo(function EventDeck({ title, events, filtered }: De
                 key={i === 0 ? `${ev.id}-${cycle.seq}` : ev.id}
                 className={i === 0 ? firstCardTurnClass : 'event-card'}
                 draggable={false}
+                onPointerDown={onCardPointerDown}
+                onPointerCancel={() => { pointerOrigin.current = null }}
+                onClickCapture={onCardClickCapture}
                 onDragStart={(e) => e.preventDefault()}
               >
                 {cardInner}

@@ -41,6 +41,11 @@
           clearTimeout(limit)
           root.removeAttribute('data-campus-loading')
           document.getElementById('root')?.removeAttribute('inert')
+          const loader = document.getElementById('campus-loader')
+          if (loader) {
+            loader.setAttribute('aria-hidden', 'true')
+            loader.setAttribute('inert', '')
+          }
         }
         const forced = new URLSearchParams(location.search).get('fx') === 'full'
         const limit = setTimeout(() => {

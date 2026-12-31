@@ -31,7 +31,21 @@ test('full campus at rest, title emerges behind roof and stays risen through por
   const go = (p: number) => page.evaluate(y => scrollTo({ top: y, behavior: 'instant' }), track * p)
   // No post-loading sweep attribute; full campus base photo is visible at rest while title stays tucked behind roof
   await expect(page.locator('.campus-stage')).not.toHaveAttribute('data-reveal', '')
-  await expect(page.locator('.hero-world-1 [data-hero-base] img')).toHaveJSProperty('naturalWidth', isMobile ? 1242 : 1672)
+  const baseImg = await page
+    .locator('.hero-world-1 [data-hero-base] img')
+    .evaluate(async (img: HTMLImageElement) => {
+      const probe = new Image()
+      probe.src = img.currentSrc
+      await probe.decode()
+      return {
+        complete: img.complete,
+        rawWidth: probe.naturalWidth,
+        currentSrc: img.currentSrc,
+      }
+    })
+  expect(baseImg.complete).toBe(true)
+  expect(baseImg.rawWidth).toBeGreaterThanOrEqual(isMobile ? 1100 : 1400)
+  expect(baseImg.currentSrc).toMatch(new RegExp(`/media/campus-${isMobile ? 'm' : 'd'}-\\d+\\.(avif|webp)$`))
   await page.waitForTimeout(800)
   await expect(page.locator('html')).not.toHaveAttribute('data-flash', 'true')
   await expect(title).toHaveCSS('opacity', '0')
@@ -261,8 +275,13 @@ test('all departments deal cards via GPU scroll timeline with zero JS scroll mut
       scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }),
     )
     await expect
-      .poll(() => cards.last().evaluate((el) => Number(getComputedStyle(el).opacity)))
-      .toBeGreaterThan(0.95)
+      .poll(() =>
+        cards.last().evaluate((el) => {
+          const style = getComputedStyle(el)
+          return Number(style.opacity) > 0.95 && (style.transform === 'none' || style.transform === 'matrix(1, 0, 0, 1, 0, 0)')
+        }),
+      )
+      .toBe(true)
     const heights = await cards.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))
     expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(1)
     await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))

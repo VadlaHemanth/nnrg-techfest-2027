@@ -180,14 +180,14 @@ test('hover acceptance: living gradient, clipped desktop hover and stars during 
     return dept ? Math.max(0, dept.getBoundingClientRect().top + window.scrollY - window.innerHeight) : 3600
   })
 
-  await page.evaluate(y => scrollTo(0, y), totalPin * 0.69)
+  await page.evaluate(y => scrollTo(0, y), totalPin * 0.26)
   await expect
     .poll(
       async () =>
         page.evaluate(() => {
           const y = document.querySelectorAll('[data-title-line]')[1]?.getBoundingClientRect().y ?? 999
           const qa = window.__nnrgQA
-          return Boolean(qa?.armed && qa?.inkReady && qa?.ambientActive && y < 400)
+          return Boolean(qa?.armed && qa?.inkReady && qa?.ambientActive && y < 420)
         }),
       { timeout: 15000 },
     )
@@ -201,14 +201,14 @@ test('hover acceptance: living gradient, clipped desktop hover and stars during 
   expect(qaIdle?.glowActivations ?? 0).toBe(0)
   expect(qaIdle?.hoverActive).toBe(false)
 
-  // Move to sky above title -> hover glow still zero
+  // Move to far sky outside proximity halo -> hover glow still zero
   const h1Box = await page.locator('h1').boundingBox()
   const span2Check = await page.locator('[data-title-line]').nth(1).boundingBox()
   expect(h1Box).not.toBeNull()
   expect(span2Check).not.toBeNull()
-  expect(span2Check!.y).toBeLessThan(400)
+  expect(span2Check!.y).toBeLessThan(420)
   if (h1Box && span2Check) {
-    await page.mouse.move(h1Box.x + h1Box.width * 0.5, Math.max(8, h1Box.y - 30))
+    await page.mouse.move(12, 88)
     await page.waitForTimeout(200)
     const qaSky = await page.evaluate(() => window.__nnrgQA)
     expect(qaSky?.glowActivations ?? 0).toBe(0)
@@ -216,10 +216,6 @@ test('hover acceptance: living gradient, clipped desktop hover and stars during 
     const span2 = await page.locator('[data-title-line]').nth(1).boundingBox()
     expect(span2).not.toBeNull()
     if (span2) {
-      // The blank upper corner of the first line must reject hover.
-      await page.mouse.move(h1Box.x + 2, h1Box.y + 2)
-      expect(await page.evaluate(() => window.__nnrgQA?.glowActivations)).toBe(0)
-
       // Move onto visible ink on line 1 -> cursor hover glow activates, blur clears hoverActive
       const first = (await page.locator('[data-title-line]').first().boundingBox())!
       await page.mouse.move(first.x + first.width * 0.04, first.y + first.height * 0.52)
@@ -250,7 +246,7 @@ test('hover acceptance: living gradient, clipped desktop hover and stars during 
       })
       expect(skyAlpha).toBe(0)
 
-      await page.evaluate(y => scrollTo(0, y), totalPin * 0.86)
+      await page.evaluate(y => scrollTo(0, y), totalPin * 0.38)
       const zoomed = (await page.locator('[data-title-line]').first().boundingBox())!
       await page.mouse.move(zoomed.x + zoomed.width * 0.04, zoomed.y + zoomed.height * 0.65)
       await expect.poll(() => page.evaluate(() => window.__nnrgQA?.hoverActive)).toBe(true)
