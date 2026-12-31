@@ -167,20 +167,7 @@ export function runThemeSweep(
   }
 
   if (cachedSweep) return run(cachedSweep)
-  // A cold chunk on a slow connection must not hold the theme button hostage.
-  let pending = true
-  const timeout = window.setTimeout(() => {
-    pending = false
-    lite()
-  }, 180)
-  void loadGlassSweep().then(
-    (mod) => {
-      window.clearTimeout(timeout)
-      if (pending) run(mod)
-    },
-    () => {
-      window.clearTimeout(timeout)
-      if (pending) lite()
-    },
-  )
+  // A late first download still gets the original band. Recheck the user's
+  // motion and glass choices when it resolves, and fall back on import failure.
+  void loadGlassSweep().then(run, lite)
 }
