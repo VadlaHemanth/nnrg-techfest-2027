@@ -158,33 +158,37 @@ export function EventsExplorer({ standalone = false }: { standalone?: boolean })
   return (
     <section id="departments" aria-labelledby="events-heading" className="events-section nnrg-gallery-bg">
       <div className="mx-auto max-w-[1240px]">
+        <Heading
+          id="events-heading"
+          className="mb-4 text-[clamp(2rem,3vw,3rem)] leading-none font-bold tracking-[-0.045em]"
+        >
+          Events
+        </Heading>
         <div className="event-controls">
-          <Heading
-            id="events-heading"
-            className="text-[clamp(2rem,3vw,3rem)] leading-none font-bold tracking-[-0.045em]"
-          >
-            Events
-          </Heading>
-          <EventFilter key={fieldKey} query={query} change={(q) => update({ q })} />
-          <button
-            type="button"
-            disabled={!hydrated}
-            aria-label={`Saved (${ids.length})`}
-            aria-pressed={savedOnly}
-            onClick={() => update({ view: savedOnly ? 'all' : 'saved' })}
-            className="event-saved"
-          >
-            <Bookmark aria-hidden className="size-4 shrink-0" fill={savedOnly ? 'currentColor' : 'none'} />
-            <span className="hidden sm:inline">Saved</span>
-            <span className="event-saved-count tabular-nums">({ids.length})</span>
-          </button>
+          <div className="event-tabs-slot">
+            <Tabs
+              aria-label="Filter events by department"
+              value={dept?.id ?? 'all'}
+              options={choices}
+              onValueChange={(dept) => update({ dept })}
+            />
+          </div>
+          <div className="event-search-saved">
+            <EventFilter key={fieldKey} query={query} change={(q) => update({ q })} />
+            <button
+              type="button"
+              disabled={!hydrated}
+              aria-label={`Saved (${ids.length})`}
+              aria-pressed={savedOnly}
+              onClick={() => update({ view: savedOnly ? 'all' : 'saved' })}
+              className="event-saved"
+            >
+              <Bookmark aria-hidden className="size-4 shrink-0" fill={savedOnly ? 'currentColor' : 'none'} />
+              <span className="hidden sm:inline">Saved</span>
+              <span className="event-saved-count tabular-nums">({ids.length})</span>
+            </button>
+          </div>
         </div>
-        <Tabs
-          aria-label="Filter events by department"
-          value={dept?.id ?? 'all'}
-          options={choices}
-          onValueChange={(dept) => update({ dept })}
-        />
         <div className="event-results">
           <p aria-live="polite">
             {savedOnly

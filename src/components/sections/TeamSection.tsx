@@ -1,7 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, Pause, Phone, Play } from 'lucide-react'
-import { Button } from '@/components/ui/Button'
-import { ButtonGroup, ButtonGroupItem, ButtonGroupSeparator } from '@/components/ui/ButtonGroup'
+import { Phone } from 'lucide-react'
 import { Tabs } from '@/components/ui/Tabs'
 import { TEAM_SECTIONS } from '@/data/team'
 import type { TeamPageSpec, TeamPerson } from '@/data/types'
@@ -123,15 +121,11 @@ export function TeamSection() {
   const sectionRef = useRef<HTMLElement>(null)
   const [index, setIndex] = useState(0)
   const [direction, setDirection] = useState(1)
-  const [autoTurn, setAutoTurn] = useState(true)
-  const [inView, setInView] = useState(false)
   const [hasEntered, setHasEntered] = useState(false)
   const [nearView, setNearView] = useState(false)
-  const [visibleTab, setVisibleTab] = useState(true)
   const enableMotion = hydrated && motionOn && (nearView || hasEntered)
 
   const current = TEAM_SECTIONS[index] ?? TEAM_SECTIONS[0]
-  const effectiveAuto = motionOn && autoTurn && inView && visibleTab
 
   // Pre-warm TeamMotionSpread ahead of visibility so hero startup pays 0 KB
   // while scrolling or jumping into Team never hitches.
@@ -163,34 +157,19 @@ export function TeamSection() {
     }
     const io = new IntersectionObserver(
       (entries) => {
-        const hit = entries.some((e) => e.isIntersecting)
-        if (hit) setHasEntered(true)
-        setInView(entries.some((e) => e.isIntersecting && e.intersectionRatio >= 0.2))
+        if (entries.some((e) => e.isIntersecting)) {
+          setHasEntered(true)
+          io.disconnect()
+        }
       },
-      { threshold: [0.02, 0.2] },
+      { threshold: 0.02 },
     )
     io.observe(el)
-    const visibility = () => setVisibleTab(!document.hidden)
-    visibility()
-    document.addEventListener('visibilitychange', visibility)
-    return () => {
-      io.disconnect()
-      document.removeEventListener('visibilitychange', visibility)
-    }
+    return () => io.disconnect()
   }, [])
 
-  useEffect(() => {
-    if (!effectiveAuto) return
-    const id = window.setInterval(() => {
-      setDirection(1)
-      setIndex((i) => (i + 1) % TEAM_SECTIONS.length)
-    }, 4500)
-    return () => window.clearInterval(id)
-  }, [effectiveAuto])
-
-  const jumpTo = (target: number) => {
+  const selectSection = (target: number) => {
     setHasEntered(true)
-    setAutoTurn(false)
     setDirection(target >= index ? 1 : -1)
     setIndex((target + TEAM_SECTIONS.length) % TEAM_SECTIONS.length)
   }
@@ -214,54 +193,22 @@ export function TeamSection() {
       id="team"
       ref={sectionRef}
       aria-labelledby="team-heading"
-      onPointerDownCapture={(e) => {
-        if (!(e.target as HTMLElement).closest('[aria-pressed]')) setAutoTurn(false)
-      }}
-      onFocusCapture={(e) => {
-        if (!(e.target as HTMLElement).closest('[aria-pressed]')) setAutoTurn(false)
-      }}
       className="nnrg-defer-paint nnrg-section-glass border-t border-[#E5DDDF] px-4 py-20 sm:px-6 md:py-24 lg:px-8 dark:border-white/10"
     >
       <div className="mx-auto max-w-[1280px]">
-        <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-end">
-          <div>
-            <h2
-              id="team-heading"
-              className="mt-2 text-[clamp(30px,4vw,48px)] leading-[1.08] font-bold tracking-[-0.025em] text-[#171417] dark:text-[#F8F3F5]"
-            >
-              Team Behind the Fest
-            </h2>
-            <p className="mt-2 max-w-xl text-base text-[#625960] dark:text-[#C7B7BE]">
-              Leadership, faculty, and department student coordinators. Tap any phone number to call.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <ButtonGroup aria-label="Team directory navigation" size="lg" deferUntilVisible>
-              <ButtonGroupItem aria-label="Previous team section" onClick={() => jumpTo(index - 1)}>
-                <ArrowLeft aria-hidden="true" className="size-4" />
-              </ButtonGroupItem>
-              <ButtonGroupSeparator />
-              <ButtonGroupItem aria-label="Next team section" onClick={() => jumpTo(index + 1)}>
-                <ArrowRight aria-hidden="true" className="size-4" />
-              </ButtonGroupItem>
-            </ButtonGroup>
-
-            {motionOn && (
-              <Button
-                size="lg"
-                tone={autoTurn ? 'cherry' : 'default'}
-                aria-pressed={autoTurn}
-                onClick={() => setAutoTurn((a) => !a)}
-                icon={autoTurn ? <Pause className="size-4" /> : <Play className="size-4" />}
-              >
-                {autoTurn ? 'Pause' : 'Resume'}
-              </Button>
-            )}
-          </div>
+        <div>
+          <h2
+            id="team-heading"
+            className="mt-2 text-[clamp(30px,4vw,48px)] leading-[1.08] font-bold tracking-[-0.025em] text-[#171417] dark:text-[#F8F3F5]"
+          >
+            Team Behind the Fest
+          </h2>
+          <p className="mt-2 max-w-xl text-base text-[#625960] dark:text-[#C7B7BE]">
+            Leadership, faculty, and department student coordinators. Tap any phone number to call.
+          </p>
         </div>
 
-        {/* Liquid Glass group jump slider */}
+        {/* Liquid Glass group jump slider (manual tab selection, zero auto-rotation) */}
         <div className="mt-6 min-w-0">
           <Tabs
             aria-label="Team groups"
@@ -270,7 +217,7 @@ export function TeamSection() {
             value={current.key}
             onValueChange={(key) => {
               const target = TEAM_SECTIONS.findIndex((s) => s.key === key)
-              if (target >= 0) jumpTo(target)
+              if (target >= 0) selectSection(target)
             }}
             options={TEAM_SECTIONS.map((sec) => ({
               value: sec.key,
@@ -279,7 +226,7 @@ export function TeamSection() {
           />
         </div>
 
-        <p aria-live={effectiveAuto ? 'off' : 'polite'} className="sr-only">
+        <p aria-live="polite" className="sr-only">
           Showing {current.chip} page
         </p>
 

@@ -75,10 +75,11 @@ export function EventPoster({ event, eager = false, nearOnly = false }: PosterPr
       className="h-full w-full object-cover object-center"
     />
   )
+  const showReal = !nearOnly || ready
   if (!nearOnly) return photo
   return (
     <picture className="block h-full w-full">
-      {!ready && (
+      {!showReal && (
         <source
           media="(scripting: enabled)"
           srcSet="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="

@@ -8,7 +8,6 @@ import type { FestEvent } from '@/data/types'
 import { useHydrated } from '@/lib/glassReady'
 import { preloadEventDetail } from '@/lib/preloadDetails'
 import { getMotionEnabled, useMotionEnabled } from '@/state/motion'
-import { startRegisterRedirect } from '@/state/registerRedirect'
 import { toggleSavedEvent, useSaved } from '@/state/saved'
 import { notifyBookmark } from '@/state/toast'
 import { getLoadedMotionDeck, loadMotionDeck, supportsViewTimeline } from './deal'
@@ -197,11 +196,6 @@ const LazyDeckCard = memo(function LazyDeckCard({
             draggable={false}
             className="btn-cherry"
             data-glass-host={cardActive && glass ? '' : undefined}
-            onClick={(e) => {
-              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
-              e.preventDefault()
-              startRegisterRedirect(ev, e.currentTarget)
-            }}
           >
             {cardActive && glass && (
               <Suspense fallback={null}>
@@ -378,7 +372,9 @@ export const EventDeck = memo(function EventDeck({ title, events, filtered }: De
     }
   }
 
-  const isEventsRoute = location.pathname !== '/'
+  const isEventsView =
+    location.pathname !== '/' ||
+    (hydrated && (location.hash === '#departments' || location.hash === '#events'))
 
   return (
     <div
@@ -411,8 +407,8 @@ export const EventDeck = memo(function EventDeck({ title, events, filtered }: De
 
       <ul ref={gridRef} className="deck-grid" aria-label={`${title} events`}>
         {cards.map((ev, i) => {
-          const eagerCard = isEventsRoute ? i < 6 : i === 0 && filtered
-          const eagerPoster = i === 0 && isEventsRoute
+          const eagerCard = isEventsView ? i < 6 : i === 0 && filtered
+          const eagerPoster = i < 6 && isEventsView
           return (
             <LazyDeckCard
               key={ev.id}

@@ -860,10 +860,64 @@ html.motion-off .lite-btn:active { transform: none; }
 .event-controls {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 12px;
-  margin-bottom: 18px;
+  margin-bottom: 14px;
 }
-.event-search { width: min(320px, 36vw); margin-left: auto; }
+.event-tabs-slot {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex-shrink: 0;
+}
+.event-search-saved {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex-shrink: 1;
+}
+.event-search { width: clamp(175px, 20vw, 260px); }
+@media (min-width: 1024px) {
+  .event-tabs-slot .tab-rail {
+    container-type: normal;
+    width: max-content;
+    padding-block: 0;
+  }
+  .event-tabs-slot .tab-track [role=radio],
+  .event-tabs-slot .tab-track.tab-track-glass [role=radio] {
+    min-width: auto;
+    padding-inline: 12px;
+  }
+}
+@media (min-width: 1280px) {
+  .event-tabs-slot .tab-track [role=radio],
+  .event-tabs-slot .tab-track.tab-track-glass [role=radio] {
+    padding-inline: 15px;
+  }
+}
+@media (max-width: 1023px) {
+  .event-controls {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .event-search-saved {
+    order: -1;
+    width: 100%;
+    justify-content: center;
+  }
+  .event-search {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    max-width: 440px;
+  }
+  .event-tabs-slot {
+    width: 100%;
+    justify-content: center;
+  }
+}
 .event-input, .event-saved {
   background: var(--surface);
   box-shadow: 0 2px 8px #25091408, inset 0 0 0 1px var(--border);
@@ -1084,8 +1138,9 @@ html.dark .nnrg-map-frame {
 }
 @media (max-width: 700px) {
   .events-section { padding-inline: 16px; }
-  .event-controls { gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
-  .event-search { flex: 1; min-width: 165px; }
+  .event-controls { gap: 10px; margin-bottom: 10px; }
+  .event-search-saved { gap: 8px; }
+  .event-search { max-width: none; }
   .event-saved { width: auto; min-width: 64px; padding-inline: 12px; }
   .event-saved .event-saved-count { display: inline; font-size: 13px; }
   .deck-head { align-items: center; gap: 12px; margin-bottom: 20px; }

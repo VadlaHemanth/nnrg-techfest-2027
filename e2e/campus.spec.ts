@@ -242,21 +242,18 @@ test('search preserves sequential input without a pointer ring and indicates key
   ).toHaveCount(0)
 })
 
-test('Team turns only while visible and stops for manual browsing', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'One real-time interval sequence')
+test('Team uses manual department tabs without Pause/Resume, Prev/Next, or auto-rotation', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'One real-time non-rotation check')
   await open(page)
   const team = page.locator('#team')
   const active = team.locator('[role=radio][aria-checked=true]')
-  await expect(team.getByRole('button', { name: 'Pause' })).toBeAttached()
-  await page.waitForTimeout(4700)
-  await expect(active).toHaveText('Leadership')
+  await expect(team.getByRole('button', { name: /Pause|Resume|Previous team|Next team/i })).toHaveCount(0)
   await team.evaluate((e) => e.scrollIntoView({ behavior: 'instant' }))
-  await expect(active).not.toHaveText('Leadership', { timeout: 6200 })
-  await team.getByRole('button', { name: 'Pause' }).click()
-  await expect(team.getByRole('button', { name: 'Resume' })).toBeFocused()
-  await team.getByRole('button', { name: 'Resume' }).click()
-  await team.getByRole('button', { name: 'Next team section' }).click()
-  await expect(team.getByRole('button', { name: 'Resume' })).toBeVisible()
+  await expect(active).toHaveText('Leadership')
+  await page.waitForTimeout(5000)
+  await expect(active).toHaveText('Leadership')
+  await team.getByRole('radio', { name: 'CSE' }).click()
+  await expect(active).toHaveText('CSE')
 })
 
 test('all departments deal cards via GPU scroll timeline with zero JS scroll mutations', async ({
@@ -372,10 +369,12 @@ test('events search keeps genuine glass without white box or overlap across Moti
       const br = bm.getBoundingClientRect()
       const tr = tabs.getBoundingClientRect()
       const inpStyle = getComputedStyle(inp)
+      const intersects = (a: DOMRect, b: DOMRect) =>
+        !(a.right <= b.left + 0.5 || a.left >= b.right - 0.5 || a.bottom <= b.top + 0.5 || a.top >= b.bottom - 0.5)
       return {
         glassReady: host.hasAttribute('data-glass-ready'),
         cornerAlpha,
-        overlap: (sr.left < hr.right - 0.5 && sr.top < hr.bottom && sr.bottom > hr.top) || sr.right > br.left + 0.5 || sr.bottom > tr.top + 0.5,
+        overlap: intersects(sr, hr) || intersects(sr, br) || intersects(sr, tr),
         inpOutline: inpStyle.outlineStyle,
       }
     })

@@ -1,4 +1,3 @@
-import type { SweepFrom } from '@/components/liquid-glass/glass-sweep'
 import { getFxMode } from '@/lib/fx'
 import { getMotionEnabled } from '@/state/motion'
 
@@ -189,45 +188,5 @@ export function runThemeSweep(
     void loadGlassSweep().then(run, () => {
       runLiteTopThemeSweep(nextTheme, applyTheme)
     })
-  }
-}
-
-/**
- * Run a radial Liquid Glass sweep from an Event Register button into the Redirecting screen.
- * Kept strictly separate from theme toggling.
- */
-export function runRadialSweep(originEl: Element | null | undefined, onSwap: () => void): void {
-  if (!sweepAllowed()) {
-    onSwap()
-    return
-  }
-  const run = (mod: SweepModule) => {
-    const origin =
-      originEl && originEl.isConnected
-        ? mod.sweepFrom(originEl, 'center')
-        : { at: { x: window.innerWidth / 2, y: window.innerHeight / 2 }, from: 'center' as SweepFrom }
-    const started = mod.sweepPage({
-      ...origin,
-      from: 'center',
-      under: null,
-      tune: {
-        gather: 90,
-        snap: 130,
-        run: 600,
-        release: 360,
-        letGo: 200,
-        hold: 0.36,
-        strike: 0.58,
-        peek: 0.04,
-      },
-      work: Promise.resolve(),
-      change: onSwap,
-    })
-    if (!started) onSwap()
-  }
-  if (cachedSweep) {
-    run(cachedSweep)
-  } else {
-    void loadGlassSweep().then(run, onSwap)
   }
 }
