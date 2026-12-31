@@ -1,4 +1,4 @@
-import { motion, MotionConfig } from 'motion/react'
+import type { CSSProperties } from 'react'
 import { Phone } from 'lucide-react'
 import type { TeamPageSpec, TeamPerson } from '@/data/types'
 import { cn } from '@/lib/utils'
@@ -20,51 +20,52 @@ function cleanPhone(phone: string): string {
   return phone.replace(/\D/g, '').slice(-10)
 }
 
-const CARD_SPRING = {
-  type: 'spring' as const,
-  stiffness: 350,
-  damping: 28,
-  mass: 0.72,
+function countPeople(spec: TeamPageSpec): number {
+  return spec.groups.reduce((sum, group) => sum + group.people.length, 0)
 }
 
-const PAGE_SPRING = {
-  type: 'spring' as const,
-  stiffness: 320,
-  damping: 30,
-  mass: 0.76,
+type TeamCardStyle = CSSProperties & {
+  '--team-dir': -1 | 1
+  '--team-order-mobile': number
+  '--team-order-desktop': number
 }
 
-function MotionPersonCard({
+function TeamCard({
   p,
-  cardIndex,
-  direction,
-  revealed,
+  side,
+  columnIndex,
+  domIndex,
+  leftCount,
+  rightCount,
 }: {
   p: TeamPerson
-  cardIndex: number
-  direction: number
-  revealed: boolean
+  side: 'left' | 'right'
+  columnIndex: number
+  domIndex: number
+  leftCount: number
+  rightCount: number
 }) {
   const isTba = !p.name
   const phoneDigits = cleanPhone(p.phone)
-  const dir = direction >= 0 ? 1 : -1
-  // Subtle fanned-stack starting offset (GPU transform + opacity only)
-  const fanX = dir * (cardIndex % 2 === 0 ? -16 : 16) + dir * Math.min(cardIndex * 4, 16)
-  const fanY = Math.max(-36, 18 - cardIndex * 10)
-  const fanRotate = (cardIndex - 1.5) * 2.1 * dir
+  // Desktop lands row by row, alternating columns; mobile follows stacked reading order.
+  const desktopOrder =
+    side === 'left'
+      ? columnIndex + Math.min(columnIndex, rightCount)
+      : columnIndex + Math.min(columnIndex + 1, leftCount)
 
   return (
-    <motion.li
+    <li
       data-team-card=""
-      initial={{ x: fanX, y: fanY, rotate: fanRotate, scale: 0.94, opacity: 0 }}
-      animate={
-        revealed
-          ? { x: 0, y: 0, rotate: 0, scale: 1, opacity: 1 }
-          : { x: fanX, y: fanY, rotate: fanRotate, scale: 0.94, opacity: 0 }
+      data-team-side={side}
+      style={
+        {
+          '--team-dir': side === 'left' ? -1 : 1,
+          '--team-order-mobile': domIndex,
+          '--team-order-desktop': desktopOrder,
+        } as TeamCardStyle
       }
-      transition={{ ...CARD_SPRING, delay: Math.min(cardIndex * 0.04, 0.24) }}
       className={cn(
-        'flex items-center gap-3.5 rounded-2xl border p-3.5 transition-colors',
+        'nnrg-team-card flex items-center gap-3.5 rounded-2xl border p-3.5 transition-colors',
         isTba
           ? 'border-dashed border-[#E5DDDF] bg-[#FAF8F5]/70 dark:border-white/15 dark:bg-white/[0.03]'
           : 'border-[#E5DDDF] bg-[#FAF8F5]/90 dark:border-white/12 dark:bg-white/[0.06]',
@@ -104,37 +105,29 @@ function MotionPersonCard({
           </a>
         )}
       </div>
-    </motion.li>
+    </li>
   )
 }
 
-function MotionBookPage({
+function BookPage({
   spec,
   folio,
-  pageOffset,
-  direction,
-  revealed,
+  side,
+  startIndex,
+  leftCount,
+  rightCount,
 }: {
   spec: TeamPageSpec
   folio: string
-  pageOffset: number
-  direction: number
-  revealed: boolean
+  side: 'left' | 'right'
+  startIndex: number
+  leftCount: number
+  rightCount: number
 }) {
-  const dir = direction >= 0 ? 1 : -1
-  let runningIndex = pageOffset
+  let runningIndex = 0
 
   return (
-    <motion.div
-      initial={{ x: dir * (pageOffset === 0 ? -14 : 14), y: 14, scale: 0.98, opacity: 0 }}
-      animate={
-        revealed
-          ? { x: 0, y: 0, scale: 1, opacity: 1 }
-          : { x: dir * (pageOffset === 0 ? -14 : 14), y: 14, scale: 0.98, opacity: 0 }
-      }
-      transition={{ ...PAGE_SPRING, delay: pageOffset === 0 ? 0 : 0.05 }}
-      className="nnrg-glass-panel flex h-full flex-col justify-between rounded-[24px] p-6 sm:p-7"
-    >
+    <div className="nnrg-glass-panel flex h-full flex-col justify-between rounded-[24px] p-6 sm:p-7">
       <div>
         <div className="border-b border-[#E5DDDF] pb-4 dark:border-white/12">
           <h3 className="text-xl font-bold tracking-tight text-[#171417] dark:text-[#F8F3F5]">
@@ -151,14 +144,16 @@ function MotionBookPage({
               </h4>
               <ul className="space-y-2.5">
                 {g.people.map((p, i) => {
-                  const idx = runningIndex++
+                  const columnIndex = runningIndex++
                   return (
-                    <MotionPersonCard
+                    <TeamCard
                       key={`${g.h}-${i}`}
                       p={p}
-                      cardIndex={idx}
-                      direction={direction}
-                      revealed={revealed}
+                      side={side}
+                      columnIndex={columnIndex}
+                      domIndex={startIndex + columnIndex}
+                      leftCount={leftCount}
+                      rightCount={rightCount}
                     />
                   )
                 })}
@@ -172,7 +167,7 @@ function MotionBookPage({
         <span>Tech Fest 2027</span>
         <span className="tabular-nums">{folio}</span>
       </footer>
-    </motion.div>
+    </div>
   )
 }
 
@@ -182,41 +177,38 @@ export function TeamMotionSpread({
   right,
   leftFolio,
   rightFolio,
-  direction,
-  revealed,
 }: {
   sectionKey: string
   left: TeamPageSpec
   right: TeamPageSpec
   leftFolio: string
   rightFolio: string
-  direction: number
-  revealed: boolean
 }) {
-  const leftCount = left.groups.reduce((sum, g) => sum + g.people.length, 0)
+  const leftCount = countPeople(left)
+  const rightCount = countPeople(right)
 
   return (
-    <MotionConfig reducedMotion="user">
-      <div
-        key={sectionKey}
-        data-team-layout="fanned-grid"
-        className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:gap-6"
-      >
-        <MotionBookPage
-          spec={left}
-          folio={leftFolio}
-          pageOffset={0}
-          direction={direction}
-          revealed={revealed}
-        />
-        <MotionBookPage
-          spec={right}
-          folio={rightFolio}
-          pageOffset={leftCount}
-          direction={direction}
-          revealed={revealed}
-        />
-      </div>
-    </MotionConfig>
+    <div
+      key={sectionKey}
+      data-team-layout="magnetic-grid"
+      className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:gap-6"
+    >
+      <BookPage
+        spec={left}
+        folio={leftFolio}
+        side="left"
+        startIndex={0}
+        leftCount={leftCount}
+        rightCount={rightCount}
+      />
+      <BookPage
+        spec={right}
+        folio={rightFolio}
+        side="right"
+        startIndex={leftCount}
+        leftCount={leftCount}
+        rightCount={rightCount}
+      />
+    </div>
   )
 }
