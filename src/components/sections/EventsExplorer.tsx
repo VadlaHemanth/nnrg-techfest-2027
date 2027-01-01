@@ -98,7 +98,7 @@ interface EventsExplorerProps {
   design?: number
 }
 
-export function EventsExplorer({ standalone = false, design = 1 }: EventsExplorerProps) {
+export function EventsExplorer({ standalone = false }: EventsExplorerProps) {
   const navigate = useNavigate()
   const location = useLocation()
   const { deptId } = useParams()
@@ -128,7 +128,7 @@ export function EventsExplorer({ standalone = false, design = 1 }: EventsExplore
           if (savedOnly && !ids.includes(event.id)) return false
           if (!q) return true
           const d = DEPARTMENT_BY_ID[event.dept]
-          return [event.name, d.name, d.fullName, event.fee, event.team, event.date]
+          return [event.name, event.code, d.name, d.fullName, event.fee, event.team, event.date]
             .join(' ')
             .toLowerCase()
             .includes(q)
@@ -258,7 +258,6 @@ export function EventsExplorer({ standalone = false, design = 1 }: EventsExplore
             visibleCount={visibleCount}
             onShowMore={showMore}
             title={savedOnly ? 'Saved Events' : dept?.fullName ?? 'All Events'}
-            design={design}
           />
         ) : (
           <div className="py-16">

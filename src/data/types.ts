@@ -14,6 +14,7 @@ export interface Department {
 
 export interface FestEvent {
   id: string
+  code: string
   dept: DeptId
   name: string
   poster: string
