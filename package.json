@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs",
+    "build:designs": "NNRG_DESIGN_PREVIEW=1 npm run build",
+    "release:designs": "node scripts/release-designs.mjs",
     "preview": "sirv dist --port 4187 --host 127.0.0.1 --dev",
     "lint": "eslint .",
     "typecheck": "tsc -b",
