@@ -2,13 +2,36 @@ import { expect, test } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync } from 'node:fs'
 
+const previewBuild = () => readdirSync('dist/assets').some(name => /^DesignPreview-.*\.js$/.test(name))
+
+test('all five event layouts keep touch targets on screen at 320px', async ({ page, isMobile }) => {
+  test.skip(isMobile || !previewBuild(), 'Sizes the local comparison frame explicitly')
+  await page.setViewportSize({ width: 320, height: 720 })
+  await page.goto('/events?designs=1&fx=lite', { waitUntil: 'domcontentloaded' })
+  const site = page.frameLocator('#design-site')
+  const deck = site.locator('[data-deck-ready]')
+  for (let events = 1; events <= 5; events++) {
+    await page.getByRole('button', { name: new RegExp('^Events ' + events + ' ·') }).click()
+    await expect(deck).toHaveAttribute('data-event-design', String(events))
+    await expect(deck.locator('[data-deck-card]')).toHaveCount(6)
+    await expect(deck.locator('.deck-pager, [class*=arrow], [class*=chevron]')).toHaveCount(0)
+    const targets = deck.locator('.event-card :is(.event-poster, .event-bookmark, .event-actions a)')
+    await expect(targets).toHaveCount(24)
+    expect(await targets.evaluateAll(items => items.every(item => {
+      const box = item.getBoundingClientRect()
+      return box.width >= 44 && box.height >= 44 && box.left >= 0 && box.right <= innerWidth
+    })), 'Events ' + events).toBe(true)
+    expect(await site.locator('html').evaluate(root => root.scrollWidth)).toBe(320)
+  }
+})
+
 test('only the local comparison build switches layouts, keeping independent selections across routes', async ({ page, isMobile }) => {
   test.setTimeout(150000)
   const errors: string[] = []
   page.on('pageerror', e => errors.push(e.message))
   await page.goto('/?designs=1&eventsDesign=5&teamDesign=3#departments', { waitUntil: 'domcontentloaded' })
   const picker = page.getByRole('complementary', { name: 'Design picker' })
-  if (!readdirSync('dist/assets').some(name => /^DesignPreview-.*\.js$/.test(name))) {
+  if (!previewBuild()) {
     const active = JSON.parse(readFileSync('designs.json', 'utf8'))
     await expect(page.locator('[data-event-design]')).toHaveAttribute('data-event-design', String(active.events))
     await expect(page.locator('#team')).toHaveAttribute('data-team-design', String(active.team))

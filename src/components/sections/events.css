@@ -330,7 +330,7 @@
         'date byline save'
         'date title  save'
         'art  facts  facts'
-        'art  links  links' / 27% minmax(0, 1fr) auto;
+        'art  links  links' / max(80px, 27%) minmax(0, 1fr) auto;
       padding: 16px 0;
       column-gap: 12px;
     }
@@ -511,7 +511,7 @@
         'art byline save'
         'art title  save'
         'art facts  facts'
-        'links links links' / 26% minmax(0, 1fr) auto;
+        'links links links' / max(80px, 26%) minmax(0, 1fr) auto;
     }
     .event-card:has(.event-poster[aria-expanded=true]) {
       grid-template:
