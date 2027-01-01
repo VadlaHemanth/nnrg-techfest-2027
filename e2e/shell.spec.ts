@@ -43,6 +43,26 @@ test('shell title keeps NNRG above TECH FEST, with the year on line two or three
 test.describe('touch viewport', () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 680 } })
 
+  test('the first campus photo keeps its size through hydration', async ({ page }) => {
+    let release!: () => void
+    const held = new Promise<void>(resolve => { release = resolve })
+    await page.route(/\/assets\/index-.*\.js$/, async route => {
+      await held
+      await route.continue()
+    })
+    await page.goto('/?fx=lite', { waitUntil: 'commit' })
+    const photo = page.locator('.hero-world')
+    const before = await photo.boundingBox()
+    release()
+    await ready(page)
+    const after = await photo.boundingBox()
+    expect(before).not.toBeNull()
+    expect(after).not.toBeNull()
+    for (const key of ['x', 'y', 'width', 'height'] as const) {
+      expect(Math.abs(after![key] - before![key])).toBeLessThan(1)
+    }
+  })
+
   test('toolbar resize keeps the photo and scrim still and rotation recomposes the scene', async ({ page, browserName }) => {
     if (browserName === 'chromium') {
       const session = await page.context().newCDPSession(page)

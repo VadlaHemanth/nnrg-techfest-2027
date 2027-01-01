@@ -186,6 +186,13 @@ html.dark .nnrg-page-vignette {
 }
 @supports (height: 100svh) {
   .nnrg-hero-track { --campus-height: 100lvh; --campus-safe: 100svh; }
+  /* Reserve room for a collapsing touch toolbar before the photo paints.
+     The viewport lock then freezes this size instead of enlarging the photo. */
+  @media (any-pointer: coarse), (pointer: coarse) {
+    .nnrg-hero-track {
+      --campus-height: max(100lvh, min(114svh, 100svh + 96px));
+    }
+  }
 }
 .campus-controls {
   height: var(--campus-safe);
