@@ -240,13 +240,14 @@ export function EventsExplorer({ standalone = false }: EventsExplorerProps) {
               tone={savedOnly ? 'cherry' : 'default'}
               icon={<Bookmark className="size-4" fill={savedOnly ? 'currentColor' : 'none'} />}
               disabled={!hydrated}
-              aria-label={`Saved (${ids.length})`}
+              aria-label={`Saved ${ids.length}`}
               aria-pressed={savedOnly}
               onClick={() => update({ view: savedOnly ? 'all' : 'saved' })}
               className="event-saved"
             >
               <span className="event-saved-label">
-                <span>Saved</span>
+                {/* The accessible name ("Saved 0") matches the visible text. */}
+                <span>Saved</span>{' '}
                 <span className="event-saved-count tabular-nums">{ids.length}</span>
               </span>
             </Button>

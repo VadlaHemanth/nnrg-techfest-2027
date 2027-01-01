@@ -58,7 +58,7 @@ test('search and Saved reach the last event without cycling or expansion', async
   await page.getByRole('button', { name: 'Save Devinette' }).click()
   await page.getByRole('button', { name: 'Clear filters' }).click()
   await expect(cards).toHaveCount(6)
-  await page.getByRole('button', { name: 'Saved (1)', exact: true }).click()
+  await page.getByRole('button', { name: 'Saved 1', exact: true }).click()
   await expect(cards).toHaveCount(1)
   await expect(cards).toContainText('Devinette')
   await expect(cards.locator('.event-stub')).toHaveCount(1)
