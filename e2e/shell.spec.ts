@@ -41,7 +41,7 @@ test('shell title keeps NNRG above TECH FEST, with the year on line two or three
 })
 
 test.describe('touch viewport', () => {
-  test.use({ hasTouch: true, viewport: { width: 390, height: 740 } })
+  test.use({ hasTouch: true, viewport: { width: 390, height: 680 } })
 
   test('toolbar resize keeps the photo and scrim still and rotation recomposes the scene', async ({ page, browserName }) => {
     if (browserName === 'chromium') {
@@ -69,7 +69,7 @@ test.describe('touch viewport', () => {
     const initial = await measure()
     expect(initial).toMatchObject({ header: 0, covered: true, centered: true, clear: true })
     if (browserName === 'chromium') expect(initial.logo).toBeGreaterThanOrEqual(46)
-    for (const height of [780, 820, 740]) {
+    for (const height of [700, 760, 680]) {
       await page.setViewportSize({ width: 390, height })
       expect(await measure()).toEqual(initial)
     }

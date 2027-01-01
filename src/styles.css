@@ -187,7 +187,10 @@ html.dark .nnrg-page-vignette {
 @supports (height: 100svh) {
   .nnrg-hero-track { --campus-height: 100lvh; --campus-safe: 100svh; }
 }
-.campus-controls { height: var(--campus-safe); }
+.campus-controls {
+  height: var(--campus-safe);
+  container: campus-controls / size;
+}
 .hero-overlay-wrap {
   position: absolute;
   inset: 0;
@@ -260,7 +263,7 @@ html.dark .nnrg-page-vignette {
 }
 
 .campus-actions {
-  bottom: env(safe-area-inset-bottom, 0px);
+  bottom: env(safe-area-max-inset-bottom, env(safe-area-inset-bottom, 0px));
   padding-bottom: 20px;
   gap: 4px;
 }
@@ -316,12 +319,14 @@ html.dark .nnrg-page-vignette {
 /* Keep NNRG on its own line even when the sky is shallow. */
 @media (orientation: landscape) and (max-height: 649px), (min-aspect-ratio: 19/10) {
   .hero-type-position {
-    font-size: min(10.1vw, (var(--campus-height) * 0.35 - var(--header-h) - 9px) / 1.78,
-      max(20px, (var(--campus-height) - var(--header-h) - 61px - 25.25vw) / 1.8));
+    --sky-font-size: max(16px, (var(--campus-height) * 0.35 - var(--header-h) - 9px) / 1.78);
+    /* 23.65vw covers the sign-to-steps distance at 1.255×. Reserve it
+       above the safe action position, even with extra photo below it. */
+    font-size: min(10.1vw, var(--sky-font-size),
+      max(18px, (var(--campus-safe) - var(--header-h) - 64px - 23.65vw
+        - env(safe-area-max-inset-bottom, env(safe-area-inset-bottom, 0px))) / 1.76));
   }
-  .campus-actions { padding-bottom: 8px; gap: 0; }
-  .hero-reveal { order: -1; }
-  .hero-scroll-cue { display: none; }
+  html.motion-off .hero-type-position { font-size: min(10.1vw, var(--sky-font-size)); }
 }
 /* The steps sit 315px below the sign in the 1672px master. Keep them
    above Explore at rest. At 1.255× the pillars can already be centred,
@@ -330,22 +335,33 @@ html.dark .nnrg-page-vignette {
   .hero-world {
     --steps-height: calc(100vw * 315 / 1672);
     --sign-y: clamp(var(--campus-height) * 0.2, var(--campus-height) - 64px - var(--steps-height), var(--campus-height) * var(--sign));
-    --sky-font-size: calc((var(--sign-y) - var(--header-h) - 9px) / 1.76);
     top: var(--sign-y);
   }
   .hero-type-position {
+    --sky-font-size: calc((var(--sign-y) - var(--header-h) - 9px) / 1.76);
     font-size: min(var(--sky-font-size),
       max(var(--campus-height) * 0.06, (var(--campus-height) - var(--header-h) - 76px - var(--steps-height) * 1.255) / 1.76));
   }
-  html.motion-off .hero-type-position { font-size: var(--sky-font-size); }
 }
-@media (max-height: 700px) {
+/* Size the controls against the stable frame. A toolbar crossing 700px
+   must not add/remove a row or move the button during a swipe. */
+@container campus-controls (max-height: 700px) or (min-aspect-ratio: 19/10) {
   .campus-actions { padding-bottom: 8px; gap: 0; }
   .hero-scroll-cue { display: none; }
 }
-@media (orientation: landscape) and (max-height: 480px) {
+@container campus-controls ((orientation: landscape) and (max-height: 649px)) or (min-aspect-ratio: 19/10) {
+  .hero-reveal { order: -1; }
+}
+@container campus-controls (orientation: landscape) and (max-height: 480px) {
   .campus-actions a { height: 40px; padding-inline: 18px; font-size: 14px; }
   .hero-reveal { min-height: 40px; }
+}
+@supports not (container-type: size) {
+  @media (max-height: 700px), (min-aspect-ratio: 19/10) {
+    .campus-actions { padding-bottom: 8px; gap: 0; }
+    .hero-scroll-cue { display: none; }
+    .hero-reveal { order: -1; }
+  }
 }
 @media (scripting: none), (prefers-reduced-motion: reduce) {
   .hero-reveal { display: none; }
