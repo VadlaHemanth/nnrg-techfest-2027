@@ -149,9 +149,37 @@ export function useScrollMemory() {
       if (previous.current?.isConnected) previous.current.focus({ preventScroll: true })
       previous.current = null
     })
+    // Sections below the fold skip layout until the jump makes them render.
+    // Their real height then pushes the target down, so keep the target at
+    // the header until the layout settles or the visitor takes over.
+    const settle = new AbortController()
+    if (id && !filtering && !restore) {
+      const main = document.getElementById('main')
+      const target = document.getElementById(id)
+      if (main && target && typeof ResizeObserver !== 'undefined') {
+        const follow = new ResizeObserver(() => {
+          if (Math.abs(target.getBoundingClientRect().top - anchoredTop()) > 2) target.scrollIntoView({ behavior: 'instant' })
+        })
+        const anchoredTop = () => parseFloat(getComputedStyle(target).scrollMarginTop) || 0
+        follow.observe(main)
+        const stop = () => {
+          follow.disconnect()
+          settle.abort()
+        }
+        const timer = window.setTimeout(stop, 1500)
+        settle.signal.addEventListener('abort', () => {
+          follow.disconnect()
+          clearTimeout(timer)
+        })
+        for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
+          window.addEventListener(type, stop, { passive: true, signal: settle.signal })
+        }
+      }
+    }
     document.addEventListener('click', remember, true)
     window.addEventListener('pagehide', save)
     return () => {
+      settle.abort()
       pending.abort()
       observer.disconnect()
       cancelAnimationFrame(frame)
