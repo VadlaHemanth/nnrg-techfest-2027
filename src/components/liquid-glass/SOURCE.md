@@ -8,4 +8,4 @@
   ```
 - Installed dependencies: `@ui-sdk/core@0.1.0-beta.13`, `@ui-sdk/react@0.1.0-beta.13` (plus `three` for `controls/Switch`).
 - License: MIT (Copyright (c) 2026 Bilal Abdullah Gürşen).
-- Policy: Every component file in `src/components/liquid-glass/` is preserved verbatim from the official registry. Custom wrappers, fallbacks, and Black Cherry styling live strictly in `src/components/ui/` and `src/styles.css`.
+- Local engine adaptation in `engine.ts` keeps the first draw behind GPU fences during startup, allows the app to opt out of speculative shader compilation, and releases the detached context on cancellation. The frost loops take the same 32 samples using a uniform bound to avoid driver unrolling. Preserve these changes when updating the registry copy.

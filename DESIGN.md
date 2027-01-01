@@ -74,7 +74,7 @@ Single coherent scale: `4 / 8 / 12 / 16 / 24 / 32 / 48 / 64 / 96` px.
 | Bookmark Feedback | Status toast with Undo | `role="status"` toast with Undo | Single feedback animation |
 
 ### Rules Enforced
-- Files inside `src/components/liquid-glass/` are verbatim upstream MIT copies and are **never edited**.
+- Preserve upstream MIT components verbatim except for the renderer lifecycle and startup adaptation documented in `src/components/liquid-glass/SOURCE.md`.
 - All wrappers live in `src/components/ui/`.
 - No WebGL lens inside repeating catalogue grids.
 - Icon-only controls always carry `aria-label`.

@@ -56,9 +56,11 @@ export function prepareRenderer(engine: GlassEngine) {
 
   // Batch compatible programs before the first component commit. Clear
   // tracks, moving lenses and tinted buttons do not all use the same shader.
-  engine.prepare([])
-  engine.prepare(['face', 'lit', 'tab', 'pass'])
-  if (document.querySelector('#departments')) engine.prepare(['frame', 'bend', 'pass'])
+  // The FAQ needs a radial bend without a face. The header menu and the
+  // dialog need a frame with a face. Cover both in the two startup programs
+  // so a refresh doesn't compete with another cold compile just after reveal.
+  engine.prepare(document.querySelector('#faq') ? ['bend', 'pass'] : [])
+  engine.prepare(['face', 'lit', 'tab', 'frame', 'bend', 'pass'])
 }
 
 // Only run while the curtain or switch feedback is up. Draw at most one
@@ -66,7 +68,9 @@ export function prepareRenderer(engine: GlassEngine) {
 // its drawn callback, after successful submission, never on module load.
 export function paintNextGlass(): boolean {
   const engine = renderer
-  if (!engine) return false
+  // Do not dirty the same offscreen surface again while its GPU fence is
+  // pending, or scan every host's layout on frames that cannot draw yet.
+  if (!engine || engine.pendingCopy()) return false
   const hosts = document.querySelectorAll<HTMLElement>('[data-glass-host]')
   let complete = !!hosts.length
   for (const host of hosts) {

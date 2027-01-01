@@ -26,7 +26,8 @@ function probeOnPage() {
 
 // Some browsers expose OffscreenCanvas but cannot create WebGL2 in a
 // worker. Check the page once in that case, never after software or timeout.
-export async function checkGraphics(): Promise<boolean> {
+export async function checkGraphics(signal: AbortSignal): Promise<boolean> {
+  if (signal.aborted) return false
   if (typeof OffscreenCanvas === 'undefined' || typeof Worker === 'undefined') {
     return probeOnPage()
   }
@@ -34,20 +35,23 @@ export async function checkGraphics(): Promise<boolean> {
     const result = await new Promise<boolean | null>((resolve) => {
       const worker = new ProbeWorker()
       const finish = (value: boolean | null) => {
+        signal.removeEventListener('abort', cancel)
         clearTimeout(timeout)
         worker.terminate()
         resolve(value)
       }
-      const timeout = setTimeout(() => finish(false), 2000)
+      const cancel = () => finish(false)
+      const timeout = setTimeout(cancel, 2000)
+      signal.addEventListener('abort', cancel, { once: true })
       worker.onmessage = event => finish(event.data)
       worker.onerror = event => {
         event.preventDefault()
         finish(null)
       }
     })
-    return result ?? probeOnPage()
+    return !signal.aborted && (result ?? probeOnPage())
   } catch {
-    return probeOnPage()
+    return !signal.aborted && probeOnPage()
   }
 }
 

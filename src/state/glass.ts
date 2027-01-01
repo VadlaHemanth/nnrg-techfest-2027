@@ -20,30 +20,18 @@ let userPref: GlassPreference | null = null
 let graphics: boolean | undefined
 let checking = false
 let probe: Promise<boolean> | undefined
+let lifetime = new AbortController()
 const listeners = new Set<() => void>()
 
 function eligible() {
-  return graphics !== false && userPref !== 'off' && !forcedLite && !reducedTransparency &&
+  return !lifetime.signal.aborted && graphics !== false && userPref !== 'off' && !forcedLite && !reducedTransparency &&
     getMotionEnabled() && typeof IntersectionObserver !== 'undefined' && !constrainedDevice(navigator)
-}
-
-// The engine draws on a detached canvas. A loss there never bubbles to window.
-// Its public canRead binding is cleared before it removes the hosts' ready flags.
-function watchEngine(engine: typeof import('@/components/liquid-glass/engine')) {
-  const header = document.querySelector('header')
-  if (!header) return
-  const observer = new MutationObserver(() => {
-    if (engine.canRead) return
-    observer.disconnect()
-    setGlassDegraded(true)
-  })
-  observer.observe(header, { subtree: true, attributeFilter: ['data-glass-ready'] })
 }
 
 async function upgrade() {
   try {
     if (!eligible()) return
-    probe ??= checkGraphics()
+    probe ??= checkGraphics(lifetime.signal)
     if (!(await probe)) {
       graphics = false
       return
@@ -52,7 +40,14 @@ async function upgrade() {
     if (!eligible()) return
     const engine = await import('@/components/liquid-glass/engine')
     if (!eligible()) return
-    const renderer = engine.getGlassEngine()
+    const renderer = engine.getGlassEngine({
+      signal: lifetime.signal,
+      preparing: () => document.documentElement.hasAttribute('data-campus-loading'),
+      // This detached canvas can be lost before a single ready attribute exists.
+      onLoss: () => setGlassDegraded(true),
+      // Our controls announce the parts they need. Skip speculative all-feature shaders.
+      precompileAll: false,
+    })
     if (!renderer) {
       graphics = false
       return
@@ -66,11 +61,11 @@ async function upgrade() {
     await import('@/components/liquid-glass/glass-layer')
     if (!eligible()) return
     graphics = Boolean(engine.canRead)
-    if (graphics) watchEngine(engine)
   } catch {
     graphics = false
   } finally {
     checking = false
+    if (graphics === false) lifetime.abort()
     recompute()
   }
 }
@@ -112,6 +107,11 @@ function ensureInit() {
     recompute()
   })
   subscribeMotion(recompute)
+  // A discarded document can overlap the next page's GPU startup. A cached
+  // document needs its existing surfaces again when the user returns.
+  window.addEventListener('pagehide', event => {
+    if (!event.persisted) lifetime.abort()
+  })
   window.addEventListener('webglcontextlost', () => setGlassDegraded(true), true)
   window.addEventListener('storage', (event) => {
     if (event.key === STORAGE_KEY || event.key === null) {
@@ -148,6 +148,11 @@ export function setGlassDegraded(degraded: boolean): void {
   if (typeof window === 'undefined') return
   ensureInit()
   graphics = degraded ? false : undefined
+  if (degraded) lifetime.abort()
+  else if (lifetime.signal.aborted) {
+    lifetime = new AbortController()
+    probe = undefined
+  }
   recompute()
 }
 

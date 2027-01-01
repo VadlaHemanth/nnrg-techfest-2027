@@ -367,6 +367,8 @@ export type GlassView = {
 export type GlassPart = 'face' | 'tab' | 'frame' | 'bend' | 'pass' | 'drops' | 'blob' | 'near' | 'lit'
 
 export type GlassEngine = {
+  /** A covered surface is drawn but its canvas copy still awaits the GPU. */
+  pendingCopy: () => boolean
   add: (view: GlassView) => void
   remove: (view: GlassView) => void
   /**
@@ -1118,6 +1120,7 @@ uniform float uBorderWidth, uBorderAlpha;
 uniform float uOutlineWidth;
 uniform sampler2D uBack, uFront;
 uniform float uTextured, uRefract, uMag, uDisp, uBlurCenter, uBlurEdge, uBlurShift, uFrost, uFrostBlur, uFrostMix;
+uniform int uFrostSamples;
 uniform float uFrostEdge, uSaturation, uBendCurve, uEdgeBand;
 #ifdef BEND
 uniform vec2 uRadial;
@@ -1371,7 +1374,7 @@ vec3 tabSeen(vec2 p, vec2 h) {
   float lod = max(log2(sigma * 0.8 * uUnit) - 0.5, 0.0);
   vec3 sum = vec3(0.0);
   float total = 0.0;
-  for (int i = 0; i < 32; i++) {
+  for (int i = 0; i < uFrostSamples; i++) {
     float f = float(i) + 0.5;
     float r = sqrt(f / 32.0) * 2.5 * sigma;
     float a = f * 2.39996323;
@@ -1569,7 +1572,7 @@ float height(vec2 p, float bevel) {
   float lod = max(log2(sigma * 0.8 * uUnit) - 0.5, 0.0);
   vec3 sum = vec3(0.0);
   float total = 0.0;
-  for (int i = 0; i < 32; i++) {
+  for (int i = 0; i < uFrostSamples; i++) {
     float f = float(i) + 0.5;
     float r = sqrt(f / 32.0) * 2.5 * sigma;
     float a = f * 2.39996323;
@@ -1611,7 +1614,7 @@ float kept(int colour) {
   float lod = max(log2(sigma * 0.8 * uUnit) - 0.5, 0.0);
   vec3 sum = vec3(0.0);
   float total = 0.0;
-  for (int i = 0; i < 32; i++) {
+  for (int i = 0; i < uFrostSamples; i++) {
     float f = float(i) + 0.5;
     float r = sqrt(f / 32.0) * 2.5 * sigma;
     float a = f * 2.39996323;
@@ -2380,9 +2383,22 @@ void main() {
 }
 `
 
-function createEngine(): GlassEngine | null {
+type EngineOptions = {
+  signal?: AbortSignal
+  /** While the app covers its controls, a gesture or a slow load needn't force a cold GPU draw. */
+  preparing?: () => boolean
+  onLoss?: () => void
+  precompileAll?: boolean
+}
+
+function createEngine({ signal, preparing = () => false, onLoss, precompileAll = true }: EngineOptions = {}): GlassEngine | null {
   const glCanvas = document.createElement('canvas')
-  const gl = glCanvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false })
+  // A startup draw stays on this detached sheet across frames until its fence
+  // signals. place() explicitly invalidates the old sheet before reusing it.
+  const gl = glCanvas.getContext('webgl2', {
+    alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false,
+    preserveDrawingBuffer: preparing(),
+  })
   if (!gl) return null
   const compile = (type: number, src: string) => {
     const s = gl.createShader(type)
@@ -2786,15 +2802,15 @@ function createEngine(): GlassEngine | null {
   /**
    * What a need takes with it: a frame and a tab bar's lens are drawn by the code of a face, the kit's
    * own light makes all of the glass that has none and lies under a frame, and glass that bends is
-   * rounded as it was only beside the code of the frost's own pass. (Where a program cannot compile
-   * beside the page, every one made holds it up: there are two, with a face and without, and both have every part.)
+   * rounded as it was only beside the code of the frost's own pass. With speculative compilation
+   * enabled and no parallel compilation, build both full programs up front.
    */
-  const whole = (need: number) => (!beside ? (need & FACED ? EVERY : EVERY & ~FACED) : need | (need & FACED ? PARTS.face : PARTS.lit) | (need & PARTS.frame ? PARTS.lit : 0) | (need & PARTS.bend ? PARTS.pass : 0))
+  const whole = (need: number) => (!beside && precompileAll ? (need & FACED ? EVERY : EVERY & ~FACED) : need | (need & FACED ? PARTS.face : PARTS.lit) | (need & PARTS.frame ? PARTS.lit : 0) | (need & PARTS.bend ? PARTS.pass : 0))
   /** The parts a pixel pays for even where they do nothing (the shape is worked out many times over): the others cost only their compiling. */
   const DEAR = PARTS.drops | PARTS.blob | PARTS.near
   /** A program in use, and what is kept of it: where its uniforms are and what they hold. `reads`: it is set to read a frost that was kept (KEEP). `warm`: it has drawn. */
   type Drawing = { program: WebGLProgram; at: Map<string, WebGLUniformLocation | null>; held: Map<string, [number, number, number, number]>; frostPassAt: WebGLUniformLocation | null; frostPassHeld: number; keptAt: WebGLUniformLocation | null; reads: boolean; origin: WebGLUniformLocation | null; warm: boolean }
-  /** A program that has been started: `ready` once it has linked and been put in use, null if it could not be. `sync`: the GPU has its first draw behind it once this is signalled. */
+  /** A program that has been started: `ready` once it has linked and been put in use, null if it could not be. `sync` fences the link (without KHR) or the first draw. */
   type Program = { parts: number; started: WebGLProgram; shader: WebGLShader; ready?: Drawing | null; sync?: WebGLSync | null }
   const programs = new Map<number, Program>()
   /** What each need is drawn with; asked anew when another program is ready. */
@@ -2818,6 +2834,9 @@ function createEngine(): GlassEngine | null {
     gl.bindAttribLocation(started, attr, 'a')
     gl.linkProgram(started)
     const p: Program = { parts, started, shader }
+    // Without a completion query, let the GPU process the link before asking
+    // for LINK_STATUS. The same non-blocking poll guards the warm draw below.
+    if (!beside && preparing()) p.sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
     programs.set(parts, p)
     return p
   }
@@ -2836,6 +2855,9 @@ function createEngine(): GlassEngine | null {
     chosen.clear()
     const of = p.started
     gl.useProgram(of)
+    // Keep all 32 spiral samples in order, but don't make the driver unroll
+    // each copy of the blur and radial-bend code at link or first draw.
+    gl.uniform1i(gl.getUniformLocation(of, 'uFrostSamples'), 32)
     gl.uniform1i(gl.getUniformLocation(of, 'uBack'), 0)
     gl.uniform1i(gl.getUniformLocation(of, 'uFront'), 1)
     gl.uniform1i(gl.getUniformLocation(of, 'uAround'), 2)
@@ -2854,15 +2876,16 @@ function createEngine(): GlassEngine | null {
     }
     return best
   }
-  /** It has drawn, and the GPU has that behind it (or it can never be used). The answer changes between frames only. */
-  const warmed = (p: Program) => {
+  // Several views can share this fence. Poll once per frame or idle tick,
+  // never inside the nested per-view program selection loops.
+  const poll = (p: Program) => {
     if (p.sync && gl.getSyncParameter(p.sync, gl.SYNC_STATUS) === gl.SIGNALED) {
       gl.deleteSync(p.sync)
       p.sync = null
       chosen.clear()
     }
-    return p.ready === null || (!!p.ready?.warm && !p.sync)
   }
+  const warmed = (p: Program) => p.ready === null || (!!p.ready?.warm && !p.sync)
   /**
    * What a frame that needs these parts is drawn with: its own program, or until that one is ready
    * the lightest that has its parts among others. Where none is, the frame waits, for one that is
@@ -2953,13 +2976,25 @@ function createEngine(): GlassEngine | null {
   const warm = (p: Program) => {
     const it = take(p)
     if (!it) return
+    // While covered, the actual textured draw is fenced below. A dummy pixel
+    // with different textures can compile an extra pipeline without warming it.
+    if (preparing()) {
+      it.warm = true
+      return
+    }
     use(it)
+    // Match the actual draw's mipmapped backdrop and surroundings, flat
+    // foreground and scissor. Drivers can specialize on sampler state, making
+    // an all-flat warm draw compile a second pipeline at the first canvas copy.
     for (const unit of [gl.TEXTURE2, gl.TEXTURE1, gl.TEXTURE0]) {
       gl.activeTexture(unit)
-      gl.bindTexture(gl.TEXTURE_2D, blank.front)
+      gl.bindTexture(gl.TEXTURE_2D, unit === gl.TEXTURE1 ? blank.front : blank.back)
     }
     gl.viewport(0, 0, 1, 1)
+    gl.enable(gl.SCISSOR_TEST)
+    gl.scissor(0, 0, 1, 1)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
+    gl.disable(gl.SCISSOR_TEST)
     p.sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
     gl.flush()
     it.warm = true
@@ -2984,7 +3019,7 @@ function createEngine(): GlassEngine | null {
     const cold = [...programs.values()].filter((p) => p.sync || (p.ready !== null && !p.ready?.warm && (tries < FOLLOW.tries || !lasts(p))))
     return cold.find((p) => p.sync) ?? cold.find((p) => !lasts(p) && finished(p)) ?? cold.find((p) => !lasts(p)) ?? cold[0]
   }
-  const toStart = () => (beside ? LAST.filter((it) => !programs.has(it)) : [])
+  const toStart = () => (beside && precompileAll ? LAST.filter((it) => !programs.has(it)) : [])
   /** Glass in sight still waits for a program of its own: nothing else is made until it has been drawn. (`held`: it did on the last frame.) */
   const holding = () => [...early.keys()].some((v) => v.visible)
   let held = false
@@ -3012,8 +3047,15 @@ function createEngine(): GlassEngine | null {
       if (dead) return listen(false)
       // (Glass that has come into sight since goes first: it calls again once it has been let go, see `waits`.)
       if (holding()) return
+      if (preparing() || copying) return follow()
       // (Nobody looks at the page: no glass is drawn on it either.)
       if (document.hidden) return document.addEventListener('visibilitychange', follow, { once: true })
+      // The mixer's framebuffer check can synchronize with an unfinished draw.
+      const waiting = [...programs.values()].find((it) => it.sync)
+      if (waiting) {
+        poll(waiting)
+        if (waiting.sync) return follow()
+      }
       if (mixer && !mixer.sure && compiled(mixer.program)) mixes()
       const last = toStart()
       if (following.length) {
@@ -3026,7 +3068,7 @@ function createEngine(): GlassEngine | null {
       } else {
         const now = performance.now()
         const p = toWarm()
-        if (p?.sync) warmed(p)
+        if (p?.sync) poll(p)
         else if (p && finished(p)) {
           first ||= now
           // (A mouse on its way over a page where nothing moves is no reason to wait for those that were asked for.)
@@ -3112,6 +3154,7 @@ function createEngine(): GlassEngine | null {
   // (A finger that comes down does not count as an activation of the page until it lets go.)
   const touched = () => pressed || navigator.userActivation?.hasBeenActive !== false
   const comesWithPage = (v: GlassView) => {
+    if (preparing()) return true
     if (!beside || touched() || v.parts?.includes('frame')) return false
     const page = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
     return !page?.loadEventEnd || performance.now() - page.loadEventEnd < HOLD.after
@@ -3129,7 +3172,7 @@ function createEngine(): GlassEngine | null {
     // (Out of sight nothing is drawn: it is let go, or waits, with the glass it comes into sight with.)
     if (!e || !v.visible) return false
     e.since ||= now || 1
-    if (!hurried && (unready(needFor(v)) || inSightUnready()) && now - e.since < HOLD.most) return true
+    if ((preparing() || (!hurried && now - e.since < HOLD.most)) && (unready(needFor(v)) || inSightUnready())) return true
     early.delete(v)
     released.set(v, e)
     if (!holding()) follow()
@@ -3144,7 +3187,7 @@ function createEngine(): GlassEngine | null {
     const e = released.get(v)
     if (!e) return false
     released.delete(v)
-    if (hurried || performance.now() - e.since >= HOLD.most) return false
+    if (!preparing() && (hurried || performance.now() - e.since >= HOLD.most)) return false
     if (!awaited(need) && start(need)) gl.flush()
     if (!unready(need) && !inSightUnready()) return false
     e.need = need
@@ -3214,6 +3257,7 @@ function createEngine(): GlassEngine | null {
   type Placed = { v: GlassView; x: number; y: number; w: number; h: number; only: Shown[] }
   /** What lies on the sheet and is not on its own canvas yet. */
   const placed: Placed[] = []
+  let copying: WebGLSync | null = null
   /** Where the next glass goes: its row's bottom, how far along it, and how tall that row is. */
   const sheet = { x: 0, y: 0, row: 0 }
   /** The sizes of the frame's glasses so far, w and h of each, how often they filled the sheet, and on how many frames in a row that has been so. */
@@ -3320,7 +3364,7 @@ function createEngine(): GlassEngine | null {
   }
   /** The frame has drawn its glass. `moves`: something moved on it. */
   const endSheet = (moves: boolean) => {
-    copyOut()
+    if (!copying) copyOut()
     if (full && moves) wanted = roomFor(laid)
     if (grown && !moves) loose = true
     grown = false
@@ -4088,8 +4132,9 @@ function createEngine(): GlassEngine | null {
     }
     // Glass that is not held back (the lens of tabs whose value the page sets as it comes in) lies
     // on glass that is: none waits any longer, and all of it is drawn on the next frame.
-    if (!v.parts && !hurried && holding()) {
-      hurried = v.dirty = true
+    if (!v.parts && (!hurried || preparing()) && holding()) {
+      if (!preparing()) hurried = true
+      v.dirty = true
       return wake()
     }
     const dpr = glassDpr()
@@ -4590,6 +4635,16 @@ function createEngine(): GlassEngine | null {
     gl.disable(gl.SCISSOR_TEST)
     into.warm = true
     placed.push({ v, ...at, w: devW, h: devH, only })
+    // drawImage(WebGL canvas) can issue a synchronous ReadPixels. Keep just
+    // one real surface in flight under the curtain. No other draw may reuse
+    // its sheet, and no host is declared ready before the copy succeeds.
+    if (preparing() && !COHESION.on) {
+      copying = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
+      if (copying) {
+        gl.flush()
+        return wake()
+      }
+    }
     ;(v.canvas as GlassCanvas).settle = copyOut
     v.drawn?.()
   }
@@ -4650,12 +4705,36 @@ function createEngine(): GlassEngine | null {
   const frame = (now: number) => {
     raf = 0
     if (dead) return
+    if (copying) {
+      if (gl.getSyncParameter(copying, gl.SYNC_STATUS) !== gl.SIGNALED) return wake()
+      gl.deleteSync(copying)
+      copying = null
+      const { v } = placed[0]
+      if (views.has(v)) {
+        copyOut()
+        v.drawn?.()
+      } else {
+        placed.length = 0
+        sheet.x = sheet.y = sheet.row = 0
+      }
+    }
     // A program that glass in sight waits for has finished compiling since the last frame. (Before
     // any glass is drawn: its pixel lands where the first of them does. What only glass out of
     // sight waits for has its turn later: see `follow`.)
-    for (const v of early.keys()) {
-      const p = v.visible ? awaited(needFor(v)) : undefined
-      if (p?.ready === undefined && p && finished(p)) warm(p)
+    if (early.size) {
+      let pending = false
+      for (const p of programs.values()) {
+        if (p.sync) poll(p)
+        if (p.sync) pending = true
+      }
+      // Let the first draw's GPU fence clear before querying another cold program.
+      if (!pending) for (const v of early.keys()) {
+        const p = v.visible ? awaited(needFor(v)) : undefined
+        if (p && p.ready === undefined && finished(p)) {
+          warm(p)
+          break
+        }
+      }
     }
     released.clear()
     const dt = last ? Math.min((now - last) / 1000, 1 / 30) : 1 / 60
@@ -4689,6 +4768,7 @@ function createEngine(): GlassEngine | null {
     let regroup = meltsChanged
     meltsChanged = false
     for (const v of views) {
+      if (copying) break
       if (early.size && waits(v, now)) {
         if (v.visible) waiting = true
         continue
@@ -5122,14 +5202,39 @@ function createEngine(): GlassEngine | null {
     pulls.clear()
     startCoast()
     engine = after
+    onLoss?.()
   }
   glCanvas.addEventListener('webglcontextlost', () => giveUp(undefined))
+  // Acquire the extension before the GPU is busy. Never wait for queued work on unload.
+  const release = signal && gl.getExtension('WEBGL_lose_context')
+  signal?.addEventListener('abort', () => {
+    if (dead) return
+    dead = true
+    canRead = null
+    engine = null
+    cancelAnimationFrame(raf)
+    clearTimeout(pumping)
+    // A forced loss can itself wait for pending work. A discarded page is
+    // reclaimed by the browser. On timeout, release after outstanding work.
+    const pending = copying ?? [...programs.values()].find(p => p.sync)?.sync
+    if (!pending) release?.loseContext()
+    else if (release) {
+      let attempts = 0
+      const retire = () => {
+        if (gl.isContextLost()) return
+        if (gl.getSyncParameter(pending, gl.SYNC_STATUS) === gl.SIGNALED) release.loseContext()
+        else if (++attempts < 20) window.setTimeout(retire, 250)
+      }
+      window.setTimeout(retire, 250)
+    }
+  }, { once: true })
 
   for (const parts of announced.splice(0)) prepare(parts, true)
   // (Where nothing compiles beside the page, both programs are made with the engine: the second kind of glass on the site would stop it later.)
-  if (!beside) prepare([])
+  if (!beside && precompileAll) prepare([])
 
   return {
+    pendingCopy: () => !!copying,
     prepare,
     add: (v) => {
       views.add(v)
@@ -5242,8 +5347,8 @@ export const settled = (canvas: HTMLCanvasElement) => {
 }
 
 /** The shared engine (created on first use, client only). `null` = no WebGL2: use the CSS look. */
-export function getGlassEngine(): GlassEngine | null {
+export function getGlassEngine(options?: EngineOptions): GlassEngine | null {
   if (typeof window === 'undefined') return null
-  if (engine === undefined) engine = createEngine()
+  if (engine === undefined) engine = createEngine(options)
   return engine
 }
