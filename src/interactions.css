@@ -143,3 +143,24 @@ html body [data-glass-traveling] .tab-track [role=radio][aria-checked=true],
 html body .tab-track[data-glass-traveling] [role=radio][aria-checked=true] {
   color: var(--foreground);
 }
+
+/* About chapters sit over the campus photo: give the rail a tinted backing and the unselected
+   labels stronger ink, still quieter than the selected cherry pill. */
+#about .tab-track {
+  --about-tab-tint: rgb(255 255 255 / 66%);
+  --about-tab-ink: #3a2a31;
+  --about-tab-shadow: 0 1px 0 rgb(255 255 255 / 60%);
+}
+html.dark #about .tab-track {
+  --about-tab-tint: rgb(18 7 11 / 58%);
+  --about-tab-ink: rgb(255 255 255 / 88%);
+  --about-tab-shadow: 0 1px 2px rgb(0 0 0 / 60%);
+}
+html body #about .tab-track:not(.x) {
+  background-image: linear-gradient(var(--about-tab-tint), var(--about-tab-tint));
+}
+html body #about .tab-track [role=radio]:not([aria-checked=true]),
+html body #about .tab-track [role=radio]:not([aria-checked=true]):hover {
+  color: var(--about-tab-ink);
+  text-shadow: var(--about-tab-shadow);
+}
