@@ -192,6 +192,14 @@ test('switching short and long departments keeps the tabs and first cards still'
     await expect(page.locator('html')).not.toHaveAttribute('data-campus-loading', '', { timeout: 30000 })
     const controls = page.locator('#departments .event-controls')
     await controls.evaluate((el) => scrollTo(0, el.getBoundingClientRect().top + scrollY - 120))
+    // Let the first-view entrances of the controls and tickets settle, so a
+    // click never lands on a moving target and Playwright never re-scrolls.
+    await expect.poll(() => page.evaluate(() => document.getAnimations()
+      .filter((animation) => animation.playState === 'running' && (animation.effect as KeyframeEffect | null)?.target?.closest?.('#departments'))
+      .length), { timeout: 10000 }).toBe(0)
+    // Startup scroll handling can land after a cold load; settle, then measure.
+    await controls.evaluate((el) => scrollTo(0, el.getBoundingClientRect().top + scrollY - 120))
+    await page.waitForTimeout(300)
     const where = () => page.evaluate(() => ({
       y: Math.round(scrollY),
       tabs: Math.round(document.querySelector('#departments .event-controls')!.getBoundingClientRect().top),
