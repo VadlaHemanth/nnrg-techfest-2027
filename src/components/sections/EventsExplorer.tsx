@@ -96,6 +96,47 @@ interface EventsExplorerProps {
   standalone?: boolean
 }
 
+// A short department can bring About into view. Chrome then anchors the
+// page to About, and the next, longer department pushes the page down.
+// While the deck settles, hold the filter controls where the visitor left
+// them. A wheel, touch or scroll key hands control back at once.
+let releaseHold: (() => void) | null = null
+function holdScrollAnchor() {
+  releaseHold?.()
+  const root = document.documentElement
+  const controls = document.querySelector<HTMLElement>('#departments .event-controls')
+  const deck = document.querySelector<HTMLElement>('#departments .event-deck')
+  if (!controls || !deck) return
+  const top = controls.getBoundingClientRect().top
+  root.style.overflowAnchor = 'none'
+  let quiet = 0
+  const keep = () => {
+    const shift = controls.getBoundingClientRect().top - top
+    if (Math.abs(shift) >= 1) window.scrollBy({ top: shift, behavior: 'instant' })
+    clearTimeout(quiet)
+    quiet = window.setTimeout(release, 800)
+  }
+  const observer = new ResizeObserver(keep)
+  observer.observe(deck)
+  const abort = new AbortController()
+  const release = () => {
+    observer.disconnect()
+    abort.abort()
+    clearTimeout(quiet)
+    root.style.removeProperty('overflow-anchor')
+    releaseHold = null
+  }
+  const scrollKeys = new Set(['PageUp', 'PageDown', 'Home', 'End', ' ', 'ArrowUp', 'ArrowDown'])
+  for (const type of ['wheel', 'touchmove'] as const) {
+    window.addEventListener(type, release, { passive: true, signal: abort.signal })
+  }
+  window.addEventListener('keydown', (event) => {
+    if (scrollKeys.has(event.key) && !(event.target as Element).closest?.('[role=radiogroup]')) release()
+  }, { signal: abort.signal })
+  quiet = window.setTimeout(release, 800)
+  releaseHold = release
+}
+
 export function EventsExplorer({ standalone = false }: EventsExplorerProps) {
   const navigate = useNavigate()
   const location = useLocation()
@@ -157,6 +198,7 @@ export function EventsExplorer({ standalone = false }: EventsExplorerProps) {
       } else if (!val || (key !== 'q' && val === 'all')) params.delete(key)
       else params.set(key, val)
     }
+    holdScrollAnchor()
     navigate(
       { pathname, search: params.toString(), hash: standalone ? '' : '#departments' },
       { replace: true, preventScrollReset: true, state: { filterChange: true } },

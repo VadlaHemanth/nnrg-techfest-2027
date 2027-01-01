@@ -184,3 +184,33 @@ test('ticket serials follow the catalogue through filters, search and Show more'
   const last = cards.filter({ has: page.getByRole('link', { name: EVENTS[30].name, exact: true }) })
   await expect(last.locator('.event-stub')).toHaveText(serial(EVENTS[30].order))
 })
+
+test('switching short and long departments keeps the tabs and first cards still', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Desktop scroll anchoring regression')
+  for (const path of ['/?fx=lite#departments', '/events?fx=lite']) {
+    await page.goto(path)
+    await expect(page.locator('html')).not.toHaveAttribute('data-campus-loading', '', { timeout: 30000 })
+    const controls = page.locator('#departments .event-controls')
+    await controls.evaluate((el) => scrollTo(0, el.getBoundingClientRect().top + scrollY - 120))
+    const where = () => page.evaluate(() => ({
+      y: Math.round(scrollY),
+      tabs: Math.round(document.querySelector('#departments .event-controls')!.getBoundingClientRect().top),
+    }))
+    const before = await where()
+    const rail = page.locator('#departments [role=radio]')
+    // H&S is the shortest group; AI & ML, CSE and DS are long ones.
+    for (const name of ['H&S', 'AI & ML', 'Civil', 'CSE', 'H&S', 'DS']) {
+      await rail.filter({ hasText: name }).first().click()
+      await expect(rail.filter({ hasText: name }).first()).toHaveAttribute('aria-checked', 'true')
+      await page.waitForTimeout(400)
+      expect(await where(), `${path} after ${name}`).toEqual(before)
+    }
+    // The keyboard path through the same radio group.
+    await rail.filter({ hasText: 'DS' }).first().focus()
+    for (const key of ['ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowLeft']) {
+      await page.keyboard.press(key)
+      await page.waitForTimeout(300)
+      expect(await where(), `${path} after ${key}`).toEqual(before)
+    }
+  }
+})
