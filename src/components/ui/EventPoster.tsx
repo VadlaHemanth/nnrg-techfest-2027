@@ -79,7 +79,7 @@ export function EventPoster({ event, eager = false, nearOnly = false }: PosterPr
         if (nearOnly && currentTarget.naturalWidth > 1) setLoaded(src)
       }}
       onError={() => setFailed(src)}
-      className="h-full w-full object-cover object-center"
+      className="h-full w-full object-contain object-center"
     />
   )
   if (!nearOnly) return photo

@@ -41,13 +41,11 @@ for (const path of ['/events?fx=lite', '/?fx=lite']) {
   })
 }
 
-test('the carousel, search and Saved reach the last event before expansion', async ({ page }) => {
+test('search and Saved reach the last event without cycling or expansion', async ({ page }) => {
   await page.goto('/events?fx=lite')
   const cards = page.locator('[data-deck-card]')
-  await page.getByRole('button', { name: 'Previous event' }).click()
-  await expect(cards.first()).toContainText('Devinette')
   await expect(cards).toHaveCount(6)
-  await page.getByRole('button', { name: 'Next event' }).click()
+  await expect(page.getByRole('button', { name: /^(Previous|Next) event$/ })).toHaveCount(0)
   await expect(cards.first()).toContainText('Paper Presentation')
   await page.getByRole('searchbox').fill('Devinette')
   await expect(cards).toHaveCount(1)

@@ -1,7 +1,8 @@
 import { lazy, Suspense, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
-import { ArrowRight, Bookmark, Search, Trash2, X } from 'lucide-react'
+import { Bookmark, Search, Trash2, X } from 'lucide-react'
 import { DeptIcon } from '@/components/icons/DeptIcons'
+import { Button } from '@/components/ui/Button'
 import { Dialog, DialogCloseButton } from '@/components/ui/Dialog'
 import { Tabs, type TabOption } from '@/components/ui/Tabs'
 import { DEPARTMENTS, DEPARTMENT_BY_ID, getDepartment } from '@/data/departments'
@@ -82,7 +83,7 @@ function EventFilter({ query, change }: { query: string; change: (q: string) => 
               type('')
               inputRef.current?.focus({ preventScroll: true })
             }}
-            className="relative z-1 -mr-2 grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-[var(--muted-foreground)]"
+            className="relative z-1 -mr-2 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-[var(--muted-foreground)]"
           >
             <X aria-hidden className="size-4" />
           </button>
@@ -92,7 +93,12 @@ function EventFilter({ query, change }: { query: string; change: (q: string) => 
   )
 }
 
-export function EventsExplorer({ standalone = false }: { standalone?: boolean }) {
+interface EventsExplorerProps {
+  standalone?: boolean
+  design?: number
+}
+
+export function EventsExplorer({ standalone = false, design = 1 }: EventsExplorerProps) {
   const navigate = useNavigate()
   const location = useLocation()
   const { deptId } = useParams()
@@ -129,7 +135,7 @@ export function EventsExplorer({ standalone = false }: { standalone?: boolean })
         })
 
   // Keep expansion on this history entry so Back can restore a later card.
-  // Department decks and Saved stay complete. Search always scans the full catalogue.
+  // Departments and Saved stay complete. Search always scans the full catalogue.
   const limit = hydrated ? location.state?.eventLimit ?? PAGE_SIZE : PAGE_SIZE
   const visibleCount = dept || savedOnly ? filtered.length : Math.min(limit, filtered.length)
 
@@ -176,13 +182,8 @@ export function EventsExplorer({ standalone = false }: { standalone?: boolean })
   const Heading = standalone ? 'h1' : 'h2'
   return (
     <section id="departments" aria-labelledby="events-heading" className="events-section nnrg-gallery-bg">
-      <div className="mx-auto max-w-[1240px]">
-        <Heading
-          id="events-heading"
-          className="mb-4 text-[clamp(2rem,3vw,3rem)] leading-none font-bold tracking-[-0.045em]"
-        >
-          Events
-        </Heading>
+      <div className="events-catalogue mx-auto max-w-[1240px]">
+        <Heading id="events-heading">Events</Heading>
         <div className="event-controls">
           <div className="event-tabs-slot">
             <Tabs
@@ -193,18 +194,21 @@ export function EventsExplorer({ standalone = false }: { standalone?: boolean })
             />
           </div>
           <div className="event-search-saved">
-            <button
-              type="button"
+            <Button
+              size="lg"
+              tone={savedOnly ? 'cherry' : 'default'}
+              icon={<Bookmark className="size-4" fill={savedOnly ? 'currentColor' : 'none'} />}
               disabled={!hydrated}
               aria-label={`Saved (${ids.length})`}
               aria-pressed={savedOnly}
               onClick={() => update({ view: savedOnly ? 'all' : 'saved' })}
               className="event-saved"
             >
-              <Bookmark aria-hidden className="size-4 shrink-0" fill={savedOnly ? 'currentColor' : 'none'} />
-              <span className="hidden sm:inline">Saved</span>
-              <span className="event-saved-count tabular-nums">({ids.length})</span>
-            </button>
+              <span className="event-saved-label">
+                <span>Saved</span>
+                <span className="event-saved-count tabular-nums">{ids.length}</span>
+              </span>
+            </Button>
             <EventFilter key={fieldKey} query={query} change={(q) => update({ q })} />
           </div>
         </div>
@@ -213,7 +217,7 @@ export function EventsExplorer({ standalone = false }: { standalone?: boolean })
             Showing {visibleCount < filtered.length ? `${visibleCount} of ` : ''}{filtered.length}
             {savedOnly ? ' saved ' : ' '}{filtered.length === 1 ? 'event' : 'events'}
           </p>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="event-filter-actions">
             {savedOnly && ids.length > 0 && (
               <>
                 <Link
@@ -222,7 +226,6 @@ export function EventsExplorer({ standalone = false }: { standalone?: boolean })
                   className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-crimson px-4 text-xs font-semibold text-white transition-colors hover:bg-[#c60200] sm:text-sm"
                 >
                   <span>Register Saved ({ids.length})</span>
-                  <ArrowRight aria-hidden className="size-3.5" />
                 </Link>
                 <button
                   type="button"
@@ -255,7 +258,7 @@ export function EventsExplorer({ standalone = false }: { standalone?: boolean })
             visibleCount={visibleCount}
             onShowMore={showMore}
             title={savedOnly ? 'Saved Events' : dept?.fullName ?? 'All Events'}
-            filtered={Boolean(q || savedOnly)}
+            design={design}
           />
         ) : (
           <div className="py-16">
