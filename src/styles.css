@@ -408,7 +408,10 @@ html.motion-off .nnrg-hero-track { min-height: auto; }
 }
 
 /* Give the inset its own space outside the fixed-height control row. */
-header.fixed { padding-top: env(safe-area-inset-top, 0px); }
+header.fixed {
+  padding-top: env(safe-area-inset-top, 0px);
+  translate: 0 var(--vv-top, 0px);
+}
 header > .safe-top { height: var(--header-row); }
 
 .safe-top {

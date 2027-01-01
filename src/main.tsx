@@ -10,6 +10,7 @@ import { App } from './App'
 import { getMotionEnabled } from '@/state/motion'
 import { getFxMode } from '@/lib/fx'
 import { startCurtain } from '@/lib/startup'
+import { guardVisualViewport } from '@/lib/viewportGuard'
 
 declare global {
   interface Window {
@@ -38,3 +39,4 @@ if (window.__PRERENDERED_PATH__ === '/' && window.location.pathname === '/') {
 }
 
 startCurtain()
+guardVisualViewport()
