@@ -3,16 +3,18 @@ import sharp from 'sharp'
 
 const ready = (page: Page) => page.waitForSelector('html[data-motion]:not([data-campus-loading])')
 const sizes = [[320, 568], [390, 844], [568, 320], [844, 390], [768, 1024], [1024, 768],
-  [1440, 900], [2560, 900], [3440, 1440]]
+  [1440, 900], [2560, 900], [3440, 1080], [3440, 1440]]
 
 test('shell title keeps NNRG above TECH FEST, with the year on line two or three', async ({ page, isMobile }) => {
   test.skip(isMobile, 'This case sizes the viewport explicitly')
   await page.goto('/?fx=lite')
   await ready(page)
-  for (const [width, height] of sizes) {
-    await page.setViewportSize({ width, height })
-    for (const phase of [0.42, 0.83, 0]) {
-      if (phase === 0) await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.evaluate(() => document.fonts.ready)
+  for (const phase of [0.42, 0.83, 0]) {
+    if (phase === 0) await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect(page.locator('html')).toHaveAttribute('data-motion', phase === 0 ? 'off' : 'on')
+    for (const [width, height] of sizes) {
+      await page.setViewportSize({ width, height })
       const state = await page.evaluate(async phase => {
         const box = (s: string) => document.querySelector(s)!.getBoundingClientRect()
         scrollTo(0, (box('#home').height - box('.campus-stage').height) * phase)
@@ -23,16 +25,18 @@ test('shell title keeps NNRG above TECH FEST, with the year on line two or three
         const sign = world.top + world.height * (matchMedia('(max-aspect-ratio:4/5)').matches ? 1690/3840 : 330/941)
         const cta = box('.campus-actions a')
         return {
+          fontSize: parseFloat(getComputedStyle(document.querySelector('.hero-type-position')!).fontSize),
           separated: second.top >= first.bottom - 1 && year.top >= second.top - 1,
           fits: first.top > box('header').bottom && year.bottom < sign &&
+            (innerWidth / innerHeight <= 2.5 || cta.top > world.top + world.height * 645/941) &&
             [first, second, year].every(line => line.left >= 0 && line.right <= innerWidth),
           centered: Math.abs(cta.left + cta.width/2 - innerWidth/2) < 1,
           overflow: document.documentElement.scrollWidth - innerWidth,
         }
       }, phase)
-      expect(state, `${width}×${height} at ${phase}`).toEqual({ separated: true, fits: true, centered: true, overflow: 0 })
+      expect(state, `${width}×${height} at ${phase}`).toMatchObject({ separated: true, fits: true, centered: true, overflow: 0 })
+      if (width === 2560) expect(state.fontSize).toBeGreaterThan(phase === 0 ? 120 : 80)
     }
-    await page.emulateMedia({ reducedMotion: 'no-preference' })
   }
 })
 
@@ -90,11 +94,15 @@ async function expectCampusPhoto(page: Page) {
 }
 
 test('design picker deep link bypasses the welcome hold', async ({ page }) => {
-  await page.goto('/?designs=1&eventsDesign=1&teamDesign=1#departments')
+  await page.goto('/?designs=1&eventsDesign=1&teamDesign=1#departments', { waitUntil: 'domcontentloaded' })
   await ready(page)
-  expect(await page.evaluate(() => localStorage.getItem('nnrg.welcome.v1'))).toBeNull()
-  const site = await page.locator('#design-site').count() ? page.frameLocator('#design-site') : page
+  // The preview removes the curtain before its lazy iframe mounts. A standard
+  // build keeps the dismissed curtain and renders the site in the main page.
+  const surface = page.locator('#design-site, #campus-loader[aria-hidden="true"]')
+  const site = await surface.getAttribute('id') === 'design-site' ? page.frameLocator('#design-site') : page
   await expect(site.locator('#events-heading')).toBeInViewport()
+  await expect(site.locator('#campus-continue')).toBeHidden()
+  expect(await page.evaluate(() => localStorage.getItem('nnrg.welcome.v1'))).toBeNull()
 })
 
 test('Motion and Glass persist separately, static title stays alive until OS reduces motion', async ({ page, isMobile }) => {

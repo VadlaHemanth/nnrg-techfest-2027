@@ -99,7 +99,8 @@ test('camera keeps the roof, title and pillar centre clear across aspect ratios'
   test.skip(isMobile, 'Explicitly sizes the viewport from phone to ultrawide')
   await open(page)
   await page.evaluate(() => document.fonts.ready)
-  for (const [width, height] of [[320, 568], [390, 844], [568, 320], [844, 390], [768, 1024], [1024, 768], [1440, 900], [2560, 1080]]) {
+  for (const [width, height] of [[320, 568], [390, 844], [568, 320], [844, 390], [768, 1024],
+    [1024, 768], [1440, 900], [2560, 1080], [2560, 900], [3440, 1080]]) {
     await page.setViewportSize({ width, height })
     const model = width / height <= 0.8 ? anchors.mobile : anchors.desktop
     const camera = await page.evaluate(async ({ master, portico, signTopY }) => {

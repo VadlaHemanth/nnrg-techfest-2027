@@ -316,6 +316,22 @@ html.dark .nnrg-page-vignette {
   .hero-reveal { order: -1; }
   .hero-scroll-cue { display: none; }
 }
+/* The steps sit 315px below the sign in the 1672px master. Keep them
+   above Explore at rest. At 1.255× the pillars can already be centred,
+   so the title needn't reserve space for the full 1.34× zoom. */
+@media (aspect-ratio > 5/2) and (min-height: 650px) {
+  .hero-world {
+    --steps-height: calc(100vw * 315 / 1672);
+    --sign-y: clamp(20lvh, 100lvh - 64px - var(--steps-height), 100lvh * var(--sign));
+    --sky-font-size: calc((var(--sign-y) - var(--header-h) - 12px) / 1.8);
+    top: var(--sign-y);
+  }
+  .hero-type-position {
+    font-size: min(var(--sky-font-size),
+      max(6lvh, (100lvh - var(--header-h) - 76px - var(--steps-height) * 1.255) / 1.76));
+  }
+  html.motion-off .hero-type-position { font-size: var(--sky-font-size); }
+}
 @media (max-height: 700px) {
   .campus-actions { padding-bottom: max(8px, env(safe-area-inset-bottom)); gap: 0; }
   .hero-scroll-cue { display: none; }
