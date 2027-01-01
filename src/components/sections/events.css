@@ -83,7 +83,6 @@
   .events-section .event-saved-label > span:first-child { display: none; }
 }
 
-.events-section .event-deck { margin-top: var(--event-gap); min-width: 0; }
 .events-section .deck-title:not(.sr-only) {
   overflow-wrap: anywhere;
   margin-bottom: 18px;
@@ -92,7 +91,10 @@
 }
 /* Entry pass */
 .events-section .event-deck {
-  --stub: 43%;
+  margin-top: var(--event-gap);
+  min-width: 0;
+  /* Leave 189px for the longest symbol at the two-column breakpoint. */
+  --stub: max(43%, 224px);
   --inset: clamp(14px, 1.35vw, 21px);
 }
 .events-section .deck-grid {
@@ -224,6 +226,7 @@
 }
 .event-barcode {
   display: block;
+  width: var(--symbol-width);
   max-width: 100%;
   height: 25px;
   margin-inline: auto;
@@ -249,6 +252,10 @@
 }
 @media (min-resolution: 2dppx) {
   .event-stub .event-barcode { width: 100%; }
+}
+/* Align narrow symbols to whole physical pixels on 2× phone displays. */
+@media (resolution: 2dppx) and (max-width: 550px) {
+  .event-stub .event-barcode { width: round(down, 100%, calc(var(--symbol-width) / 2)); }
 }
 @media (max-width: 1119px) {
   .events-section .event-deck {
@@ -277,6 +284,24 @@
     h4 { margin-top: 5px; font-size: 20px; }
     .event-facts { margin-bottom: 14px; font-size: 13px; }
     .event-actions { margin: 0; padding: 12px 16px; border-top: 2px dashed var(--event-line); }
+  }
+}
+
+/* At 1× the artwork column can be narrower than one pixel per module. */
+@media (max-width: 550px) and (resolution < 2dppx) {
+  .events-section .event-deck {
+    .event-card {
+      grid-template-areas:
+        'art   byline save'
+        'art   title title'
+        'art   facts facts'
+        'code  code  code'
+        'links links links';
+      grid-template-rows: auto 1fr auto auto auto;
+    }
+    .event-art { display: contents; }
+    .event-poster { grid-area: art; width: calc(100% - var(--inset)); margin-left: var(--inset); }
+    .event-stub { grid-area: code; margin: 0 var(--inset) 8px; }
   }
 }
 

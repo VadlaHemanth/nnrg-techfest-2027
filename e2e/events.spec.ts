@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test'
+import { EVENTS } from '../src/data/events'
+import { revealAllEvents } from './event-deck'
 
 for (const path of ['/events?fx=lite', '/?fx=lite']) {
   test(`only six cards and their posters load before Show more on ${path}`, async ({ page }) => {
@@ -52,12 +54,14 @@ test('search and Saved reach the last event without cycling or expansion', async
   await expect(cards.getByRole('link', { name: 'Register', exact: true })).toHaveAttribute(
     'href', 'https://nnrg-tech-fest-hs-devinette-2027.vercel.app',
   )
+  await expect(cards.locator('.event-stub')).toHaveText('NNRGHSDV')
   await page.getByRole('button', { name: 'Save Devinette' }).click()
   await page.getByRole('button', { name: 'Clear filters' }).click()
   await expect(cards).toHaveCount(6)
   await page.getByRole('button', { name: 'Saved (1)', exact: true }).click()
   await expect(cards).toHaveCount(1)
   await expect(cards).toContainText('Devinette')
+  await expect(cards.locator('.event-stub')).toHaveText('NNRGHSDV')
   await expect(page.getByRole('button', { name: 'Show more' })).toHaveCount(0)
 })
 
@@ -119,4 +123,39 @@ test('a delayed first poster keeps its 16:9 slot through decode', async ({ page 
   await expect(poster.locator('picture.wait-skeleton')).toHaveCount(0)
   await expect(photo).toHaveCSS('opacity', '1')
   expect(await size()).toEqual(before)
+})
+
+test('all 31 tickets have unique department codes and scannable symbols', async ({ page }) => {
+  const codes = EVENTS.map((event) => event.code)
+  expect(new Set(codes).size).toBe(31)
+  for (const event of EVENTS) {
+    expect(event.code).toMatch(new RegExp(`^NNRG${event.dept.toUpperCase()}[A-Z0-9]+$`))
+  }
+  await page.goto('/events?fx=lite')
+  await expect(page.locator('.event-barcode')).toHaveCount(6)
+  await revealAllEvents(page)
+  await expect(page.locator('.event-stub')).toHaveText(codes)
+  await expect(page.locator('.event-stub .event-barcode path')).toHaveCount(31)
+  await expect(page.locator('[data-deck-card="ds-paper-presentation"] .event-stub')).toHaveText('NNRGDSPP')
+  await expect(page.locator('[data-deck-card="cse-pro-champs"] .event-stub')).toHaveText('NNRGCSEPC')
+})
+
+test('enlarge a ticket by touch or keyboard and return without navigating', async ({ page, isMobile }) => {
+  await page.goto('/events?fx=lite')
+  await page.getByRole('searchbox').fill('nnrgdspp')
+  const trigger = page.getByRole('button', { name: 'Enlarge barcode NNRGDSPP for Paper Presentation' })
+  await expect(trigger).toBeEnabled()
+  const before = page.url()
+  const dialog = page.getByRole('dialog', { name: 'Paper Presentation' })
+  await trigger.press('Enter')
+  await expect(dialog).toBeVisible()
+  await expect(dialog.locator('.event-barcode-large')).toHaveText('NNRGDSPP')
+  await expect(dialog.locator('path')).toHaveAttribute('d', (await trigger.locator('.event-barcode path').getAttribute('d'))!)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(trigger).toBeFocused()
+  await (isMobile ? trigger.tap() : trigger.click())
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page).toHaveURL(before)
 })

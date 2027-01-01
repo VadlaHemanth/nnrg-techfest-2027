@@ -1,4 +1,4 @@
-import { memo, useState } from 'react'
+import { memo, useState, type CSSProperties } from 'react'
 import { ZoomIn } from 'lucide-react'
 import { DEPARTMENT_BY_ID } from '@/data/departments'
 import type { FestEvent } from '@/data/types'
@@ -39,12 +39,13 @@ const Code128 = memo(function Code128({ code }: { code: string }) {
     }
   }
 
+  const modules = x + QUIET
   return (
     <svg
       aria-hidden
       className="event-barcode"
-      width={x + QUIET}
-      viewBox={`0 0 ${x + QUIET} 1`}
+      style={{ '--symbol-width': `${modules}px` } as CSSProperties}
+      viewBox={`0 0 ${modules} 1`}
       preserveAspectRatio="none"
       shapeRendering="crispEdges"
     >
