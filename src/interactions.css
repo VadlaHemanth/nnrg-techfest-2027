@@ -169,6 +169,9 @@ html body #about .tab-track [role=radio]:not([aria-checked=true]):hover {
    for anchors, glass measurements and the Team spotlight. */
 @media screen and (prefers-reduced-motion: no-preference) {
   html[data-motion=on] [data-enter=pre]:not(:focus-within) { opacity: 0 !important; }
+  /* A held entrance stays put under a press. Important wins over the
+     animation's backwards fill, so a target pressed in its delay shows. */
+  [data-enter-held] { opacity: 1 !important; }
   html[data-motion=on] .team-spread:has([data-enter] [aria-current]) .team-glide {
     visibility: hidden;
   }

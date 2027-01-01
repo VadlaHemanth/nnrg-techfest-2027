@@ -104,3 +104,72 @@ test('routed details reveal the poster and heading independently', async ({ page
   await finish(page)
   await expect(page.locator('main h1')).toHaveCSS('transform', 'none')
 })
+
+test('a late start over a fading curtain leaves the seen header and hero at rest', async ({ page }) => {
+  // Hold the app bundle until the startup deadline has begun the fade, as a
+  // slow engine does, then let it mount.
+  let resume!: () => void
+  const held = new Promise<void>(resolve => { resume = resolve })
+  await page.route(/\/assets\/index-[^/]+\.js$/, async route => {
+    await held
+    await route.continue()
+  })
+  await page.addInitScript(() => {
+    const w = window as Window & { lowest?: number }
+    const sample = () => {
+      const loader = document.getElementById('campus-loader')
+      const logo = document.querySelector('header .site-logo')
+      if (loader && logo && Number(getComputedStyle(loader).opacity) < 0.6) {
+        w.lowest = Math.min(w.lowest ?? 1, Number(getComputedStyle(logo).opacity))
+      }
+      requestAnimationFrame(sample)
+    }
+    requestAnimationFrame(sample)
+  })
+  await page.goto('/?fx=lite', { waitUntil: 'commit' })
+  await page.locator('#campus-loader').waitFor({ state: 'attached' })
+  await page.evaluate(() => window.dispatchEvent(new Event('campus:ready')))
+  await page.waitForFunction(() => Number(getComputedStyle(document.getElementById('campus-loader')!).opacity) < 0.6)
+  resume()
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'on', { timeout: 40000 })
+  await expect(page.locator('#campus-loader')).toBeHidden({ timeout: 40000 })
+  await page.evaluate(() => new Promise(requestAnimationFrame))
+  expect(await page.evaluate(() => (window as Window & { lowest?: number }).lowest)).toBe(1)
+  await expect(page.locator('header .site-logo')).not.toHaveAttribute('data-enter', /./)
+  await expect(page.locator('.campus-actions a')).toHaveCSS('opacity', '1')
+})
+
+test('a press in the stagger delay shows the card in place until the click or a window blur', async ({ page }) => {
+  await page.goto('/?fx=lite')
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'on', { timeout: 40000 })
+  await expect(page.locator('#campus-loader')).toBeHidden({ timeout: 40000 })
+  await page.locator('[data-deck-card]').first().evaluate(el => el.scrollIntoView({ block: 'start', behavior: 'instant' }))
+  // Park two staggered tickets at the start of their delay.
+  const parked = page.locator('[data-deck-card]').nth(1)
+  const other = page.locator('[data-deck-card]').nth(2)
+  for (const card of [parked, other]) {
+    await expect.poll(() => card.evaluate(el => el.getAnimations().length)).toBeGreaterThan(0)
+    await card.evaluate(el => el.getAnimations().forEach(a => { a.pause(); a.currentTime = 0 }))
+  }
+  const save = parked.locator('button[aria-pressed]')
+  const box = (await save.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await expect(parked).toHaveAttribute('data-enter-held', '')
+  await expect(parked).toHaveCSS('opacity', '1')
+  expect(await parked.evaluate(el => new DOMMatrixReadOnly(getComputedStyle(el).transform).m42)).toBeGreaterThan(2)
+  await page.mouse.up()
+  await expect(save).toHaveAttribute('aria-pressed', 'true')
+  await expect(parked).not.toHaveAttribute('data-enter-held', /.*/)
+  await expect(parked).toHaveCSS('transform', 'none')
+  // A press whose release never arrives here finishes on blur.
+  const box2 = (await other.locator('h4').boundingBox())!
+  await page.mouse.move(box2.x + 4, box2.y + 4)
+  await page.mouse.down()
+  await expect(other).toHaveAttribute('data-enter-held', '')
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+  await expect(other).not.toHaveAttribute('data-enter-held', /.*/)
+  await expect(other).toHaveCSS('opacity', '1')
+  await expect(other).toHaveCSS('transform', 'none')
+  await page.mouse.up()
+})

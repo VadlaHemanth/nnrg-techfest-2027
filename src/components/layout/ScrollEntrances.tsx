@@ -36,6 +36,7 @@ export function ScrollEntrances({ path }: { path: string }) {
     const active = new Map<HTMLElement, Animation>()
     const seen = new WeakSet<HTMLElement>()
     const shownCards = new Set<string>()
+    const held = new Set<HTMLElement>()
     const loader = document.getElementById('campus-loader')
     const loading = () => root.hasAttribute('data-campus-loading')
     // A lazy route can commit after the flag clears, during the curtain fade.
@@ -45,6 +46,8 @@ export function ScrollEntrances({ path }: { path: string }) {
       pending.delete(el)
       observer.unobserve(el)
       el.removeAttribute('data-enter')
+      el.removeAttribute('data-enter-held')
+      held.delete(el)
       active.get(el)?.cancel()
       if (el.isConnected && el.dataset.deckCard) shownCards.add(el.dataset.deckCard)
     }
@@ -125,7 +128,12 @@ export function ScrollEntrances({ path }: { path: string }) {
     function release() {
       if (loading()) return
       curtain.disconnect()
-      document.querySelectorAll<HTMLElement>('header .safe-top > *, .campus-actions > *').forEach(track)
+      // A late start can find the curtain already fading over the prerendered
+      // header and hero. Those controls were seen, so hiding them for an
+      // entrance would flicker. They stay at rest instead.
+      if (!loader || Number(getComputedStyle(loader).opacity) > 0.95) {
+        document.querySelectorAll<HTMLElement>('header .safe-top > *, .campus-actions > *').forEach(track)
+      }
       const transitions = loader?.getAnimations() ?? []
       void Promise.allSettled(transitions.map(a => a.finished)).then(() => {
         opening = false
@@ -137,23 +145,26 @@ export function ScrollEntrances({ path }: { path: string }) {
 
     // A press focuses its button. Finishing the entrance then would move the
     // card between pointerdown and pointerup, and the click would miss. Hold
-    // a moving target still under the pointer and finish it after the click.
-    const held = new Set<HTMLElement>()
+    // a moving target still and fully visible under the pointer, even in its
+    // stagger delay, and finish it after the click.
     function onPress(event: PointerEvent) {
       if (!(event.target instanceof Element)) return
       for (const [target, animation] of active) {
         if (target.contains(event.target)) {
           animation.pause()
+          target.dataset.enterHeld = ''
           held.add(target)
         }
       }
     }
     function onRelease() {
       if (!held.size) return
-      window.setTimeout(() => {
-        held.forEach(reveal)
-        held.clear()
-      })
+      window.setTimeout(() => held.forEach(reveal))
+    }
+    // A release outside the window, a switch to another app or a lost
+    // capture never sends pointerup here. Finish the held targets then.
+    function onLeave(event: Event) {
+      if (event.type === 'blur' || document.visibilityState === 'hidden') held.forEach(reveal)
     }
     function onFocus(event: FocusEvent) {
       if (!(event.target instanceof Element)) return
@@ -178,6 +189,9 @@ export function ScrollEntrances({ path }: { path: string }) {
     document.addEventListener('pointerdown', onPress, true)
     window.addEventListener('pointerup', onRelease, true)
     window.addEventListener('pointercancel', onRelease, true)
+    document.addEventListener('lostpointercapture', onRelease, true)
+    window.addEventListener('blur', onLeave)
+    document.addEventListener('visibilitychange', onLeave)
     window.addEventListener('beforeprint', cancel)
     return () => {
       unsubscribe()
@@ -185,7 +199,10 @@ export function ScrollEntrances({ path }: { path: string }) {
       document.removeEventListener('pointerdown', onPress, true)
       window.removeEventListener('pointerup', onRelease, true)
       window.removeEventListener('pointercancel', onRelease, true)
-      held.clear()
+      document.removeEventListener('lostpointercapture', onRelease, true)
+      window.removeEventListener('blur', onLeave)
+      document.removeEventListener('visibilitychange', onLeave)
+      held.forEach(reveal)
       window.removeEventListener('beforeprint', cancel)
       curtain.disconnect()
       changes.disconnect()
