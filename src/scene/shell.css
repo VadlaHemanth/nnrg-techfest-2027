@@ -1,7 +1,7 @@
 /* Camera cleanup clears inline opacity. The resting veil must never cover the photo. */
 .campus-stage .hero-fade-veil { opacity: 0; }
 
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+@media (scripting: enabled) {
   html:not(.motion-off) .nnrg-hero-track {
     min-height: calc(var(--campus-height) * 1.78);
   }
