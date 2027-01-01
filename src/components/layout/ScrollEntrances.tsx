@@ -1,193 +1,166 @@
-import { useEffect, useLayoutEffect } from 'react'
+import { useLayoutEffect } from 'react'
 import { getMotionEnabled, subscribeMotion } from '@/state/motion'
 
-// Each meaningful block is held just below its entrance pose (`data-enter="pre"`, set by
-// JS only, so SSR and no-JS stay fully visible) until the visitor actually sees it.
-// Glass hosts, sticky tracks, the hero's camera and backdrop are never targets.
+// One target per visual. Keep the camera, chapter zoom, tab indicators and
+// spotlight effects on their own elements, and move complete cards together.
 const TARGETS = [
-  '#events-heading, .event-results > p, .event-controls, .event-search-saved',
-  '[data-deck-card], .events-catalogue .event-more',
-  '#how > div > div, #how ol > li',
-  '#about-heading, #about-heading + p',
-  '.team-mast > *, .team-caption h3, .team-stage, .team-group',
-  '#faq-heading, #faq summary > span',
-  '#arrive-heading, #arrive address, #arrive address + p',
-  'main h1:not(#campus-title)',
-  'main > .nnrg-glass-panel :is(h1, dl, p), main > section[aria-label] .nnrg-glass-panel h3',
+  '#events-heading, .event-results > p, .event-tabs-slot, .event-search-saved',
+  '.event-filter-actions:not(:empty), .deck-title:not(.sr-only), [data-deck-card]',
+  '.event-deck > div:last-child, .events-catalogue > .event-results + div:not(.event-deck)',
+  '#how > div > div:first-child > *, #how ol > li, #how ol + div',
+  '.nnrg-about-photo, #about > div:last-child > div:first-child > *, #about > div:last-child > div:last-child',
+  '.team-mast > *, .team-inner > .tab-rail, .team-caption, .team-stage, .team-group h4, [data-team-card]',
+  '#faq > div > div:first-child > *, #faq details, #faq [data-glass-accordion-item]',
+  '#arrive > div > div:first-child, #arrive > div > div:last-child > *',
+  'main > :is(a, h1, p), main > .nnrg-glass-panel :is(.aspect-video, h1, h2, dl, p, a[href^="/departments/"])',
+  'main > .nnrg-glass-panel :is(p + div, .aspect-video + div > div:last-child)',
   'footer > div > div:first-child > div, footer > div > div:last-child',
 ].join(', ')
 
-const EASE = 'cubic-bezier(.22,.8,.24,1)'
-const STEP = 70
-const MAX_DELAY = 350
-
 function pose(el: Element) {
-  if (el.matches('[data-deck-card]')) return { y: 38, scale: 0.975, ms: 860 }
-  if (el.matches('h1, h2, #about-heading, #events-heading')) return { y: 28, scale: 1, ms: 780 }
-  return { y: 22, scale: 1, ms: 700 }
+  if (el.matches('header .safe-top > *')) return { y: -24, ms: 760 }
+  if (el.matches('.campus-actions > *')) return { y: 32, ms: 820 }
+  if (el.matches('[data-deck-card], .team-stage, .aspect-video')) return { y: 38, ms: 860 }
+  if (el.matches('h1, h2')) return { y: 28, ms: 780 }
+  return { y: 22, ms: 700 }
 }
 
-function byPosition(a: Element, b: Element) {
-  const x = a.getBoundingClientRect()
-  const y = b.getBoundingClientRect()
-  return x.top - y.top || x.left - y.left
-}
-
-// The route Suspense boundary commits this with the page, including lazy routes.
+// This boundary commits with the page, including lazy routes. Hash jumps and
+// modal details keep the same observer and never replay content already read.
 export function ScrollEntrances({ path }: { path: string }) {
-  // Hide before paint on route changes so nothing flashes before its entrance.
   useLayoutEffect(() => {
-    if (typeof IntersectionObserver === 'undefined' || !Element.prototype.animate) return
-    if (!getMotionEnabled()) return
+    if (typeof IntersectionObserver === 'undefined' || !Element.prototype.animate || !Element.prototype.getAnimations) return
     const root = document.documentElement
-    const hidden = new Set<HTMLElement>()
-    const waiting = new Set<HTMLElement>()
-    const active = new Set<Animation>()
-    let seen = new WeakSet<Element>()
-    let fast = false
-    let lastY = window.scrollY
-    let lastT = performance.now()
-    let idle = 0
-    let release = 0
-    let first = true
-    // The first document may show a curtain or land on a hash; later mounts are navigations.
-    const animateVisible = () => !first || root.hasAttribute('data-campus-loading') || !!location.hash
+    const easing = getComputedStyle(root).getPropertyValue('--ease-out').trim()
+    const pending = new Set<HTMLElement>()
+    const active = new Map<HTMLElement, Animation>()
+    const seen = new WeakSet<HTMLElement>()
+    const shownCards = new Set<string>()
+    let opening = root.hasAttribute('data-campus-loading')
 
-    function show(el: HTMLElement, index: number) {
-      hidden.delete(el)
-      waiting.delete(el)
+    function reveal(el: HTMLElement) {
+      pending.delete(el)
       observer.unobserve(el)
       el.removeAttribute('data-enter')
-      const { y, scale, ms } = pose(el)
-      const animation = el.animate([
-        { opacity: 0, transform: `translate3d(0, ${y}px, 0) scale(${scale})` },
-        { opacity: 1, transform: 'none' },
-      ], { duration: ms, easing: EASE, delay: Math.min(index * STEP, MAX_DELAY), fill: 'backwards' })
-      active.add(animation)
-      animation.onfinish = animation.oncancel = () => active.delete(animation)
+      active.get(el)?.cancel()
+      if (el.isConnected && el.dataset.deckCard) shownCards.add(el.dataset.deckCard)
     }
 
-    function showNow(el: HTMLElement) {
-      hidden.delete(el)
-      waiting.delete(el)
-      observer.unobserve(el)
-      el.removeAttribute('data-enter')
-    }
-
-    function inView(el: Element) {
-      const r = el.getBoundingClientRect()
-      return r.bottom > 8 && r.top < window.innerHeight - 8
-    }
-
-    function flush() {
-      if (root.hasAttribute('data-campus-loading')) return
-      const ready = [...waiting].filter(inView).sort(byPosition)
-      ready.forEach((el, i) => show(el, i))
+    function play(el: HTMLElement, delay: number) {
+      reveal(el)
+      if (!getMotionEnabled() || document.hidden || el.matches(':focus-within')) return
+      const { y, ms } = pose(el)
+      // The photo already zooms between chapters via transform. Translate
+      // independently so the zoom and the reserved picture box never change.
+      const from = el.matches('.nnrg-about-photo')
+        ? { opacity: 0, translate: `0 ${y}px` }
+        : { opacity: 0, transform: `translate3d(0, ${y}px, 0)` }
+      // The implicit end frame restores the current hover/hero pose.
+      const animation = el.animate([from, {}], { duration: ms, easing, delay, fill: 'backwards' })
+      active.set(el, animation)
+      animation.onfinish = animation.oncancel = () => active.delete(el)
     }
 
     const observer = new IntersectionObserver(entries => {
-      const batch: HTMLElement[] = []
-      for (const { target, isIntersecting } of entries) {
-        if (!isIntersecting || !hidden.has(target as HTMLElement)) continue
-        batch.push(target as HTMLElement)
+      // Use the observer's layout snapshot. Reading boxes during a sort forces
+      // layout of deferred sections and can disturb scroll restoration.
+      const batch = entries.filter(entry => entry.isIntersecting && pending.has(entry.target as HTMLElement))
+      batch.sort((a, b) => {
+        const x = a.boundingClientRect
+        const y = b.boundingClientRect
+        // Differently sized controls share a row. Start with the logo even
+        // when a taller menu button extends a few pixels above it.
+        if (a.target.parentElement === b.target.parentElement && a.target.parentElement?.matches('.safe-top')) {
+          return x.left - y.left
+        }
+        return x.top - y.top || x.left - y.left
+      })
+      let delay = 0
+      for (const { target } of batch) {
+        play(target as HTMLElement, delay)
+        delay = Math.min(480, delay + (delay < 280 ? 70 : 40))
       }
-      if (!batch.length) return
-      // Hold a reveal while the curtain is up or the page is being thrown about.
-      if (fast || root.hasAttribute('data-campus-loading')) {
-        batch.forEach(el => waiting.add(el))
+    }, { rootMargin: '0px 0px -16px' })
+
+    function track(el: HTMLElement) {
+      if (seen.has(el) || (el.dataset.deckCard && shownCards.has(el.dataset.deckCard))) return
+      seen.add(el)
+      if (el.matches(':focus-within')) {
+        reveal(el)
         return
       }
-      batch.sort(byPosition).forEach((el, i) => show(el, i))
-    }, { rootMargin: '0px 0px -7% 0px' })
-
-    function consider(el: HTMLElement, late: boolean) {
-      if (seen.has(el)) return
-      seen.add(el)
-      const r = el.getBoundingClientRect()
-      if (!r.width && !r.height) return
-      if (r.bottom < 0) return
-      const below = r.top >= window.innerHeight * 0.93
-      if (!below && !(late || animateVisible())) return
-      el.dataset.enter = 'pre'
-      hidden.add(el)
-      observer.observe(el)
+      pending.add(el)
+      if (getMotionEnabled()) el.dataset.enter = 'pre'
+      if (!opening) observer.observe(el)
     }
 
-    function scan(node: ParentNode, late: boolean) {
-      const list: Element[] = []
-      if (node instanceof Element && node.matches(TARGETS)) list.push(node)
-      node.querySelectorAll(TARGETS).forEach(el => list.push(el))
-      for (const el of list) {
-        // Show more is glass; move the wrapper that holds it.
-        const target = el.matches('.event-more') ? el.parentElement : el
-        if (target instanceof HTMLElement) consider(target, late)
+    function scan(node: HTMLElement) {
+      if (node.matches(TARGETS)) track(node)
+      node.querySelectorAll<HTMLElement>(TARGETS).forEach(track)
+    }
+
+    // Filters remount the deck. Show more, the Team directory and the two
+    // accordion renderers can also insert targets after the initial scan.
+    const changes = new MutationObserver(records => {
+      if (records.some(record => record.removedNodes.length)) {
+        for (const el of pending) if (!el.isConnected) reveal(el)
       }
-    }
-
-    function onScroll() {
-      const now = performance.now()
-      const dy = Math.abs(window.scrollY - lastY)
-      const dt = Math.max(now - lastT, 1)
-      const was = fast
-      fast = dy / dt > 1.6 || dy > window.innerHeight * 0.6
-      if (was && !fast) flush()
-      lastY = window.scrollY
-      lastT = now
-      window.clearTimeout(idle)
-      idle = window.setTimeout(() => { fast = false; flush() }, 110)
-    }
-
-    function onReady() {
-      window.clearTimeout(release)
-      release = window.setTimeout(flush, 160)
-    }
-
-    const late = new MutationObserver(records => {
       for (const record of records) {
-        record.addedNodes.forEach(node => { if (node instanceof Element) scan(node, true) })
+        for (const node of record.addedNodes) {
+          if (node instanceof HTMLElement && node.isConnected) scan(node)
+        }
       }
     })
+    scan(document.body)
+    document.querySelectorAll('.events-catalogue, .team-inner, #faq').forEach(section => {
+      changes.observe(section, { childList: true, subtree: true })
+    })
 
-    function stop() {
+    // Loading ends when the curtain starts fading. Wait for the fade itself,
+    // including the timeout fallback, before spending any of the entrance.
+    const curtain = new MutationObserver(() => {
+      if (root.hasAttribute('data-campus-loading')) return
+      curtain.disconnect()
+      document.querySelectorAll<HTMLElement>('header .safe-top > *, .campus-actions > *').forEach(track)
+      const transitions = document.getElementById('campus-loader')?.getAnimations() ?? []
+      void Promise.allSettled(transitions.map(a => a.finished)).then(() => {
+        opening = false
+        pending.forEach(el => observer.observe(el))
+      })
+    })
+    if (opening) curtain.observe(root, { attributes: true, attributeFilter: ['data-campus-loading'] })
+
+    function onFocus(event: FocusEvent) {
+      if (!(event.target instanceof Element)) return
+      const el = event.target.closest<HTMLElement>('[data-enter]')
+      if (el) reveal(el)
+      for (const target of active.keys()) if (target.contains(event.target)) reveal(target)
+    }
+    function cancel() {
       active.forEach(animation => animation.cancel())
-      hidden.forEach(el => el.removeAttribute('data-enter'))
-      hidden.clear()
-      waiting.clear()
     }
-
-    const onFocus = (event: FocusEvent) => {
-      const el = (event.target as Element).closest<HTMLElement>('[data-enter]')
-      if (el) showNow(el)
-    }
-    const unsubscribe = subscribeMotion(() => { if (!getMotionEnabled()) stop() })
-
-    scan(document, false)
-    first = false
-    const app = document.getElementById('root')
-    if (app) late.observe(app, { childList: true, subtree: true })
-    window.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('campus:ready', onReady)
+    const unsubscribe = subscribeMotion(() => {
+      const on = getMotionEnabled()
+      if (!on) cancel()
+      pending.forEach(el => {
+        if (on) el.dataset.enter = 'pre'
+        else el.removeAttribute('data-enter')
+      })
+    })
     document.addEventListener('focusin', onFocus)
+    window.addEventListener('beforeprint', cancel)
     return () => {
-      window.clearTimeout(idle)
-      window.clearTimeout(release)
-      window.removeEventListener('scroll', onScroll)
-      window.removeEventListener('campus:ready', onReady)
-      document.removeEventListener('focusin', onFocus)
-      late.disconnect()
-      observer.disconnect()
       unsubscribe()
-      stop()
-      seen = new WeakSet()
+      document.removeEventListener('focusin', onFocus)
+      window.removeEventListener('beforeprint', cancel)
+      curtain.disconnect()
+      changes.disconnect()
+      observer.disconnect()
+      cancel()
+      pending.forEach(el => el.removeAttribute('data-enter'))
+      pending.clear()
     }
   }, [path])
-
-  // Print and find-in-page must never meet a hidden block.
-  useEffect(() => {
-    const reveal = () => document.querySelectorAll('[data-enter]').forEach(el => el.removeAttribute('data-enter'))
-    window.addEventListener('beforeprint', reveal)
-    return () => window.removeEventListener('beforeprint', reveal)
-  }, [])
 
   return null
 }
