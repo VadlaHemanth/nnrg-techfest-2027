@@ -302,3 +302,7 @@
     html:not(.motion-off) .team-spread button:enabled:hover .team-pin { transform: scale(1.08); }
   }
 }
+
+/* The roster is taller than the section's deferred-paint placeholder on phones, so the next
+   section was laid over its last rows while it was off screen. Keep Team fully laid out. */
+main:not(:has(:target)) #team.nnrg-defer-paint { content-visibility: visible; }
