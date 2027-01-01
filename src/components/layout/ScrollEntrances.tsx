@@ -135,11 +135,33 @@ export function ScrollEntrances({ path }: { path: string }) {
     if (loading()) curtain.observe(root, { attributes: true, attributeFilter: ['data-campus-loading'] })
     else if (opening) release()
 
+    // A press focuses its button. Finishing the entrance then would move the
+    // card between pointerdown and pointerup, and the click would miss. Hold
+    // a moving target still under the pointer and finish it after the click.
+    const held = new Set<HTMLElement>()
+    function onPress(event: PointerEvent) {
+      if (!(event.target instanceof Element)) return
+      for (const [target, animation] of active) {
+        if (target.contains(event.target)) {
+          animation.pause()
+          held.add(target)
+        }
+      }
+    }
+    function onRelease() {
+      if (!held.size) return
+      window.setTimeout(() => {
+        held.forEach(reveal)
+        held.clear()
+      })
+    }
     function onFocus(event: FocusEvent) {
       if (!(event.target instanceof Element)) return
       const el = event.target.closest<HTMLElement>('[data-enter]')
       if (el) reveal(el)
-      for (const target of active.keys()) if (target.contains(event.target)) reveal(target)
+      for (const target of active.keys()) {
+        if (target.contains(event.target) && !held.has(target)) reveal(target)
+      }
     }
     function cancel() {
       active.forEach(animation => animation.cancel())
@@ -153,10 +175,17 @@ export function ScrollEntrances({ path }: { path: string }) {
       })
     })
     document.addEventListener('focusin', onFocus)
+    document.addEventListener('pointerdown', onPress, true)
+    window.addEventListener('pointerup', onRelease, true)
+    window.addEventListener('pointercancel', onRelease, true)
     window.addEventListener('beforeprint', cancel)
     return () => {
       unsubscribe()
       document.removeEventListener('focusin', onFocus)
+      document.removeEventListener('pointerdown', onPress, true)
+      window.removeEventListener('pointerup', onRelease, true)
+      window.removeEventListener('pointercancel', onRelease, true)
+      held.clear()
       window.removeEventListener('beforeprint', cancel)
       curtain.disconnect()
       changes.disconnect()
