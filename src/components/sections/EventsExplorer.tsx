@@ -95,7 +95,6 @@ function EventFilter({ query, change }: { query: string; change: (q: string) => 
 
 interface EventsExplorerProps {
   standalone?: boolean
-  design?: number
 }
 
 export function EventsExplorer({ standalone = false }: EventsExplorerProps) {

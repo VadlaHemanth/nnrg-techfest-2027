@@ -1,5 +1,0 @@
-#!/bin/sh
-# Start only from this checkout. No website, URL scheme or desktop handler.
-set -eu
-cd "$(dirname "$0")"
-exec node scripts/release-designs.mjs --gui "$@"

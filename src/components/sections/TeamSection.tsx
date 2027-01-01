@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { loadGlassDialog } from '@/components/ui/Dialog'
 import { Tabs } from '@/components/ui/Tabs'
 import { LEADERSHIP, TEAM_GROUPS } from '@/data/teamOverview'
 import type { TeamSection as DirectoryPage } from '@/data/types'
 import { useNearViewport } from '@/hooks/useNearViewport'
-import { useGlassActive } from '@/lib/glassReady'
 import { TeamMotionSpread } from './TeamMotionSpread'
 import './team.css'
 
@@ -26,11 +24,9 @@ function DirectorySkeleton() {
   )
 }
 
-export function TeamSection({ design = 1 }: { design?: number }) {
-  const variant = Number.isInteger(design) && design >= 1 && design <= 5 ? design : 1
+export function TeamSection() {
   const sectionRef = useRef<HTMLElement>(null)
   const nearView = useNearViewport(sectionRef)
-  const glass = useGlassActive()
   const [{ index, person }, setSelection] = useState(() => {
     if (lastVisit && lastVisit.key === window.history.state?.key) return lastVisit
     return { index: 0, person: 0 }
@@ -38,11 +34,6 @@ export function TeamSection({ design = 1 }: { design?: number }) {
   const [directory, setDirectory] = useState<readonly DirectoryPage[] | 'error' | null>(null)
   const group = groups[index]
   const current = index === 0 ? LEADERSHIP : directory && directory !== 'error' ? directory[index] : null
-
-  // A direct Team link can bypass the Events section that usually warms the glass dialog.
-  useEffect(() => {
-    if (variant === 5 && nearView && glass) void loadGlassDialog().catch(() => {})
-  }, [variant, nearView, glass])
 
   // Start the entrance at the viewport, independently of the early directory download.
   useEffect(() => {
@@ -78,7 +69,6 @@ export function TeamSection({ design = 1 }: { design?: number }) {
     <section
       id="team"
       ref={sectionRef}
-      data-team-design={variant}
       aria-labelledby="team-heading"
       className="nnrg-defer-paint nnrg-section-glass"
     >
@@ -104,9 +94,7 @@ export function TeamSection({ design = 1 }: { design?: number }) {
         <div aria-busy={!current && directory !== 'error'}>
           {current ? (
             <TeamMotionSpread
-              design={variant}
               section={current}
-              index={index}
               selected={person}
               onSelect={next => select(index, next)}
             />

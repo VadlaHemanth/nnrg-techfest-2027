@@ -4,10 +4,10 @@ import { TEAM_SECTIONS } from '@/data/team'
 import { TeamMotionSpread } from './TeamMotionSpread'
 import { TeamSection } from './TeamSection'
 
-describe.each([1, 2, 3, 4, 5])('Team design %i', design => {
+describe('Centre Stage', () => {
   it('renders Leadership and all tabs before loading the directory', () => {
-    const html = renderToStaticMarkup(<TeamSection design={design} />)
-    expect(html).toContain(`data-team-layout="${design}"`)
+    const html = renderToStaticMarkup(<TeamSection />)
+    expect(html).toContain('class="team-stage"')
     expect(html).toContain('Sri Nalla Narasimha Reddy')
     expect(html.match(/role="radio"/g)).toHaveLength(TEAM_SECTIONS.length)
     expect(html).not.toContain('href="tel:')
@@ -17,8 +17,6 @@ describe.each([1, 2, 3, 4, 5])('Team design %i', design => {
     const html = renderToStaticMarkup(
       <TeamMotionSpread
         section={section}
-        index={TEAM_SECTIONS.indexOf(section)}
-        design={design}
         selected={0}
         onSelect={() => {}}
       />,
@@ -36,8 +34,4 @@ describe.each([1, 2, 3, 4, 5])('Team design %i', design => {
       else expect(row).not.toContain('href="tel:')
     })
   })
-})
-
-it.each([undefined, 0, 1.5, 6, NaN])('defaults design %s to Centre Stage', design => {
-  expect(renderToStaticMarkup(<TeamSection design={design} />)).toContain('data-team-layout="1"')
 })

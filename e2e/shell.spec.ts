@@ -150,15 +150,11 @@ async function expectCampusPhoto(page: Page) {
   expect(channels[1].stdev).toBeGreaterThan(20)
 }
 
-test('design picker deep link bypasses the welcome hold', async ({ page }) => {
-  await page.goto('/?designs=1&eventsDesign=1&teamDesign=1#departments', { waitUntil: 'domcontentloaded' })
+test('a direct Events link bypasses the welcome hold', async ({ page }) => {
+  await page.goto('/#departments', { waitUntil: 'domcontentloaded' })
   await ready(page)
-  // The preview removes the curtain before its lazy iframe mounts. A standard
-  // build keeps the dismissed curtain and renders the site in the main page.
-  const surface = page.locator('#design-site, #campus-loader[aria-hidden="true"]')
-  const site = await surface.getAttribute('id') === 'design-site' ? page.frameLocator('#design-site') : page
-  await expect(site.locator('#events-heading')).toBeInViewport()
-  await expect(site.locator('#campus-continue')).toBeHidden()
+  await expect(page.locator('#events-heading')).toBeInViewport()
+  await expect(page.locator('#campus-continue')).toBeHidden()
   expect(await page.evaluate(() => localStorage.getItem('nnrg.welcome.v1'))).toBeNull()
 })
 

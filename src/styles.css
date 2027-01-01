@@ -398,17 +398,6 @@ html.motion-off .nnrg-hero-track { min-height: auto; }
     content-visibility: auto;
     contain-intrinsic-block-size: auto 420px;
   }
-  /* In the static list the image already reserves its space. Keep enough
-     height for two lines of metadata as each card enters the viewport. */
-  html.motion-off #home ~ #departments .event-copy {
-    content-visibility: auto;
-    contain-intrinsic-block-size: auto 190px;
-  }
-  @media (max-width: 700px) {
-    html.motion-off #home ~ #departments .event-copy {
-      contain-intrinsic-block-size: auto 182px;
-    }
-  }
 }
 
 /* Give the inset its own space outside the fixed-height control row. */
@@ -1082,19 +1071,6 @@ html.dark .nnrg-map-frame {
 }
 .event-reset { font-weight: 570; height: 44px; cursor: pointer; }
 .event-deck { position: relative; margin-top: 12px; isolation: isolate; }
-.deck-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 22px;
-}
-.deck-heading-group {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-}
 .deck-title {
   font-size: clamp(30px, 3.6vw, 48px);
   font-weight: 700;
@@ -1102,27 +1078,6 @@ html.dark .nnrg-map-frame {
   letter-spacing: -.045em;
   text-wrap: balance;
 }
-.deck-pager, .deck-cue { display: none; }
-.event-deck[data-dealing="true"] .deck-cue {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--muted-foreground);
-  font-size: 13px;
-  font-weight: 500;
-}
-.deck-cue svg { color: var(--crimson); flex: none; }
-.dark .deck-cue svg { color: #ffa9b5; }
-.event-deck[data-dealing="true"] .deck-pager {
-  display: flex;
-  align-items: center;
-  flex: none;
-  font-size: 14px;
-  gap: 14px;
-  color: var(--muted-foreground);
-  font-variant-numeric: tabular-nums;
-}
-.deck-pager svg { width: 18px; }
 .deck-grid {
   position: relative;
   display: grid;
@@ -1144,82 +1099,8 @@ html.dark .nnrg-map-frame {
   background: linear-gradient(145deg, #26151f, #180f15 84%);
   box-shadow: 0 2px 4px #07020740, 0 14px 38px #0702074a, 0 0 0 1px #fff2;
 }
-@keyframes nnrg-card-turn-next {
-  from { opacity: 0.72; transform: translate3d(24px, 0, 0) scale(0.985); }
-  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
-}
-@keyframes nnrg-card-turn-prev {
-  from { opacity: 0.72; transform: translate3d(-24px, 0, 0) scale(0.985); }
-  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
-}
-@media (prefers-reduced-motion: no-preference) {
-  html:not(.motion-off) .nnrg-card-turn-next {
-    animation: nnrg-card-turn-next 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-  html:not(.motion-off) .nnrg-card-turn-prev {
-    animation: nnrg-card-turn-prev 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-}
-@keyframes deck-deal-in {
-  0% {
-    transform: translate3d(var(--deal-x, 0px), var(--deal-y, -48px), 0) rotate(var(--deal-rot, -1.4deg)) scale(0.92);
-  }
-  100% {
-    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
-  }
-}
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    html:not(.motion-off) .event-deck[data-dealing="true"] .deck-grid > li:not(:first-child) {
-      --deal-y: -52px;
-      --deal-x: -10px;
-      --deal-rot: -1.4deg;
-      transform-origin: center top;
-      animation: deck-deal-in linear both;
-      animation-timeline: view(block);
-      animation-range: entry 0% entry 65%;
-    }
-    html:not(.motion-off) .event-deck[data-dealing="true"] .deck-grid > li:not(:first-child):nth-child(even) {
-      --deal-x: 10px;
-      --deal-rot: 1.4deg;
-    }
-    @media (min-width: 1061px) {
-      html:not(.motion-off) .event-deck[data-dealing="true"] .deck-grid > li:not(:first-child) {
-        --deal-y: -44px;
-        animation-range: entry 0% entry 56%;
-      }
-      html:not(.motion-off) .event-deck[data-dealing="true"] .deck-grid > li:not(:first-child):nth-child(3n+2) {
-        --deal-x: 0px;
-        --deal-rot: 0.6deg;
-        animation-range: entry 4% entry 62%;
-      }
-      html:not(.motion-off) .event-deck[data-dealing="true"] .deck-grid > li:not(:first-child):nth-child(3n) {
-        --deal-x: 12px;
-        --deal-rot: 1.5deg;
-        animation-range: entry 8% entry 66%;
-      }
-    }
-  }
-}
 .event-poster { position: relative; display: block; flex: none; width: 100%; aspect-ratio: 16/9; background: #21151d; }
 .event-poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.event-copy { display: flex; flex: 1; flex-direction: column; padding: 4px 20px 20px; }
-.event-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  position: relative;
-  font-weight: 650;
-  font-size: 13px;
-  color: var(--crimson);
-}
-.dark .event-meta, .dark .event-reset { color: #ff7a73; }
-.event-meta button { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -10px; border-radius: 50%; cursor: pointer; }
-.event-meta button[aria-pressed=false] { color: var(--muted-foreground); }
-.event-meta button:hover { background: var(--muted); }
-.event-copy h4 { font-size: clamp(20px, 1.65vw, 24px); line-height: 1.16; letter-spacing: -.035em; font-weight: 680; }
-.event-copy h4 a { display: flex; align-items: center; width: fit-content; min-height: 30px; }
-.event-copy p { font-size: 14px; color: var(--muted-foreground); line-height: 1.5; margin: 8px 0 20px; text-wrap: pretty; }
 .event-actions { display: flex; gap: 12px; margin-top: auto; }
 .event-actions a {
   position: relative;
@@ -1251,10 +1132,7 @@ html.dark .nnrg-map-frame {
   .event-search { max-width: none; }
   .event-saved { width: auto; min-width: 64px; padding-inline: 12px; }
   .event-saved .event-saved-count { display: inline; font-size: 13px; }
-  .deck-head { align-items: center; gap: 12px; margin-bottom: 20px; }
   .deck-title { font-size: clamp(28px, 8.2vw, 40px); overflow-wrap: anywhere; }
-  .deck-pager { white-space: nowrap; }
-  .deck-pager > span { position: absolute; clip-path: inset(50%); }
   .deck-grid { grid-template-columns: minmax(0, 1fr); gap: 22px; }
   .event-card {
     border: 1px solid #5c050414;
@@ -1269,11 +1147,6 @@ html.dark .nnrg-map-frame {
   .event-controls h1, .event-controls h2 { width: 100%; margin-bottom: 6px; }
 }
 
-@media (max-width: 700px) {
-  .event-copy { padding: 4px 16px 16px; }
-  .event-copy p { margin: 6px 0 14px; }
-}
-
 /* Keep the large catalogue background local to its opening spread. */
 .events-section.nnrg-gallery-bg {
   background-repeat: no-repeat;
@@ -1284,8 +1157,6 @@ html.dark .hero-nav-solid { background: rgb(11 7 10 / 92%); }
   .events-section { padding-top: 14px; }
   .event-controls { margin-bottom: 8px; }
   .event-deck { margin-top: 0; }
-  .event-copy { padding: 0 16px 12px; }
-  .event-copy p { margin: 4px 0 10px; }
 }
 
 /* Full-width top-to-bottom theme band reveal fallback (Motion On + lite) */
