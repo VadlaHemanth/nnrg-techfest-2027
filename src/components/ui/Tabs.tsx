@@ -228,18 +228,8 @@ export function Tabs<T extends string>({
             <GlassLayer surface="hybrid" swell={false} backdrop="section" />
           </Suspense>
         )}
-        <span
-          className="tab-indicator"
-          aria-hidden
-          ref={indicator}
-          data-glass-host={glass ? '' : undefined}
-        >
-          {glass && (
-            <Suspense fallback={null}>
-              <GlassLayer material="clear" surface="hybrid" swell={false} pull={false} backdrop="section" />
-            </Suspense>
-          )}
-        </span>
+        {/* The wrapped rail's selection is the solid cherry pill over the glass track. */}
+        <span className="tab-indicator" aria-hidden ref={indicator} />
         {options.map((option, index) => (
           <button
             key={option.value}

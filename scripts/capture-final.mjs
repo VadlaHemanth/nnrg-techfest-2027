@@ -170,9 +170,9 @@ try {
   await iPage.getByRole('button', { name: /Save Speak Sphere/i }).click()
   await iPage.waitForTimeout(300)
   await snapRoute('/saved', 'd-14-saved')
-  await iPage.getByRole('button', {name: /Register Saved/}).click()
-  await iPage.getByText(/Queue item 1 of 2/).waitFor()
-  await iPage.screenshot({ path: path.join(OUT, 'd-15-register-queue.png') })
+  // Each saved ticket keeps its own Register link; there is no queue page.
+  await iPage.locator('[data-deck-card]').first().waitFor()
+  await iPage.screenshot({ path: path.join(OUT, 'd-15-saved-register.png') })
   await dCtx.close()
 
   // 2. Desktop Motion Off & fx=lite

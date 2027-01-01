@@ -53,7 +53,8 @@ test('Logo Red and the full light logo are the defaults in both themes', async (
     await expect(page.locator('footer img').last()).toHaveAttribute('src', '/media/nnrg-logo-192.webp')
     await expect(page.locator('link[rel=icon]').first()).toHaveAttribute('href', '/media/favicon-nnrg-16.png?v=round2')
     await expect(page.locator('#departments .tab-indicator')).toHaveCSS(
-      'background-color', theme === 'light' ? 'rgb(253, 236, 235)' : 'rgb(121, 36, 33)',
+      // The selected option is the shared cherry pill (--tab-pill-bottom).
+      'background-color', theme === 'light' ? 'rgb(201, 14, 11)' : 'rgb(208, 28, 24)',
     )
     await expect(page.locator('header .btn-cherry')).toHaveCSS('background-color', 'rgb(222, 3, 1)')
     const front = page.locator('.event-poster img').first()

@@ -87,9 +87,12 @@ test('Show more is genuine glass, keeps Glass Off solid and moves focus to each 
   await page.evaluate(() => localStorage.setItem('nnrg.glass.v1', 'off'))
   await page.reload({ waitUntil: 'domcontentloaded' })
   await expect(root).toHaveAttribute('data-glass-mode', 'off', { timeout: 45000 })
+  // The page is inert until the startup curtain lifts.
+  await expect(root).not.toHaveAttribute('data-campus-loading', '', { timeout: 45000 })
   await expect(more).toHaveClass(/lite-btn-clear/)
   await expect(more).not.toHaveAttribute('data-glass-host')
   // The page keeps its history entry, including the number of shown tickets.
+  await expect(more).toBeEnabled()
   const shown = await cards.count()
   await more.press('Enter')
   await expect(cards).toHaveCount(Math.min(shown + 6, 31))

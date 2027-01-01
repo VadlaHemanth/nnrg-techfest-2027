@@ -256,8 +256,13 @@ test('navigation, Saved only, empty results, and returning to the same hash', as
 test('all static routes share the production card, page title and complete NNRG artwork', async () => {
   const { readdir } = await import('node:fs/promises')
   const { default: sharp } = await import('sharp')
-  const paths = (await readdir('dist', { recursive: true })).filter(path => path.endsWith('index.html'))
-  expect(paths).toHaveLength(41)
+  const files = await readdir('dist', { recursive: true })
+  const paths = files.filter(path => path.endsWith('index.html'))
+  // 40 pages plus a top-level 404.html that Pages serves with a real 404.
+  expect(paths).toHaveLength(40)
+  expect(files).toContain('404.html')
+  expect(files.filter(path => path.startsWith('register'))).toEqual([])
+  paths.push('404.html')
   const card = 'https://nnrgtechfest.pages.dev/media/nnrg-tech-fest-2027.jpg'
   const photo = await sharp('dist/media/nnrg-tech-fest-2027.jpg').metadata()
   expect([photo.width, photo.height, photo.format]).toEqual([1200, 630, 'jpeg'])

@@ -5,7 +5,7 @@
 [NNRG Tech Fest 2027](https://nnlgtechfest.pages.dev/) went live on Cloudflare Pages at 20:38 UTC. The requested hostname uses NNLG. The site retains the NNRG name. The production commit was `871a6281ce591f6920b0cdf305557fc21b54dd6a`.
 
 - HTTPS checks matched 41 HTML pages and 137 public assets byte for byte against the build, including all 31 local posters. The Humanities route returned one initial 522 and then loaded successfully in curl and Chromium.
-- Direct navigation and refresh passed on `/`, `/events`, `/departments/aiml`, `/events/aiml-speak-sphere`, `/saved`, and `/register`, including the Pages trailing-slash redirects.
+- Direct navigation and refresh passed on `/`, `/events`, `/departments/aiml`, `/events/aiml-speak-sphere`, and `/saved`, including the Pages trailing-slash redirects. `/register` was retired and returns 404.
 - Desktop Chromium and an emulated touch phone passed the registration journey through filtering, paging, search, details, saving and resuming the queue. All 31 destinations matched the inventory. No external forms were submitted. The title captures matched the approved previews and both count badges were absent.
 - The local Pixel 9 Pro emulation passed the enhanced WebGL and context-loss test in 41 seconds. Cold software rendering delayed the browser automation query beyond 15 seconds. The test now allows up to 45 seconds for the glass controls to mount.
 
