@@ -131,8 +131,9 @@ function LiveSite() {
       <dialog ref={dialog} aria-labelledby="dp-heading">
         <button className="dp-close" aria-label="Close" onClick={() => dialog.current?.close()}><X /></button>
         <h2 id="dp-heading">Events {designs.events} · Team {designs.team}</h2>
-        <p>Run this in the local project folder when you’re ready. The terminal asks for approval
-          before backing up main and releasing to nnrgtechfest.pages.dev.</p>
+        <p>In the local project folder, run <strong>./deploy-designs</strong> and enter these numbers,
+          or copy the terminal command below. Both ask for approval before backing up main and
+          releasing to nnrgtechfest.pages.dev.</p>
         <code>{command}</code>
         <CopyButton text={command} title="Copy command" command />
       </dialog>

@@ -1,6 +1,6 @@
-// Owner terminal only. No web server, shell evaluation or provider credentials here.
+// Owner desktop or terminal only. No web server, shell evaluation or provider credentials here.
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline/promises'
@@ -66,25 +66,53 @@ function checkPages(cwd) {
   ])))
 }
 
-function checkSource(head) {
+function checkSource(head, deploy) {
   requireMatch(git('rev-parse', 'HEAD') === head && !git('status', '--porcelain'),
     'Use the clean checkout that produced this preview.')
   git('merge-base', '--is-ancestor', base, head)
-  checkRef(main, base)
+  if (deploy) checkRef(main, base)
 }
 
-function checkBuild(cwd) {
+function checkBuild(cwd, events, team) {
   const dist = join(cwd, 'dist')
   const files = readdirSync(dist, { recursive: true })
   requireMatch(files.filter((f) => f.endsWith('index.html')).length === 41 &&
     existsSync(join(dist, '_headers')), 'Incomplete site build.')
+  const home = readFileSync(join(dist, 'index.html'), 'utf8')
+  const standalone = readFileSync(join(dist, 'events/index.html'), 'utf8')
+  requireMatch([home, standalone].every(html => html.includes(`data-event-design="${events}"`)) &&
+    home.includes(`data-team-design="${team}"`), 'The build does not match the selected pair.')
   for (const file of files.filter((f) => /\.(js|css|html)$/.test(f))) {
     requireMatch(!/DesignPreview|design-controls|release:designs|eventsDesign|teamDesign/.test(
       readFileSync(join(dist, file), 'utf8')), 'Preview files in production output.')
   }
 }
 
-async function approve() {
+function desktop(...args) {
+  try {
+    return execFileSync('zenity', ['--title=NNRG Tech Fest 2027', '--width=450', ...args], {
+      encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+    }).trim()
+  } catch (error) {
+    if (error.status === 1) throw new Error('Cancelled.')
+    throw new Error('Could not open Zenity. Use the owner terminal command from the picker.')
+  }
+}
+
+function pickDesigns() {
+  const head = git('rev-parse', 'HEAD')
+  const pair = desktop('--forms', '--text=Enter the two numbers from the local design picker.',
+    '--add-entry=Events (1–5)', '--add-entry=Team (1–5)', '--separator=|', '--ok-label=Review')
+  return parseArgs([...pair.split('|'), '--deploy', head])
+}
+
+async function approve(gui, events, team, head) {
+  if (gui) {
+    desktop('--question', '--default-cancel', '--ok-label=Deploy', '--cancel-label=Cancel',
+      `--text=Deploy Events ${events} and Team ${team} to nnrgtechfest.pages.dev?\n\n` +
+      `Preview ${head.slice(0, 12)}. Verify and back up main at ${base.slice(0, 7)}, then update main and publish the selected build.`)
+    return
+  }
   const prompt = createInterface({ input: process.stdin, output: process.stdout })
   try {
     requireMatch(await prompt.question('Type DEPLOY to approve these changes, or Enter to cancel: ') === 'DEPLOY',
@@ -100,28 +128,35 @@ function push(commit, ref) {
   checkRef(ref, commit)
 }
 
-async function release({ events, team, deploy, revision }) {
-  if (deploy) requireMatch(process.stdin.isTTY && process.stdout.isTTY && !process.env.CI,
-    'Release approval requires a local interactive terminal.')
+async function release({ events, team, deploy, revision }, gui) {
+  if (deploy) {
+    requireMatch(!process.env.CI && (gui || (process.stdin.isTTY && process.stdout.isTTY)),
+      'Use the local desktop launcher or an interactive owner terminal.')
+    requireMatch(process.getuid?.() === statSync(root).uid, 'Only the checkout owner can release.')
+  }
   const head = revision ?? git('rev-parse', 'HEAD')
-  checkSource(head)
+  checkSource(head, false)
+  // No provider contact before deliberate approval. Dry runs stay offline.
+  if (deploy) {
+    console.log(`Events ${events} · Team ${team} · preview ${head}\n` +
+      `Back up origin/main at ${base}, fast-forward main, then publish dist to ${project}.pages.dev.\n` +
+      `Expected previous Pages release: ${live}`)
+    await approve(gui, events, team, head)
+    checkSource(head, true)
+  }
   const temp = mkdtempSync(join(tmpdir(), 'nnrg-release-'))
   const cwd = join(temp, 'site')
   try {
     // Isolate the production build from the running preview and ignored local .env files.
     git('worktree', 'add', '--detach', cwd, head)
     symlinkSync(join(root, 'node_modules'), join(cwd, 'node_modules'), 'dir')
-    checkPages(cwd)
+    if (deploy) checkPages(cwd)
     writeFileSync(join(cwd, 'designs.json'), `{ "events": ${events}, "team": ${team} }\n`)
     run(cwd, 'npm', ['run', 'build'], true)
-    checkBuild(cwd)
-    console.log(`\nEvents ${events} · Team ${team} · preview ${head}\n` +
-      `Back up origin/main at ${base}, fast-forward main, then publish dist to ${project}.pages.dev.\n` +
-      `Current Pages deployment: ${live}`)
-    if (!deploy) return console.log('Dry run complete. No commits, pushes or deployments.')
+    checkBuild(cwd, events, team)
+    if (!deploy) return console.log(`Dry run complete for E${events}/T${team}. No provider contact, commits, pushes or deployments.`)
 
-    await approve()
-    checkSource(head)
+    checkSource(head, true)
     checkPages(cwd)
     const candidate = (...args) => run(cwd, 'git', args)
     if (candidate('diff', '--name-only', '--', 'designs.json')) {
@@ -150,10 +185,22 @@ async function release({ events, team, deploy, revision }) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const args = process.argv.slice(2)
+  const gui = args.length === 1 && args[0] === '--gui'
   try {
-    await release(parseArgs(process.argv.slice(2)))
+    const selection = gui ? pickDesigns() : parseArgs(args)
+    await release(selection, gui)
+    if (gui) desktop('--info', `--text=Published Events ${selection.events} and Team ${selection.team} to nnrgtechfest.pages.dev.`)
   } catch (error) {
-    console.error(error.message)
-    process.exitCode = 1
+    if (gui && error.message === 'Cancelled.') process.exitCode = 0
+    else {
+      console.error(error.message)
+      if (gui) {
+        try {
+          desktop('--error', '--no-markup', '--text=Release stopped. Check the terminal output and current main and Pages state before retrying.\n\n' + error.message)
+        } catch { /* Terminal message already printed. */ }
+      }
+      process.exitCode = 1
+    }
   }
 }
