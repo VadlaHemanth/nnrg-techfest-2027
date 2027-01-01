@@ -80,13 +80,6 @@ html:is([data-glass-mode=off], [data-glass-mode=opaque]) :is(.lite-btn-dark, .he
   background: var(--dark-glass);
 }
 
-html:is([data-glass-mode=off], [data-glass-mode=opaque]) .tab-track .tab-indicator {
-  background: var(--rose-tint);
-}
-
-html.dark:is([data-glass-mode=off], [data-glass-mode=opaque]) .tab-track .tab-indicator {
-  background: var(--cherry);
-}
 
 html[data-glass-mode=opaque] .hero-sky-scrim { background: var(--dark-glass); }
 html:is([data-glass-mode=off], [data-glass-mode=opaque]) select.glass-control {

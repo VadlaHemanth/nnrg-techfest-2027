@@ -23,29 +23,65 @@ html .event-search:not([data-pointer]):has(input:focus)::after {
    Team rows and primary actions have their own coordinated press states. */
 @media (hover: hover) and (pointer: fine) {
   html body :is(a[href], button:enabled, [role=menuitem], select, .event-input):hover:where(:not(
-    .team-spread *, .team-rotation, .btn-cherry, [aria-disabled=true]
+    .team-spread *, .team-rotation, .btn-cherry, header nav a, .hero-reveal, [aria-disabled=true]
   )) {
     background-image: linear-gradient(var(--surface-hover), var(--surface-hover));
   }
   .event-poster:hover img { opacity: .84; }
 }
 html body :is(a[href], button:enabled, [role=menuitem], select, .event-input):active:where(:not(
-  .team-spread *, .team-rotation, .btn-cherry, [aria-disabled=true]
+  .team-spread *, .team-rotation, .btn-cherry, header nav a, .hero-reveal, [aria-disabled=true]
 )), .event-input:focus-within {
   background-image: linear-gradient(var(--surface-press), var(--surface-press));
 }
 .event-poster:active img { opacity: .7; }
 
-/* Replace thin accent rules without changing the navigation's measured width. */
-header nav a, footer li a, .event-reset {
+/* Footer links and the events reset keep the soft fill. The header navigation uses the red
+   underline on the current page and on hover, so its measured width never changes. */
+footer li a, .event-reset {
   border-radius: 12px;
   margin-inline: -8px;
   padding-inline: 8px;
 }
-header nav a[aria-current=page], .events-section .event-bookmark[aria-pressed=true] {
+.events-section .event-bookmark[aria-pressed=true] {
   background-color: var(--surface-current);
 }
-header nav a[aria-current=page] > span[aria-hidden] { display: none; }
+header nav a::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -2px;
+  height: 2px;
+  border-radius: 9999px;
+  background: var(--crimson);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 180ms var(--ease-out);
+}
+header nav a[class*="text-white"]::after { background: var(--ruby-fx); }
+header nav a[aria-current=page]::after { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  header nav a:hover::after { transform: scaleX(1); }
+}
+header nav a:focus-visible::after { transform: scaleX(1); }
+html.motion-off header nav a::after { transition: none; }
+header nav a { border-radius: 4px; }
+
+/* Reveal title is text only: a subtle underline on hover or keyboard focus, never a box. */
+.hero-reveal, .hero-reveal:hover, .hero-reveal:active, .hero-reveal[aria-pressed=true] {
+  background: none;
+  background-image: none;
+  border-color: transparent;
+  box-shadow: none;
+  filter: none;
+  transform: none;
+}
+.hero-reveal:active, .hero-reveal:focus-visible, .hero-reveal:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.hero-reveal::before, .hero-reveal::after { content: none; }
 html:root body .btn-cherry::after {
   box-shadow: inset 0 1px 1px #ffffff52, inset 0 -1px 1px #52030252, 0 4px 12px -5px #8f090845;
 }
@@ -64,3 +100,46 @@ html .nnrg-glass-panel[open],
   #faq details:has(summary:hover) { background: color-mix(in srgb, var(--surface-current) 78%, var(--background)); }
 }
 #faq details:has(summary:active) { background: var(--surface-current); }
+
+/* Selected segmented option: one rich cherry pill with white type, shared by the glass lens path,
+   the wrapped indicator and the opaque or CSS fallbacks. Ruby is lifted slightly in dark. */
+:root {
+  --tab-pill-top: #ee2b26;
+  --tab-pill-bottom: #c90e0b;
+  --tab-pill-ink: #fff;
+  --tab-pill-text-shadow: 0 1px 1px rgb(80 0 0 / 38%);
+  --tab-pill-fill: linear-gradient(180deg, var(--tab-pill-top), var(--tab-pill-bottom));
+  --tab-pill-shadow: inset 0 1px 0 rgb(255 255 255 / 34%), inset 0 -1px 0 rgb(70 0 0 / 28%),
+    0 0 0 1px rgb(150 6 4 / 55%), 0 5px 12px -3px rgb(185 2 0 / 48%);
+  --tab-pill-shadow-lift: inset 0 1px 0 rgb(255 255 255 / 40%), inset 0 -1px 0 rgb(70 0 0 / 28%),
+    0 0 0 1px rgb(150 6 4 / 55%), 0 12px 24px -6px rgb(185 2 0 / 55%);
+}
+html.dark {
+  --tab-pill-top: #f63f39;
+  --tab-pill-bottom: #d01c18;
+  --tab-pill-shadow: inset 0 1px 0 rgb(255 255 255 / 38%), inset 0 -1px 0 rgb(80 0 0 / 30%),
+    0 0 0 1px rgb(255 120 112 / 38%), 0 6px 16px -4px rgb(0 0 0 / 60%);
+  --tab-pill-shadow-lift: inset 0 1px 0 rgb(255 255 255 / 42%), inset 0 -1px 0 rgb(80 0 0 / 30%),
+    0 0 0 1px rgb(255 120 112 / 45%), 0 14px 28px -6px rgb(0 0 0 / 70%);
+}
+html body .tab-track :is(.tab-indicator, [data-glass-highlight]),
+html body .tab-track:not(.tab-track-glass):not([data-measured]) [aria-checked=true] {
+  background-color: var(--tab-pill-bottom);
+  background-image: var(--tab-pill-fill);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html body .tab-track [role=radio][aria-checked=true] {
+  color: var(--tab-pill-ink);
+  text-shadow: var(--tab-pill-text-shadow);
+}
+/* While the lens travels the highlight is hidden, so the label sits on clear glass. */
+html body [data-glass-traveling] .tab-track [role=radio][aria-checked=true],
+html body .tab-track[data-glass-traveling] [role=radio][aria-checked=true],
+html body .tab-track[data-tracking] [role=radio]:not([aria-checked=true]) {
+  text-shadow: none;
+}
+html body [data-glass-traveling] .tab-track [role=radio][aria-checked=true],
+html body .tab-track[data-glass-traveling] [role=radio][aria-checked=true] {
+  color: var(--foreground);
+}
