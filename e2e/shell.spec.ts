@@ -58,6 +58,22 @@ test('round full-logo icons have transparent corners and a red wordmark', async 
   }
 })
 
+test('direct welcome gives five seconds of play from first paint, then opens automatically', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.addEventListener('campus:ready', () => {
+      const start = performance.getEntriesByName('campus-welcome')[0]
+      if (start) document.documentElement.dataset.playTime = String(performance.now() - start.startTime)
+    }, { once: true })
+  })
+  await page.goto('/')
+  await ready(page)
+  expect(Number(await page.locator('html').getAttribute('data-play-time'))).toBeGreaterThanOrEqual(5000)
+  await expect(page.locator('#root')).not.toHaveAttribute('inert', '')
+  await page.goto('/')
+  await expect(page.locator('html')).not.toHaveAttribute('data-campus-intro')
+  await ready(page)
+})
+
 test('fresh welcome waits for assets, permits play, then offers keyboard or touch Continue', async ({ page, isMobile }) => {
   let release!: () => void
   const hold = new Promise<void>(resolve => { release = resolve })
@@ -67,7 +83,9 @@ test('fresh welcome waits for assets, permits play, then offers keyboard or touc
   })
   await page.goto('/', { waitUntil: 'domcontentloaded' })
   const skip = page.locator('#campus-continue')
-  await expect(page.locator('.campus-hint')).toBeVisible()
+  await expect(page.getByText('Ready to explore?')).toBeVisible()
+  const shoot = page.getByRole('button', { name: 'Send a shooting star' })
+  await (isMobile ? shoot.tap() : shoot.press('Enter'))
   await expect(skip).toBeDisabled()
   await (isMobile ? page.touchscreen.tap(42, 62) : page.mouse.click(42, 62))
   await expect(page.locator('#root')).toHaveAttribute('inert', '')

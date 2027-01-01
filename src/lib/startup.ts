@@ -25,7 +25,7 @@ export function startCurtain() {
 
   function finish() {
     if (signal.aborted) return
-    const restoreFocus = skip && document.activeElement === skip
+    const restoreFocus = document.activeElement?.closest('#campus-loader')
     window.clearTimeout(timer)
     controller.abort()
     window.dispatchEvent(new Event('campus:ready'))
@@ -57,8 +57,8 @@ export function startCurtain() {
     try {
       localStorage.setItem('nnrg.welcome.v1', 'seen')
     } catch { /* The current visit still works without storage. */ }
-    // Count asset loading towards the five seconds, never add five more.
-    const remaining = 5000 - performance.now()
+    const started = performance.getEntriesByName('campus-welcome')[0]?.startTime ?? performance.now()
+    const remaining = Math.ceil(started + 5000 - performance.now())
     if (remaining <= 0 || location.hash || location.search) return finish()
     skip.disabled = false
     skip.addEventListener('click', finish, { signal })

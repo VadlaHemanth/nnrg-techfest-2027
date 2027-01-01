@@ -73,6 +73,11 @@
           } catch { /* No storage: avoid a recurring delay. */ }
         }
         root.setAttribute('data-campus-loading', '')
+        // Start after the first painted welcome, independent of navigation
+        // latency. Asset downloads and app startup can run during this time.
+        if (root.dataset.campusIntro) {
+          requestAnimationFrame(() => requestAnimationFrame(() => performance.mark('campus-welcome')))
+        }
       })()
     </script>
     <div id="campus-loader" data-glass-skip="" class="campus-intro" role="region" aria-label="Welcome to NNRG Tech Fest 2027">
@@ -94,7 +99,8 @@
         <span class="campus-welcome-kicker">Welcome to</span>
         <strong class="campus-welcome-title">NNRG<br />TECH FEST <span>2027</span></strong>
         <div class="campus-play">
-          <span class="campus-hint">Tap the sky to send a shooting star</span>
+          <strong>Ready to explore?</strong>
+          <button type="button" class="campus-hint" hidden>Send a shooting star <span aria-hidden="true">✦</span></button>
           <button type="button" id="campus-continue" disabled>Continue <span aria-hidden="true">→</span></button>
         </div>
       </div>
@@ -174,6 +180,13 @@
           spawnMeteor(now, false, px, py, true)
           spawnMeteor(now, false, px + 12, py - 8, true)
         }
+        const star = document.querySelector('.campus-hint')
+        const shoot = () => {
+          const now = performance.now()
+          for (let i = 0; i < 3; i++) {
+            spawnMeteor(now, false, w * (0.12 + Math.random() * 0.76), h * Math.random() * 0.25, true)
+          }
+        }
         const clearPointer = () => { hoverOn = false }
         const onPointerMove = (e) => {
           if (dead || !fine.matches || !e.isTrusted || e.pointerType !== 'mouse' || e.buttons) return
@@ -200,6 +213,7 @@
           removeEventListener('resize', resize)
           removeEventListener('pointermove', onPointerMove)
           removeEventListener('pointerdown', launch)
+          star.removeEventListener('click', shoot)
           removeEventListener('blur', clearPointer)
           removeEventListener('touchstart', clearPointer)
           document.documentElement.removeEventListener('mouseleave', clearPointer)
@@ -362,11 +376,16 @@
         }
         addEventListener('resize', resize, { passive: true })
         addEventListener('pointermove', onPointerMove, { passive: true })
-        if (root.dataset.campusIntro) addEventListener('pointerdown', launch, { passive: true })
+        if (root.dataset.campusIntro) {
+          star.hidden = false
+          star.addEventListener('click', shoot)
+          addEventListener('pointerdown', launch, { passive: true })
+        }
         addEventListener('blur', clearPointer)
         addEventListener('touchstart', clearPointer, { passive: true })
         document.documentElement.addEventListener('mouseleave', clearPointer)
         addEventListener('campus:ready', onReady, { once: true })
+        addEventListener('campus:timeout', stop, { once: true })
         addEventListener('pagehide', stop, { once: true })
         raf = requestAnimationFrame(draw)
       })()
