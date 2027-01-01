@@ -12,7 +12,16 @@ import { toggleThemeWithSweep, useTheme } from '@/state/theme'
 import { warmThemeSweep } from '@/lib/glassSweep'
 import { useHydrated, useMediaQuery } from '@/lib/glassReady'
 import { cn } from '@/lib/utils'
+import { updateEffect } from './switchFeedback'
 import '@/components/ui/glass.css'
+
+function changeMotion(on: boolean) {
+  updateEffect('Motion', () => setMotionEnabled(on))
+}
+
+function changeGlass(on: boolean) {
+  updateEffect('Liquid Glass', () => setGlassEnabled(on))
+}
 
 export function Header() {
   const location = useLocation()
@@ -209,7 +218,7 @@ export function Header() {
             <div className={cn('mx-2 inline-flex min-h-10 items-center gap-3', darkOverSky && 'sky-motion')}>
               <MotionSwitch
                 checked={motionOn}
-                onChange={setMotionEnabled}
+                onChange={changeMotion}
                 disabled={reduced}
                 label={motionLabel}
                 aria-label={motionTitle}
@@ -219,7 +228,7 @@ export function Header() {
               />
               <MotionSwitch
                 checked={glassStatus.enabled}
-                onChange={setGlassEnabled}
+                onChange={changeGlass}
                 label={glassLabel}
                 aria-label={glassTitle}
                 title={glassTitle}
@@ -250,7 +259,7 @@ export function Header() {
               aria-label={motionTitle}
               aria-pressed={motionOn}
               disabled={reduced}
-              onClick={() => setMotionEnabled(!motionOn)}
+              onClick={() => changeMotion(!motionOn)}
               className="glass-toggle motion-toggle w-11 !px-0"
             >
               {motionOn ? <Play aria-hidden className="size-4" /> : <Pause aria-hidden className="size-4" />}
@@ -264,7 +273,7 @@ export function Header() {
               title={glassTitle}
               aria-label={glassTitle}
               aria-pressed={glassStatus.enabled}
-              onClick={() => setGlassEnabled(!glassStatus.enabled)}
+              onClick={() => changeGlass(!glassStatus.enabled)}
               className="glass-toggle w-11 !px-0"
             >
               <Sparkles aria-hidden="true" className="size-4" />

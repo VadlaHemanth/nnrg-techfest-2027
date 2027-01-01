@@ -218,3 +218,33 @@ test('the shared engine survives toggles, plays both reference bands and falls b
   await expect(html).toHaveAttribute('data-glass-mode', 'css')
   await expect(html).toHaveAttribute('data-motion', 'on')
 })
+
+test('slow switch shows a star status until the probe settles without moving focus or scroll', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('nnrg.glass.v1', 'off')
+    Object.defineProperty(navigator, 'hardwareConcurrency', { value: 8 })
+    Object.defineProperty(navigator, 'deviceMemory', { value: 8 })
+    class HeldProbe {
+      onmessage?: (event: MessageEvent) => void
+      constructor() {
+        window.addEventListener('finish-probe', () => this.onmessage?.(new MessageEvent('message', { data: false })))
+      }
+      terminate() {}
+    }
+    Object.defineProperty(window, 'Worker', { value: HeldProbe })
+  })
+  await openEvents(page)
+  await page.evaluate(() => scrollTo(0, 125))
+  const before = await page.evaluate(() => scrollY)
+  const toggle = control(page)
+  await toggle.press('Space')
+  const feedback = page.locator('.switch-feedback')
+  await expect(feedback).toHaveCSS('opacity', '1')
+  await expect(feedback).toHaveCSS('pointer-events', 'none')
+  await expect(feedback).toContainText('Liquid Glass')
+  await page.evaluate(() => window.dispatchEvent(new Event('finish-probe')))
+  await expect(feedback).toHaveCount(0)
+  await expect(toggle).toBeFocused()
+  await expect(page.locator('html')).toHaveAttribute('data-glass-mode', 'css')
+  expect(await page.evaluate(() => scrollY)).toBe(before)
+})

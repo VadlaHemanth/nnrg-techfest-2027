@@ -116,6 +116,10 @@ function ensureInit() {
   recompute()
 }
 
+export function isGlassPreparing(): boolean {
+  return checking && eligible()
+}
+
 export function getGlassStatus(): GlassStatus {
   ensureInit()
   return snapshot

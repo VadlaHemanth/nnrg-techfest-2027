@@ -1,0 +1,39 @@
+/* A small, non-modal version of the campus sky. No canvas or image decode. */
+.campus-intro.switch-feedback {
+  inset: calc(var(--header-h) + 12px) 0 auto;
+  margin-inline: auto;
+  width: min(238px, 92vw);
+  height: 62px;
+  border-radius: 22px;
+  border: 1px solid #fff3;
+  box-shadow: 0 8px 32px #21030438;
+  font-size: 14px;
+  font-weight: 650;
+  visibility: visible;
+  transform: none;
+  transition: none;
+  animation: switch-appear 90ms ease-out 140ms forwards;
+}
+.switch-feedback::before, .switch-feedback::after {
+  content: '';
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  left: 14px;
+  top: 12px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 16px 11px, 32px -6px, 98px -3px, 164px 1px, 197px 8px, 208px -4px;
+}
+.switch-feedback::after { inset: auto 14px 12px auto; rotate: 180deg; }
+@keyframes switch-appear { to { opacity: 1; } }
+@keyframes switch-stars {
+  from { opacity: .45; transform: translate(-4px, -3px); }
+  to { opacity: 1; transform: translate(5px, 4px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.motion-off) .switch-feedback::before,
+  html:not(.motion-off) .switch-feedback::after {
+    animation: switch-stars .7s ease-in-out infinite alternate;
+  }
+}
