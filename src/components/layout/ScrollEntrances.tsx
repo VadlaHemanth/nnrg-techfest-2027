@@ -37,6 +37,7 @@ export function ScrollEntrances({ path }: { path: string }) {
     const seen = new WeakSet<HTMLElement>()
     const shownCards = new Set<string>()
     const held = new Set<HTMLElement>()
+    let pressed: Element | null = null
     const loader = document.getElementById('campus-loader')
     const loading = () => root.hasAttribute('data-campus-loading')
     // A lazy route can commit after the flag clears, during the curtain fade.
@@ -54,7 +55,9 @@ export function ScrollEntrances({ path }: { path: string }) {
 
     function play(el: HTMLElement, delay: number) {
       reveal(el)
-      if (!getMotionEnabled() || document.hidden || el.matches(':focus-within')) return
+      // A target already under a press rests in place, so the press lands.
+      if (!getMotionEnabled() || document.hidden || el.matches(':focus-within') ||
+        (pressed && el.contains(pressed))) return
       const { y, ms } = pose(el)
       // The photo already zooms between chapters via transform. Translate
       // independently so the zoom and the reserved picture box never change.
@@ -149,6 +152,7 @@ export function ScrollEntrances({ path }: { path: string }) {
     // stagger delay, and finish it after the click.
     function onPress(event: PointerEvent) {
       if (!(event.target instanceof Element)) return
+      pressed = event.target
       for (const [target, animation] of active) {
         if (target.contains(event.target)) {
           animation.pause()
@@ -158,13 +162,17 @@ export function ScrollEntrances({ path }: { path: string }) {
       }
     }
     function onRelease() {
-      if (!held.size) return
-      window.setTimeout(() => held.forEach(reveal))
+      window.setTimeout(() => {
+        pressed = null
+        held.forEach(reveal)
+      })
     }
     // A release outside the window, a switch to another app or a lost
     // capture never sends pointerup here. Finish the held targets then.
     function onLeave(event: Event) {
-      if (event.type === 'blur' || document.visibilityState === 'hidden') held.forEach(reveal)
+      if (event.type !== 'blur' && document.visibilityState !== 'hidden') return
+      pressed = null
+      held.forEach(reveal)
     }
     function onFocus(event: FocusEvent) {
       if (!(event.target instanceof Element)) return
