@@ -10,7 +10,7 @@ let announced = false
  * Keep the optional glass modules off the CSS path.
  */
 export function preloadEventDetail(): void {
-  void import('@/pages/EventDetailPage').catch(() => {})
+  if (!import.meta.env.SSR) void import('@/pages/EventDetailPage').catch(() => {})
   if (getFxMode() !== 'full' || !getMotionEnabled()) return
   void loadGlassDialog().catch(() => {})
   if (!announced) {
