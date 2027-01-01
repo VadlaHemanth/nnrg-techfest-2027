@@ -108,7 +108,9 @@ function holdScrollAnchor() {
   const deck = document.querySelector<HTMLElement>('#departments .event-deck')
   if (!controls || !deck) return
   const top = controls.getBoundingClientRect().top
+  // The viewport scroller reads the property from body as well as the root.
   root.style.overflowAnchor = 'none'
+  document.body.style.overflowAnchor = 'none'
   let quiet = 0
   const keep = () => {
     const shift = controls.getBoundingClientRect().top - top
@@ -124,6 +126,7 @@ function holdScrollAnchor() {
     abort.abort()
     clearTimeout(quiet)
     root.style.removeProperty('overflow-anchor')
+    document.body.style.removeProperty('overflow-anchor')
     releaseHold = null
   }
   const scrollKeys = new Set(['PageUp', 'PageDown', 'Home', 'End', ' ', 'ArrowUp', 'ArrowDown'])
