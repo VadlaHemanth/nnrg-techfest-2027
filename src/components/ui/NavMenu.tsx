@@ -63,7 +63,8 @@ export function NavMenu({ items, dark = false, className = '' }: NavMenuProps) {
   const menu = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!open || !nativeOpen) return
-    function close(e: PointerEvent) {
+    menu.current?.querySelector<HTMLAnchorElement>('nav a')?.focus({ preventScroll: true })
+    function close(e: Event) {
       if (!menu.current?.contains(e.target as Node)) setOpen(false)
     }
     function escape(e: KeyboardEvent) {
@@ -74,14 +75,17 @@ export function NavMenu({ items, dark = false, className = '' }: NavMenuProps) {
     }
     document.addEventListener('pointerdown', close)
     document.addEventListener('keydown', escape)
+    document.addEventListener('focusin', close)
     return () => {
       document.removeEventListener('pointerdown', close)
       document.removeEventListener('keydown', escape)
+      document.removeEventListener('focusin', close)
     }
   }, [nativeOpen, open])
 
   const handleSelect = (item: NavMenuItemSpec) => {
     setOpen(false)
+    menu.current?.querySelector('button')?.focus({ preventScroll: true })
     if (item.onAction) {
       item.onAction()
       return
@@ -114,7 +118,7 @@ export function NavMenu({ items, dark = false, className = '' }: NavMenuProps) {
       </button>
       {open && (
         <nav
-          aria-label="Mobile menu"
+          aria-label="Navigation menu"
           className="glass-menu-panel absolute right-0 top-14 z-50 max-h-[calc(100dvh-84px)] min-w-[220px] overflow-y-auto rounded-2xl border border-[#E5DDDF] bg-[#FAF8F5]/95 p-2 shadow-xl backdrop-blur-xl dark:border-white/16 dark:bg-[#170e14]/95"
         >
           {items.map((item) => (

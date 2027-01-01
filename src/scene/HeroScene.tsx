@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
+import { useMediaQuery } from '@/lib/glassReady'
 import { getMotionEnabled, useMotionEnabled } from '@/state/motion'
 import anchorsData from './anchors.json'
 import { HERO_MEDIA, landscape, portrait } from './heroImages'
@@ -17,6 +18,7 @@ function ease(t: number) {
 
 export function HeroScene() {
   const motion = useMotionEnabled()
+  const reduced = useMediaQuery('(prefers-reduced-motion: reduce)')
   const section = useRef<HTMLElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const world1Ref = useRef<HTMLDivElement>(null)
@@ -37,7 +39,9 @@ export function HeroScene() {
     const fadeVeil = fadeVeilRef.current
     const actions = overlayWrap?.querySelector<HTMLElement>('.campus-actions')
     const revealButton = actions?.querySelector<HTMLButtonElement>('.hero-reveal')
-    if (!home || !stage || !world1 || !titleWrap || !titleMove || !motion || !getMotionEnabled()) return
+    if (!home || !stage || !world1 || !titleWrap || !titleMove || reduced) return
+    const camera = motion && getMotionEnabled()
+    if (!camera && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
     const qa = new URLSearchParams(location.search).get('qa') === '1'
     let mob = false
@@ -66,6 +70,12 @@ export function HeroScene() {
     function layoutHero() {
       vh = stage!.clientHeight
       mob = window.matchMedia(portrait).matches
+      // Motion Off freezes the camera, but keeps the clipped ink interactive.
+      if (!camera) {
+        glow?.setRevealed(true)
+        glow?.markDirty()
+        return
+      }
       const { master, portico, signTopY, mainRoofY } = mob ? anchorsData.mobile : anchorsData.desktop
       const width = world1!.offsetWidth
       const height = world1!.offsetHeight
@@ -180,7 +190,7 @@ export function HeroScene() {
     if (actions) observer.observe(actions)
     layoutHero()
     void document.fonts?.ready.then(() => glow?.markDirty())
-    window.addEventListener('scroll', paint, { passive: true })
+    if (camera) window.addEventListener('scroll', paint, { passive: true })
 
     return () => {
       observer.disconnect()
@@ -194,7 +204,7 @@ export function HeroScene() {
         el.style.removeProperty('visibility')
       }
     }
-  }, [motion])
+  }, [motion, reduced])
 
   return (
     <section

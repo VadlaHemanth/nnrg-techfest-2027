@@ -443,10 +443,8 @@ export function createTitleGlow({
   function onMove(e: PointerEvent) {
     const now = performance.now()
     if (
-      !fine.matches ||
-      !e.isTrusted ||
-      e.pointerType !== 'mouse' ||
-      e.buttons ||
+      !e.isTrusted || !e.isPrimary ||
+      (e.pointerType === 'mouse' ? !fine.matches || e.buttons : e.type !== 'pointerdown') ||
       document.hidden ||
       !qa.armed ||
       !qa.inkReady ||
@@ -455,7 +453,7 @@ export function createTitleGlow({
       clearHover()
       return
     }
-    if (e.clientX === lastClientX && e.clientY === lastClientY) return
+    if (e.type === 'pointermove' && e.clientX === lastClientX && e.clientY === lastClientY) return
     lastClientX = e.clientX
     lastClientY = e.clientY
     const rect = container.getBoundingClientRect()
@@ -522,9 +520,11 @@ export function createTitleGlow({
       if (geometryDirty) rebuildGeometry()
       startLoop()
       window.addEventListener('pointermove', onMove)
+      window.addEventListener('pointerdown', onMove, { passive: true })
     } else {
       stopLoop()
       window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerdown', onMove)
     }
   }
 
@@ -542,7 +542,6 @@ export function createTitleGlow({
   })
   visibility.observe(container)
   window.addEventListener('blur', clearHover)
-  window.addEventListener('touchstart', clearHover, { passive: true })
   document.addEventListener('visibilitychange', syncArmed)
   document.documentElement.addEventListener('mouseleave', clearHover)
 
@@ -564,8 +563,8 @@ export function createTitleGlow({
       resize.disconnect()
       visibility.disconnect()
       window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerdown', onMove)
       window.removeEventListener('blur', clearHover)
-      window.removeEventListener('touchstart', clearHover)
       document.removeEventListener('visibilitychange', syncArmed)
       document.documentElement.removeEventListener('mouseleave', clearHover)
       if (window.__nnrgQA === qa) delete window.__nnrgQA

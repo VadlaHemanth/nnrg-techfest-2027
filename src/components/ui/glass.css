@@ -17,7 +17,8 @@
   font-weight: 700;
 }
 
-html[data-glass=on] .glass-toggle[aria-pressed=true] {
+html[data-glass=on] .glass-toggle[aria-pressed=true],
+html[data-motion=on] .motion-toggle[aria-pressed=true] {
   background-color: var(--crimson);
   border-color: rgb(255 255 255 / 42%);
   color: white;

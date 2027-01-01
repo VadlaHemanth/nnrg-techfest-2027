@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router'
-import { Bookmark, Moon, Sparkles, Sun } from 'lucide-react'
+import { Moon, Pause, Play, Sparkles, Sun } from 'lucide-react'
 import { SITE } from '@/data/site'
 import { Button } from '@/components/ui/Button'
 import { MotionSwitch } from '@/components/ui/MotionSwitch'
 import { NavMenu, type NavMenuItemSpec } from '@/components/ui/NavMenu'
 import { useSaved } from '@/state/saved'
 import { setGlassEnabled, useGlassStatus } from '@/state/glass'
-import { useMotionEnabled } from '@/state/motion'
+import { setMotionEnabled, useMotionEnabled } from '@/state/motion'
 import { toggleThemeWithSweep, useTheme } from '@/state/theme'
 import { warmThemeSweep } from '@/lib/glassSweep'
 import { useHydrated, useMediaQuery } from '@/lib/glassReady'
@@ -18,6 +18,9 @@ export function Header() {
   const location = useLocation()
   const { ids: savedIds } = useSaved()
   const motionOn = useMotionEnabled()
+  const reduced = useMediaQuery('(prefers-reduced-motion: reduce)')
+  const motionLabel = motionOn ? 'Motion On' : 'Motion Off'
+  const motionTitle = reduced ? 'Motion Off · System reduced motion' : motionLabel
   const glassStatus = useGlassStatus()
   const theme = useTheme()
   const isDark = theme === 'dark'
@@ -90,13 +93,18 @@ export function Header() {
   const darkOverSky = isHome && !solid
   const useDarkControls = isDark || darkOverSky
 
+  const savedItem = { label: `Saved (${savedIds.length})`, to: '/?view=saved#departments' }
+  const moreItems = [
+    savedItem,
+    { label: 'Questions', to: '/#faq' },
+    { label: 'Arrival & Maps', to: '/#arrive' },
+  ]
   const mobileItems: NavMenuItemSpec[] = [
     { label: 'Home', to: '/' },
     { label: 'Events', to: '/#departments' },
     { label: 'About', to: '/#about' },
     { label: 'Team', to: '/#team' },
-    { label: 'Questions', to: '/#faq' },
-    { label: 'Arrival & Maps', to: '/#arrive' },
+    ...moreItems,
     {
       label: `Theme: ${isDark ? 'Dark Glass' : 'Light Glass'}`,
       to: '#theme',
@@ -183,21 +191,6 @@ export function Header() {
         {(!hydrated || isDesktop) && (
           <div className="hidden items-center gap-2 lg:flex">
             <Button
-              asChild
-              size="md"
-              tone={useDarkControls ? 'dark' : 'default'}
-              aria-label={`Saved ${savedIds.length} ${savedIds.length === 1 ? 'event' : 'events'}`}
-              icon={<Bookmark className="size-4" />}
-            >
-              <Link to="/#departments?view=saved">
-                <span>Saved</span>
-                <span className="ml-0.5 inline-flex min-w-[20px] items-center justify-center rounded-full bg-crimson/20 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-current">
-                  {savedIds.length}
-                </span>
-              </Link>
-            </Button>
-
-            <Button
               size="md"
               tone={useDarkControls ? 'dark' : 'default'}
               aria-label={isDark ? 'Switch to light glass theme' : 'Switch to dark glass theme'}
@@ -213,7 +206,17 @@ export function Header() {
               )}
             </Button>
 
-            <div className={cn('mx-2 inline-flex min-h-10 items-center', darkOverSky && 'sky-motion')}>
+            <div className={cn('mx-2 inline-flex min-h-10 items-center gap-3', darkOverSky && 'sky-motion')}>
+              <MotionSwitch
+                checked={motionOn}
+                onChange={setMotionEnabled}
+                disabled={reduced}
+                label={motionLabel}
+                aria-label={motionTitle}
+                title={motionTitle}
+                size="sm"
+                dark={useDarkControls}
+              />
               <MotionSwitch
                 checked={glassStatus.enabled}
                 onChange={setGlassEnabled}
@@ -232,6 +235,7 @@ export function Header() {
             >
               <Link to="/#departments">Register</Link>
             </Button>
+            <NavMenu items={moreItems} dark={useDarkControls} />
           </div>
         )}
 
@@ -239,16 +243,18 @@ export function Header() {
         {(!hydrated || !isDesktop) && (
           <div className="flex items-center gap-2 lg:hidden">
             <Button
-              asChild
               size="lg"
               tone={useDarkControls ? 'dark' : 'default'}
-              className="min-w-[44px] !px-2"
-              aria-label={`${savedIds.length} saved ${savedIds.length === 1 ? 'event' : 'events'}`}
+              plain
+              title={motionTitle}
+              aria-label={motionTitle}
+              aria-pressed={motionOn}
+              disabled={reduced}
+              onClick={() => setMotionEnabled(!motionOn)}
+              className="glass-toggle motion-toggle w-11 !px-0"
             >
-              <Link to="/#departments?view=saved" className="inline-flex items-center !gap-1">
-                <Bookmark aria-hidden="true" className="size-4" />
-                <span className="text-xs font-semibold tabular-nums">{savedIds.length}</span>
-              </Link>
+              {motionOn ? <Play aria-hidden className="size-4" /> : <Pause aria-hidden className="size-4" />}
+              <span aria-hidden="true">{motionOn ? 'On' : 'Off'}</span>
             </Button>
 
             <Button

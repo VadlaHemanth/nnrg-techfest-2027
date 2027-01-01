@@ -1,0 +1,131 @@
+import { expect, test, type Page } from '@playwright/test'
+import sharp from 'sharp'
+
+const ready = (page: Page) => page.waitForSelector('html[data-motion]:not([data-campus-loading])')
+const sizes = [[320, 568], [390, 844], [568, 320], [844, 390], [768, 1024], [1024, 768],
+  [1440, 900], [2560, 900], [3440, 1440]]
+
+test('shell title keeps NNRG above TECH FEST, with the year on line two or three', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'This case sizes the viewport explicitly')
+  await page.goto('/?fx=lite')
+  await ready(page)
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height })
+    for (const phase of [0.42, 0.83, 0]) {
+      if (phase === 0) await page.emulateMedia({ reducedMotion: 'reduce' })
+      const state = await page.evaluate(async phase => {
+        const box = (s: string) => document.querySelector(s)!.getBoundingClientRect()
+        scrollTo(0, (box('#home').height - box('.campus-stage').height) * phase)
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+        const [first, second, year] = [...document.querySelectorAll('[data-title-line]')]
+          .map(el => el.getBoundingClientRect())
+        const world = box('.hero-world')
+        const sign = world.top + world.height * (matchMedia('(max-aspect-ratio:4/5)').matches ? 1690/3840 : 330/941)
+        const cta = box('.campus-actions a')
+        return {
+          separated: second.top >= first.bottom - 1 && year.top >= second.top - 1,
+          fits: first.top > box('header').bottom && year.bottom < sign &&
+            [first, second, year].every(line => line.left >= 0 && line.right <= innerWidth),
+          centered: Math.abs(cta.left + cta.width/2 - innerWidth/2) < 1,
+          overflow: document.documentElement.scrollWidth - innerWidth,
+        }
+      }, phase)
+      expect(state, `${width}×${height} at ${phase}`).toEqual({ separated: true, fits: true, centered: true, overflow: 0 })
+    }
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+  }
+})
+
+test('round full-logo icons have transparent corners and a red wordmark', async ({ isMobile }) => {
+  test.skip(isMobile, 'Shared static assets')
+  for (const size of [16, 32, 64, 180, 192]) {
+    const file = size === 180 ? 'apple-touch-icon' : 'favicon'
+    const { data, info } = await sharp(`dist/media/${file}-nnrg-${size}.png`).raw().toBuffer({ resolveWithObject: true })
+    expect([info.width, info.height, info.channels]).toEqual([size, size, 4])
+    for (const corner of [0, size-1, size*(size-1), size*size-1]) expect(data[corner*4+3]).toBe(0)
+    const redColumns = new Set<number>()
+    for (let y = Math.floor(size/2); y < size*0.78; y++) {
+      for (let x = 0; x < size; x++) {
+        const i = (y*size+x)*4
+        if (data[i]-data[i+1] > 60) redColumns.add(x)
+      }
+    }
+    expect(redColumns.size).toBeGreaterThan(size * 0.6)
+  }
+})
+
+test('fresh welcome waits for assets, permits play, then offers keyboard or touch Continue', async ({ page, isMobile }) => {
+  let release!: () => void
+  const hold = new Promise<void>(resolve => { release = resolve })
+  await page.route(/\/media\/campus-[dm]-\d+\.(avif|webp)/, async route => {
+    await hold
+    await route.continue()
+  })
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  const skip = page.locator('#campus-continue')
+  await expect(page.locator('.campus-hint')).toBeVisible()
+  await expect(skip).toBeDisabled()
+  await (isMobile ? page.touchscreen.tap(42, 62) : page.mouse.click(42, 62))
+  await expect(page.locator('#root')).toHaveAttribute('inert', '')
+  release()
+  await expect(skip).toBeEnabled()
+  await (isMobile ? skip.tap() : skip.press('Enter'))
+  await ready(page)
+  await expect(page.locator('#root')).not.toHaveAttribute('inert', '')
+  await page.reload()
+  await expect(page.locator('html')).not.toHaveAttribute('data-campus-intro')
+  await ready(page)
+})
+
+test('Motion and Glass persist separately, static title stays alive until OS reduces motion', async ({ page, isMobile }) => {
+  await page.goto('/?qa=1&fx=lite')
+  await ready(page)
+  const html = page.locator('html')
+  const motion = page.locator('header [aria-label^="Motion"]:visible')
+  const glass = page.locator('header [aria-label^="Liquid Glass"]:visible')
+  await expect(motion).toHaveAccessibleName('Motion On')
+  await (isMobile ? motion.tap() : motion.press('Space'))
+  await expect(html).toHaveAttribute('data-motion', 'off')
+  await expect(glass).toHaveAccessibleName(/Liquid Glass On/)
+  await expect(page.locator('.hero-reveal')).toBeHidden()
+  await expect(page.locator('.nnrg-title-move')).toHaveCSS('opacity', '1')
+  await expect.poll(() => page.evaluate(() => window.__nnrgQA?.ambientStarsSpawned ?? 0)).toBeGreaterThan(0)
+  const line = (await page.locator('[data-title-line]').first().boundingBox())!
+  const x = line.x + line.width * 0.04
+  const y = line.y + line.height * 0.5
+  await (isMobile ? page.touchscreen.tap(x, y) : page.mouse.move(x, y))
+  await expect.poll(() => page.evaluate(() => window.__nnrgQA?.glowActivations ?? 0)).toBeGreaterThan(0)
+  await glass.click()
+  await page.reload()
+  await ready(page)
+  await expect(motion).toHaveAccessibleName('Motion Off')
+  await expect(glass).toHaveAccessibleName('Liquid Glass Off')
+  await page.getByRole('link', { name: 'Explore Events' }).click()
+  await expect(page.locator('#events-heading')).toBeInViewport()
+  const offset = () => page.locator('#departments').evaluate(el => el.getBoundingClientRect().top)
+  const before = await offset()
+  await motion.click()
+  await expect.poll(offset).toBeCloseTo(before, 0)
+  await expect(html).toHaveAttribute('data-glass', 'off')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(motion).toBeDisabled()
+  await expect.poll(() => page.evaluate(() => window.__nnrgQA?.rafActive ?? false)).toBe(false)
+})
+
+test('Saved count is in the menu, with keyboard dismissal and saved-only navigation', async ({ page, isMobile }) => {
+  await page.goto('/events?fx=lite')
+  await ready(page)
+  await page.getByRole('button', { name: 'Save Paper Presentation', exact: true }).first().click()
+  const header = page.locator('header')
+  const menu = header.getByRole('button', { name: 'Open navigation menu' })
+  const saved = header.getByRole('link', { name: 'Saved (1)', exact: true })
+  await expect(saved).toHaveCount(0)
+  await menu.press('Enter')
+  await expect(saved).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(menu).toBeFocused()
+  await (isMobile ? menu.tap() : menu.click())
+  await (isMobile ? saved.tap() : saved.click())
+  await expect(page).toHaveURL(/view=saved#departments$/)
+  await expect(page.getByRole('heading', { name: 'Saved Events' })).toBeVisible()
+})
