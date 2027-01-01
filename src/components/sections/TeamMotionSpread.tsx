@@ -1,222 +1,288 @@
-import { motion, MotionConfig } from 'motion/react'
-import { Phone } from 'lucide-react'
-import type { TeamPageSpec, TeamPerson } from '@/data/types'
-import { cn } from '@/lib/utils'
+import { useState, type KeyboardEvent, type ReactNode } from 'react'
+import { Check, Highlighter, IdCard, Minus, Phone, Plus, Spotlight, X } from 'lucide-react'
+import { Dialog } from '@/components/ui/Dialog'
+import type { TeamPerson, TeamSection } from '@/data/types'
 
-function initialsOf(name: string | null): string {
+type Member = TeamPerson & { id: number; group: string; department: string }
+type SpreadProps = {
+  section: TeamSection
+  design: number
+  index: number
+  selected: number
+  onSelect: (id: number) => void
+}
+
+function initials(name: string | null) {
   if (!name) return '–'
-  const toks = name
-    .replace(/^(Sri|Mr\.?|Mrs\.?|Ms\.?|Dr\.?)\s+/i, '')
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-  return toks
-    .slice(0, 2)
-    .map((w) => w.charAt(0).toUpperCase())
-    .join('')
+  const words = name.replace(/^(Sri|Mr|Mrs|Ms|Dr)\.?\s+/i, '').split(/\s+/)
+  return [words[0], ...(words.length > 1 ? words.slice(-1) : [])]
+    .map(word => word[0]).join('').toUpperCase()
 }
 
-function cleanPhone(phone: string): string {
-  return phone.replace(/\D/g, '').slice(-10)
-}
-
-const CARD_SPRING = {
-  type: 'spring' as const,
-  stiffness: 350,
-  damping: 28,
-  mass: 0.72,
-}
-
-const PAGE_SPRING = {
-  type: 'spring' as const,
-  stiffness: 320,
-  damping: 30,
-  mass: 0.76,
-}
-
-function MotionPersonCard({
-  p,
-  cardIndex,
-  direction,
-  revealed,
-}: {
-  p: TeamPerson
-  cardIndex: number
-  direction: number
-  revealed: boolean
-}) {
-  const isTba = !p.name
-  const phoneDigits = cleanPhone(p.phone)
-  const dir = direction >= 0 ? 1 : -1
-  // Subtle fanned-stack starting offset (GPU transform + opacity only)
-  const fanX = dir * (cardIndex % 2 === 0 ? -16 : 16) + dir * Math.min(cardIndex * 4, 16)
-  const fanY = Math.max(-36, 18 - cardIndex * 10)
-  const fanRotate = (cardIndex - 1.5) * 2.1 * dir
-
+function Call({ member }: { member: Member }) {
+  const number = member.phone.replace(/\D/g, '').slice(-10)
+  if (!number) return null
   return (
-    <motion.li
-      data-team-card=""
-      initial={{ x: fanX, y: fanY, rotate: fanRotate, scale: 0.94, opacity: 0 }}
-      animate={
-        revealed
-          ? { x: 0, y: 0, rotate: 0, scale: 1, opacity: 1 }
-          : { x: fanX, y: fanY, rotate: fanRotate, scale: 0.94, opacity: 0 }
-      }
-      transition={{ ...CARD_SPRING, delay: Math.min(cardIndex * 0.04, 0.24) }}
-      className={cn(
-        'flex items-center gap-3.5 rounded-2xl border p-3.5 transition-colors',
-        isTba
-          ? 'border-dashed border-[#E5DDDF] bg-[#FAF8F5]/70 dark:border-white/15 dark:bg-white/[0.03]'
-          : 'border-[#E5DDDF] bg-[#FAF8F5]/90 dark:border-white/12 dark:bg-white/[0.06]',
-      )}
-    >
-      <span
-        aria-hidden="true"
-        className={cn(
-          'inline-flex size-10 shrink-0 items-center justify-center rounded-full text-xs font-bold',
-          isTba
-            ? 'border border-[#E5DDDF] bg-white text-[#625960] dark:border-white/15 dark:bg-white/10 dark:text-[#C7B7BE]'
-            : 'bg-cherry text-white ring-1 ring-white/15',
-        )}
-      >
-        {initialsOf(p.name)}
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-[11px] font-semibold tracking-wider text-crimson uppercase dark:text-[#FF7A73]">
-          {p.role}
-        </p>
-        <p
-          className={cn(
-            'text-[15px] font-bold',
-            isTba ? 'text-[#625960] dark:text-[#B8A7AE]' : 'text-[#171417] dark:text-[#F8F3F5]',
-          )}
-        >
-          {p.name ?? 'To be announced'}
-        </p>
-        {p.sub && <p className="text-xs text-[#625960] dark:text-[#C7B7BE]">{p.sub}</p>}
-        {phoneDigits && (
-          <a
-            href={`tel:+91${phoneDigits}`}
-            className="mt-1 inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold text-cherry hover:text-crimson dark:text-[#FFD6D4] dark:hover:text-white"
-          >
-            <Phone aria-hidden="true" className="size-3.5" />
-            <span>+91 {phoneDigits}</span>
-          </a>
-        )}
-      </div>
-    </motion.li>
+    <a className="team-call" href={`tel:+91${number}`} aria-label={`Call ${member.name} at +91 ${number}`}>
+      <Phone aria-hidden size={15} /> +91 {number}
+    </a>
   )
 }
 
-function MotionBookPage({
-  spec,
-  folio,
-  pageOffset,
-  direction,
-  revealed,
-}: {
-  spec: TeamPageSpec
-  folio: string
-  pageOffset: number
-  direction: number
-  revealed: boolean
+function Name({ member }: { member: Member }) {
+  return <strong className="team-name">{member.name ?? 'To be announced'}</strong>
+}
+
+function Credit({ member }: { member: Member }) {
+  return (
+    <span className="team-credit">
+      <span className="team-role">{member.role}</span>
+      <Name member={member} />
+      {member.sub && <span className="team-sub">{member.sub}</span>}
+    </span>
+  )
+}
+
+// A decorative second impression of the name. The source of truth for
+// assistive tech, search and selection remains the corresponding roster row.
+function Stage({ member }: { member: Member }) {
+  return (
+    <div className="team-stage" aria-hidden>
+      <div className="team-rig">
+        <span>NNRG</span>
+        <span>Tech Fest 2027</span>
+      </div>
+      <div className="team-beams" />
+      <div className="team-scene" key={member.id}>
+        <div className="team-monogram">{initials(member.name)}</div>
+        <div className="team-billing">
+          <span>{member.role}</span>
+          <strong data-name={member.name ?? 'To be announced'} />
+          {member.sub && <small>{member.sub}</small>}
+        </div>
+      </div>
+      <div className="team-auditorium" />
+    </div>
+  )
+}
+
+function Hub({ member }: { member: Member }) {
+  return (
+    <div className="team-hub" aria-hidden>
+      <div key={member.id}>
+        <span>{initials(member.name)}</span>
+        <b>{member.group}</b>
+        <strong data-name={member.name ?? 'To be announced'} />
+        <small>{member.role}</small>
+      </div>
+    </div>
+  )
+}
+
+function IndexEntry({ member, open, toggle }: { member: Member; open: boolean; toggle: () => void }) {
+  const id = `team-credit-${member.id}`
+  return (
+    <>
+      <button type="button" disabled={!member.name} aria-expanded={open} aria-controls={id} onClick={toggle}>
+        <span className="team-role">{member.role}</span>
+        <Name member={member} />
+        {member.name && (open ? <Minus aria-hidden /> : <Plus aria-hidden />)}
+      </button>
+      <div hidden={!open} id={id} className="team-record">
+        <span aria-hidden>{initials(member.name)}</span>
+        <div>
+          <strong>{member.sub || member.group}</strong>
+          <p>{member.department} · {member.role}</p>
+        </div>
+      </div>
+    </>
+  )
+}
+
+function Badge({ member }: { member: Member }) {
+  return (
+    <span className="team-badge">
+      <span className="team-band" aria-hidden>
+        <span>NNRG</span>
+        <span>Tech Fest 2027</span>
+      </span>
+      <span className="team-badge-mark" aria-hidden>{initials(member.name)}</span>
+      <Credit member={member} />
+    </span>
+  )
+}
+
+function PassDialog({ member, trigger, close }: {
+  member: Member
+  trigger: HTMLElement
+  close: () => void
 }) {
-  const dir = direction >= 0 ? 1 : -1
-  let runningIndex = pageOffset
+  return (
+    <Dialog
+      open
+      title={member.group}
+      returnFocusTo={trigger}
+      onOpenChange={open => { if (!open) close() }}
+      className="team-pass-dialog"
+      footer={<button type="button" className="team-close" onClick={close}><X size={16} aria-hidden /> Close</button>}
+    >
+      <Badge member={member} />
+      <p className="team-department">{member.department}</p>
+      <Call member={member} />
+    </Dialog>
+  )
+}
+
+const hints = [
+  'Select a name for the spotlight',
+  'Open a name for the full credit',
+  'Mark names to keep them together',
+  'Select a name to trace their role',
+  'Open a pass for a closer look',
+]
+
+export function TeamMotionSpread({ section, design, index, selected, onSelect }: SpreadProps) {
+  const [marks, setMarks] = useState<Member[]>([])
+  const [showMarks, setShowMarks] = useState(false)
+  const [pass, setPass] = useState<{ member: Member; trigger: HTMLElement } | null>(null)
+
+  const members: Member[] = []
+  const pages = [section.left, section.right].map(page =>
+    page.groups.map(group => ({
+      heading: group.h,
+      people: group.people.map(person => {
+        const member = { ...person, id: members.length, group: group.h, department: page.title }
+        members.push(member)
+        return member
+      }),
+    })),
+  )
+  const current = members[selected] ?? members[0]
+  const hasNames = members.some(member => member.name)
+  const isPath = design === 4
+  const isProgramme = design === 3
+
+  function toggleMark(member: Member) {
+    const same = (mark: Member) => mark.department === member.department && mark.id === member.id
+    setMarks(list => list.some(same) ? list.filter(mark => !same(mark)) : [...list, member])
+  }
+
+  function move(e: KeyboardEvent<HTMLButtonElement>, id: number) {
+    const keys = ['ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight', 'Home', 'End']
+    if (!keys.includes(e.key) || e.altKey || e.ctrlKey || e.metaKey) return
+    e.preventDefault()
+    const named = members.filter(member => member.name)
+    const offset = ['ArrowLeft', 'ArrowUp'].includes(e.key) ? -1 : 1
+    const step = named.findIndex(member => member.id === id) + offset
+    const target = e.key === 'Home' ? 0 : e.key === 'End' ? named.length - 1 : (step + named.length) % named.length
+    const next = named[target].id
+    onSelect(next)
+    document.getElementById(`team-member-${next}`)?.focus()
+  }
+
+  function entry(member: Member) {
+    const active = current.id === member.id
+    if (design === 2) {
+      return <IndexEntry member={member} open={selected === member.id || !member.name} toggle={() => onSelect(selected === member.id ? -1 : member.id)} />
+    }
+    if (isProgramme) {
+      const marked = marks.some(mark => mark.department === member.department && mark.id === member.id)
+      return (
+        <button
+          type="button" role="checkbox" aria-checked={marked} disabled={!member.name}
+          onClick={() => toggleMark(member)}
+        >
+          <Credit member={member} />
+          {member.name && (marked ? <Check aria-hidden /> : <Highlighter aria-hidden />)}
+        </button>
+      )
+    }
+    if (design === 5) {
+      return (
+        <button
+          type="button" disabled={!member.name} aria-haspopup="dialog"
+          onClick={e => setPass({ member, trigger: e.currentTarget })}
+        >
+          <Badge member={member} />
+          {member.name && <IdCard size={19} aria-hidden />}
+        </button>
+      )
+    }
+    return (
+      <button
+        type="button" id={`team-member-${member.id}`}
+        disabled={!member.name} aria-current={active && !!member.name ? 'true' : undefined}
+        onClick={() => onSelect(member.id)}
+        onKeyDown={e => move(e, member.id)}
+      >
+        <span className="team-pin" aria-hidden>
+          {!isPath && (active ? <Spotlight size={18} /> : initials(member.name))}
+        </span>
+        <Credit member={member} />
+      </button>
+    )
+  }
+
+  function renderPage(groups: typeof pages[number], side: number): ReactNode {
+    const active = groups.some(group => group.people.includes(current))
+    return (
+      <div key={side} className="team-page" data-active={active && hasNames || undefined}>
+        {isProgramme && (
+          <div className="team-folio">
+            <span>{side ? 'Tech Fest 2027' : 'NNRG'}</span>
+            <span>{String(index * 2 + side + 1).padStart(2, '0')}</span>
+          </div>
+        )}
+        {groups.map(({ heading, people }) => (
+          <div key={heading} className="team-group">
+            <h4>{heading}</h4>
+            <ul>
+              {people.map(member => (
+                <li data-team-card="" key={member.id} data-vacant={!member.name || undefined}>
+                  {entry(member)}
+                  <Call member={member} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    )
+  }
 
   return (
-    <motion.div
-      initial={{ x: dir * (pageOffset === 0 ? -14 : 14), y: 14, scale: 0.98, opacity: 0 }}
-      animate={
-        revealed
-          ? { x: 0, y: 0, scale: 1, opacity: 1 }
-          : { x: dir * (pageOffset === 0 ? -14 : 14), y: 14, scale: 0.98, opacity: 0 }
-      }
-      transition={{ ...PAGE_SPRING, delay: pageOffset === 0 ? 0 : 0.05 }}
-      className="nnrg-glass-panel flex h-full flex-col justify-between rounded-[24px] p-6 sm:p-7"
-    >
-      <div>
-        <div className="border-b border-[#E5DDDF] pb-4 dark:border-white/12">
-          <h3 className="text-xl font-bold tracking-tight text-[#171417] dark:text-[#F8F3F5]">
-            {spec.title}
-          </h3>
-          <p className="mt-0.5 text-sm text-[#625960] dark:text-[#C7B7BE]">{spec.sub}</p>
-        </div>
-
-        <div className="mt-5 space-y-5">
-          {spec.groups.map((g) => (
-            <div key={g.h}>
-              <h4 className="mb-3 text-xs font-semibold tracking-[0.12em] text-[#625960] uppercase dark:text-[#C7B7BE]">
-                {g.h}
-              </h4>
-              <ul className="space-y-2.5">
-                {g.people.map((p, i) => {
-                  const idx = runningIndex++
-                  return (
-                    <MotionPersonCard
-                      key={`${g.h}-${i}`}
-                      p={p}
-                      cardIndex={idx}
-                      direction={direction}
-                      revealed={revealed}
-                    />
-                  )
-                })}
-              </ul>
+    <>
+      <div className="team-caption">
+        <h3>{section.left.title}</h3>
+        <span>{section.left.sub}</span>
+        {hasNames && <p>{hints[design - 1]}</p>}
+        {isProgramme && (
+          <button type="button" aria-expanded={showMarks} onClick={() => setShowMarks(!showMarks)}>
+            <Highlighter size={16} aria-hidden /> Marked ({marks.length})
+          </button>
+        )}
+      </div>
+      {isProgramme && showMarks && (
+        <div className="team-marks">
+          {marks.length === 0 && <p>Select a name below to mark it.</p>}
+          {marks.map(mark => (
+            <div key={`${mark.department}-${mark.id}`}>
+              <span>{mark.department} · {mark.role}</span>
+              <Name member={mark} />
+              <Call member={mark} />
+              <button type="button" aria-label={`Unmark ${mark.name}`} onClick={() => toggleMark(mark)}>
+                <X size={18} aria-hidden />
+              </button>
             </div>
           ))}
         </div>
+      )}
+      <div className="team-spread" key={section.key} data-team-layout={design}>
+        {design === 1 && <Stage member={current} />}
+        {isPath && <Hub member={current} />}
+        {pages.map(renderPage)}
       </div>
-
-      <footer className="mt-6 flex items-center justify-between border-t border-[#E5DDDF]/70 pt-3 text-xs font-medium text-[#625960] dark:border-white/10 dark:text-[#C7B7BE]">
-        <span>Tech Fest 2027</span>
-        <span className="tabular-nums">{folio}</span>
-      </footer>
-    </motion.div>
-  )
-}
-
-export function TeamMotionSpread({
-  sectionKey,
-  left,
-  right,
-  leftFolio,
-  rightFolio,
-  direction,
-  revealed,
-}: {
-  sectionKey: string
-  left: TeamPageSpec
-  right: TeamPageSpec
-  leftFolio: string
-  rightFolio: string
-  direction: number
-  revealed: boolean
-}) {
-  const leftCount = left.groups.reduce((sum, g) => sum + g.people.length, 0)
-
-  return (
-    <MotionConfig reducedMotion="user">
-      <div
-        key={sectionKey}
-        data-team-layout="fanned-grid"
-        className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:gap-6"
-      >
-        <MotionBookPage
-          spec={left}
-          folio={leftFolio}
-          pageOffset={0}
-          direction={direction}
-          revealed={revealed}
-        />
-        <MotionBookPage
-          spec={right}
-          folio={rightFolio}
-          pageOffset={leftCount}
-          direction={direction}
-          revealed={revealed}
-        />
-      </div>
-    </MotionConfig>
+      {design === 5 && pass && <PassDialog {...pass} close={() => setPass(null)} />}
+    </>
   )
 }
