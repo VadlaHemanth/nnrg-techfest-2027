@@ -193,7 +193,7 @@ export function EventsExplorer({ standalone = false }: EventsExplorerProps) {
     let pathname = location.pathname
     for (const [key, val] of Object.entries(values)) {
       if (key === 'dept' && deptId) {
-        pathname = val === 'all' ? '/events' : `/departments/${val}`
+        pathname = val === 'all' ? '/events/' : `/departments/${val}/`
         params.delete(key)
       } else if (!val || (key !== 'q' && val === 'all')) params.delete(key)
       else params.set(key, val)

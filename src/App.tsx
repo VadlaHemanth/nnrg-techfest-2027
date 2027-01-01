@@ -3,6 +3,7 @@ import { Route, Routes, useLocation } from 'react-router'
 import { ScrollEntrances } from '@/components/layout/ScrollEntrances'
 import { Header } from '@/components/layout/Header'
 import { ToastRegion } from '@/components/ui/ToastRegion'
+import { usePageMetadata } from '@/hooks/usePageMetadata'
 import { useScrollMemory } from '@/hooks/useScrollMemory'
 import { EventsPage } from '@/pages/EventsPage'
 import { HomePage } from '@/pages/HomePage'
@@ -33,6 +34,8 @@ function RouteFallback() {
 export function App() {
   const location = useLocation()
   useScrollMemory()
+  const path = usePageMetadata(location.pathname)
+  const missing = path === '/404' && !(OpticsLab && location.pathname === '/__lab')
   const background = (location.state as { background?: typeof location } | null)?.background
 
   return (
@@ -42,7 +45,7 @@ export function App() {
       </a>
       <Header />
       <Suspense fallback={<RouteFallback />}>
-        <Routes location={background || location}>
+        <Routes location={missing ? '/404' : background || location}>
           <Route path="/" element={<HomePage />} />
           <Route path="/events" element={<EventsPage />} />
           <Route path="/events/:eventId" element={<EventDetailPage />} />
@@ -53,7 +56,7 @@ export function App() {
         </Routes>
         <ScrollEntrances path={(background ?? location).pathname} />
       </Suspense>
-      {background && (
+      {background && !missing && (
         <Suspense fallback={
           <div className="nnrg-dialog-wait-pill fixed left-1/2 top-1/2 z-[60] -translate-x-1/2 -translate-y-1/2" role="status">
             Opening details…

@@ -39,7 +39,7 @@ function ActionGlass({ tinted = false }: { tinted?: boolean }) {
 
 function eventLink(event: FestEvent, location: ReturnType<typeof useLocation>) {
   return {
-    to: `/events/${event.id}`,
+    to: `/events/${event.id}/`,
     state: { background: location },
     draggable: false,
     onPointerEnter: preloadEventDetail,

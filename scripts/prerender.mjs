@@ -11,28 +11,16 @@ const template = templateRaw
   .replace(/<title>[\s\S]*?<\/title>\s*/i, '')
   .replace(/<meta\s+name="description"[\s\S]*?\/>\s*/i, '')
 
-const { render } = await import(pathToFileURL(SSR_ENTRY).href)
-
-// Read department & event IDs cleanly via Vite SSR module load or parse built files
-const { createServer } = await import('vite')
-const server = await createServer({
-  logLevel: 'error',
-  server: { middlewareMode: true },
-  appType: 'custom',
-})
-let routes = ['/', '/events', '/saved']
-try {
-  const { DEPARTMENTS } = await server.ssrLoadModule('/src/data/departments.ts')
-  const { EVENTS } = await server.ssrLoadModule('/src/data/events.ts')
-  routes = [
-    ...routes,
-    ...DEPARTMENTS.map((d) => `/departments/${d.id}`),
-    ...EVENTS.map((e) => `/events/${e.id}`),
-    '/404',
-  ]
-} finally {
-  await server.close()
-}
+const { render, indexPaths, origin } = await import(pathToFileURL(SSR_ENTRY).href)
+const routes = [...indexPaths, '/saved/', '/404']
+const sitemap = [
+  '<?xml version="1.0" encoding="UTF-8"?>',
+  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+  ...indexPaths.map(route => `  <url><loc>${origin}${route}</loc></url>`),
+  '</urlset>',
+  '',
+].join('\n')
+await fs.writeFile(path.join(DIST_DIR, 'sitemap.xml'), sitemap)
 
 let renderedCount = 0
 for (const route of routes) {

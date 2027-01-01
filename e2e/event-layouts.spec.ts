@@ -35,7 +35,7 @@ test('department choices retain catalogue order, intact artwork and direct actio
       }
     }))).toEqual(events.map((event) => ({
       id: event.id, serial: `NNRG · ${String(event.order + 1).padStart(2, '0')}`, fit: 'contain', ratio: 178, draggable: false,
-      links: [`/events/${event.id}`, event.registerUrl], accessible: true,
+      links: [`/events/${event.id}/`, event.registerUrl], accessible: true,
     })))
   }
 })

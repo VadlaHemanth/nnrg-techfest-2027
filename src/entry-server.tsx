@@ -1,87 +1,23 @@
 import { preloadHero } from './scene/heroImages'
-import { Suspense } from 'react'
-import { renderToString } from 'react-dom/server'
+import { createElement, Suspense } from 'react'
+import { renderToStaticMarkup, renderToString } from 'react-dom/server'
 import { Route, Routes, StaticRouter } from 'react-router'
 import { GlassSurfaceProvider } from '@/components/liquid-glass/glass-surface'
 import { Header } from '@/components/layout/Header'
 import { ToastRegion } from '@/components/ui/ToastRegion'
-import { DEPARTMENT_BY_ID, getDepartment } from '@/data/departments'
-import { getEventById } from '@/data/events'
-import { SITE } from '@/data/site'
+import { headTags, pagePath } from '@/lib/seo'
 import { EventDetailPage } from '@/pages/EventDetailPage'
 import { EventsPage } from '@/pages/EventsPage'
 import { HomePage } from '@/pages/HomePage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { SavedPage } from '@/pages/SavedPage'
-
-function escapeAttr(value: string): string {
-  return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-}
-
-const origin = 'https://nnrgtechfest.pages.dev'
-const shareImage = origin + '/media/nnrg-tech-fest-2027.jpg'
-const shareAlt = 'NNRG Tech Fest 2027 in red lettering above the NNRG Integrated Campus entrance, with the institution logo.'
-
-function metaForUrl(url: string): { title: string; description: string } {
-  const clean = url.split('?')[0].split('#')[0] || '/'
-  if (clean === '/') {
-    return {
-      title: SITE.title,
-      description: SITE.description,
-    }
-  }
-  if (clean === '/events') {
-    return {
-      title: `All Events — ${SITE.title}`,
-      description: 'Browse, search, and filter all 31 events across six departments at NNRG Tech Fest 2027.',
-    }
-  }
-  if (clean === '/saved') {
-    return {
-      title: `Saved Events — ${SITE.title}`,
-      description: 'Review your bookmarked NNRG Tech Fest 2027 events and register for each one.',
-    }
-  }
-  if (clean === '/404') {
-    return {
-      title: `Page not found — ${SITE.title}`,
-      description: 'This page does not exist. Browse all 31 NNRG Tech Fest 2027 events instead.',
-    }
-  }
-  if (clean.startsWith('/departments/')) {
-    const dept = getDepartment(clean.replace('/departments/', ''))
-    if (dept) {
-      return {
-        title: `${dept.fullName} Events — ${SITE.title}`,
-        description: `${dept.description} Explore the interactive ${dept.name} event deck.`,
-      }
-    }
-  }
-  if (clean.startsWith('/events/')) {
-    const ev = getEventById(clean.replace('/events/', ''))
-    if (ev) {
-      const dept = DEPARTMENT_BY_ID[ev.dept]
-      const bits = [ev.fee, ev.team, ev.date].filter(Boolean).join(' · ')
-      return {
-        title: `${ev.name} (${dept.name}) — ${SITE.title}`,
-        description: bits
-          ? `${ev.name} by ${dept.fullName}: ${bits}. Register via the official NNRG form.`
-          : `${ev.name} by ${dept.fullName} at NNRG Tech Fest 2027.`,
-      }
-    }
-  }
-  return {
-    title: SITE.title,
-    description: SITE.description,
-  }
-}
+export { indexPaths, origin } from '@/lib/seo'
 
 export function render(url: string): { html: string; head: string; path: string } {
-  const cleanPath = url.split('?')[0].split('#')[0] || '/'
-  const meta = metaForUrl(cleanPath)
+  const cleanPath = pagePath(url)
 
   const html = renderToString(
-    <StaticRouter location={url}>
+    <StaticRouter location={cleanPath}>
       <GlassSurfaceProvider surface="hybrid">
         <a href="#main" className="skip-link">
           Skip to main content
@@ -107,23 +43,9 @@ export function render(url: string): { html: string; head: string; path: string 
 
   const head = [
     ...heroPreloads,
-    `<title>${escapeAttr(meta.title)}</title>`,
-    `<meta name="description" content="${escapeAttr(meta.description)}" />`,
-    ...(cleanPath === '/404' ? ['<meta name="robots" content="noindex" />'] : []),
-    `<meta property="og:title" content="${escapeAttr(meta.title)}" />`,
-    `<meta property="og:description" content="${escapeAttr(meta.description)}" />`,
-    `<meta property="og:type" content="website" />`,
-    `<meta property="og:url" content="${origin}${escapeAttr(cleanPath)}" />`,
-    `<meta property="og:image" content="${shareImage}" />`,
-    `<meta property="og:image:type" content="image/jpeg" />`,
-    `<meta property="og:image:width" content="1200" />`,
-    `<meta property="og:image:height" content="630" />`,
-    `<meta property="og:image:alt" content="${escapeAttr(shareAlt)}" />`,
-    `<meta name="twitter:card" content="summary_large_image" />`,
-    `<meta name="twitter:title" content="${escapeAttr(meta.title)}" />`,
-    `<meta name="twitter:description" content="${escapeAttr(meta.description)}" />`,
-    `<meta name="twitter:image" content="${shareImage}" />`,
-    `<meta name="twitter:image:alt" content="${escapeAttr(shareAlt)}" />`,
+    ...headTags(cleanPath).map(({ tag, attrs, text }) =>
+      renderToStaticMarkup(createElement(tag, attrs, text)),
+    ),
     `<script>window.__PRERENDERED_PATH__=${JSON.stringify(cleanPath)};</script>`,
   ].join('\n    ')
 

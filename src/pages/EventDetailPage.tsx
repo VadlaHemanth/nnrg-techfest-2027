@@ -55,7 +55,7 @@ function EventDetailBody({ eventId, inModal = false }: EventDetailContentProps) 
       <div className="flex flex-col justify-between gap-5">
         <div>
           <Link
-            to={`/departments/${dept.id}`}
+            to={`/departments/${dept.id}/`}
             className="inline-flex items-center rounded-full bg-rose-tint px-3 py-1 text-xs font-semibold text-cherry hover:bg-[#efd8de] dark:bg-crimson/30 dark:text-[#FFD6D4] dark:hover:bg-crimson/45"
           >
             {dept.fullName}

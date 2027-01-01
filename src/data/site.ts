@@ -8,7 +8,7 @@ const campus = {
 export const SITE = {
   title: 'NNRG Tech Fest 2027',
   description:
-    'NNRG Tech Fest 2027: events from six departments at Nalla Narasimha Reddy Group of Institutions. Pick an event, pay by UPI and get confirmed on WhatsApp.',
+    'NNRG Tech Fest 2027 brings coding contests, expos and quizzes to Nalla Narasimha Reddy Group of Institutions, Hyderabad. Browse January and February event dates.',
   institution: 'Nalla Narasimha Reddy Group of Institutions',
   locationShort: 'Hyderabad, India',
   addressShort: 'Nalla Narasimha Reddy Group of Institutions, Integrated Campus, Hyderabad.',
@@ -104,7 +104,7 @@ export const SITE = {
       {
         heading: 'Register',
         links: [
-          { label: 'Pick an event', to: '/events' },
+          { label: 'Pick an event', to: '/events/' },
           { label: 'Contact a coordinator', to: '/#team' },
           { label: 'Saved events', to: '/#departments?view=saved' },
         ],
