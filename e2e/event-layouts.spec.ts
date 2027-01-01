@@ -74,9 +74,10 @@ test('ticket artwork, codes and both CTAs fit at narrow widths and grid breakpoi
     const clipped = await page.locator('[data-deck-card]').evaluateAll((items) => items.flatMap((item) => {
       const card = item.getBoundingClientRect()
       const targets = item.querySelectorAll<HTMLElement>(
-        '.event-poster, .event-stub, .event-stub span, .event-barcode, h4, .event-bookmark, .event-actions a',
+        '.event-art, .event-poster, .event-stub, .event-stub span, .event-barcode, h4, .event-bookmark, .event-actions a',
       )
       const fits = Array.from(targets).every((target) => {
+        if (getComputedStyle(target).display === 'contents') return true
         const box = target.getBoundingClientRect()
         return box.left >= card.left && box.right <= card.right &&
           box.top >= card.top && box.bottom <= card.bottom &&

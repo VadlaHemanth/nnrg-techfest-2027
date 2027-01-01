@@ -115,6 +115,7 @@
     'art links  links' auto / var(--stub) minmax(0, 1fr) auto;
   align-items: center;
   background: var(--event-paper);
+  border: none;
   border-radius: 18px;
   box-shadow: none;
   column-gap: var(--inset);
@@ -284,6 +285,17 @@
     h4 { margin-top: 5px; font-size: 20px; }
     .event-facts { margin-bottom: 14px; font-size: 13px; }
     .event-actions { margin: 0; padding: 12px 16px; border-top: 2px dashed var(--event-line); }
+  }
+}
+
+/* A 126px stub fits even the 189-module code at two dots per module.
+   Center it in the poster gutter without shrinking the artwork. */
+@media (max-width: 400px) and (resolution: 3dppx) {
+  .events-section .event-deck {
+    .event-card { grid-template-columns: max(39%, 120px) minmax(0, 1fr) auto; }
+    .event-art { margin-right: calc(-1 * var(--inset)); padding-right: var(--inset); }
+    .event-stub { justify-self: center; width: max(100%, 126px); }
+    .event-stub .event-barcode { width: calc(var(--symbol-width) * 2 / 3); }
   }
 }
 
