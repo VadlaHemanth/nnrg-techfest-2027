@@ -74,6 +74,10 @@ test('department rail, Saved and Search fit beside a complete ECE heading', asyn
   await page.evaluate(() => document.fonts.ready)
   for (const width of [320, 390, 720, 768, 1024, 1280, 1440]) {
     await page.setViewportSize({ width, height: 850 })
+    // Measure the toolbar at rest, not while its first-view entrance glides.
+    await expect.poll(() => page.locator('.event-controls').evaluate((root) => document.getAnimations()
+      .filter((animation) => animation.playState === 'running' && root.contains((animation.effect as KeyframeEffect | null)?.target as Node))
+      .length), { timeout: 10000 }).toBe(0)
     const layout = await page.locator('.event-controls').evaluate((root) => {
       const rail = root.querySelector('[role=radiogroup]')!.getBoundingClientRect()
       const saved = root.querySelector('.event-saved')!.getBoundingClientRect()
