@@ -181,11 +181,12 @@ test('hover acceptance: living gradient, clipped desktop hover and stars during 
       async () =>
         page.evaluate(() => {
           const dept = document.getElementById('departments')
-          return dept ? Math.max(0, dept.getBoundingClientRect().top + window.scrollY - window.innerHeight) : 0
+          // The short hero track is about 78vh before Events reaches the viewport.
+          return dept ? Math.max(0, dept.getBoundingClientRect().top + window.scrollY - window.innerHeight) / window.innerHeight : 0
         }),
       { timeout: 15000 },
     )
-    .toBeGreaterThan(1000)
+    .toBeGreaterThan(0.6)
 
   const totalPin = await page.evaluate(() => {
     const dept = document.getElementById('departments')
