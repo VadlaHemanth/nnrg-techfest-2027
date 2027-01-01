@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
+import { loadGlassDialog } from '@/components/ui/Dialog'
 import { Tabs } from '@/components/ui/Tabs'
 import { LEADERSHIP, TEAM_GROUPS } from '@/data/teamOverview'
 import type { TeamSection as DirectoryPage } from '@/data/types'
 import { useNearViewport } from '@/hooks/useNearViewport'
+import { useGlassActive } from '@/lib/glassReady'
 import { TeamMotionSpread } from './TeamMotionSpread'
 import './team.css'
 
@@ -28,6 +30,7 @@ export function TeamSection({ design = 1 }: { design?: number }) {
   const variant = Number.isInteger(design) && design >= 1 && design <= 5 ? design : 1
   const sectionRef = useRef<HTMLElement>(null)
   const nearView = useNearViewport(sectionRef)
+  const glass = useGlassActive()
   const [{ index, person }, setSelection] = useState(() => {
     if (lastVisit && lastVisit.key === window.history.state?.key) return lastVisit
     return { index: 0, person: 0 }
@@ -35,6 +38,11 @@ export function TeamSection({ design = 1 }: { design?: number }) {
   const [directory, setDirectory] = useState<readonly DirectoryPage[] | 'error' | null>(null)
   const group = groups[index]
   const current = index === 0 ? LEADERSHIP : directory && directory !== 'error' ? directory[index] : null
+
+  // A direct Team link can bypass the Events section that usually warms the glass dialog.
+  useEffect(() => {
+    if (variant === 5 && nearView && glass) void loadGlassDialog().catch(() => {})
+  }, [variant, nearView, glass])
 
   // Start the entrance at the viewport, independently of the early directory download.
   useEffect(() => {
