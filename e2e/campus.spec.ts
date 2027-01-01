@@ -6,7 +6,7 @@ const open = async (page: Page) => {
   await page.goto('/?fx=lite&qa=1')
   await expect(page.locator('html')).not.toHaveAttribute('data-campus-loading', '')
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'on')
-  await expect(page.locator('.event-deck')).toHaveAttribute('data-dealing', 'true')
+  await expect(page.locator('.event-deck')).toHaveAttribute('data-deck-ready', '')
 }
 
 test('full campus at rest, title emerges behind roof, entrance zoom on same photo, and seamless fade into Events', async ({ page, isMobile }) => {
@@ -287,7 +287,7 @@ test('constrained devices use CSS Liquid Glass while keeping lightweight motion,
   await expect(page.locator('#team [aria-pressed]')).toHaveCount(0)
   await page.goto('/#team', { waitUntil: 'networkidle' })
   await expect(page.locator('.event-deck')).toHaveAttribute('data-deck-ready', '')
-  await expect(page.locator('[data-dealt]')).toHaveCount(0)
+  await expect(page.locator('.event-card').first()).toHaveCSS('animation-name', 'none')
   await expect
     .poll(() =>
       page.evaluate(() => {
@@ -317,11 +317,9 @@ test('search preserves sequential input without a pointer ring and indicates key
   await page.keyboard.press('Shift+Tab')
   await expect(input).toBeFocused()
   expect(await indicator()).toContain('inset')
-  await expect(
-    page.locator(
-      'header a[href="/#departments"] svg.lucide-arrow-up-right, .event-actions a svg.lucide-arrow-up-right',
-    ),
-  ).toHaveCount(0)
+  await expect(page.locator('header').getByRole('link', { name: 'Register', exact: true }))
+    .toHaveAttribute('href', '/#departments')
+  await expect(page.locator('.event-actions a')).toHaveText(['Details', 'Register'])
 })
 
 test('Team uses manual department tabs without Pause/Resume, Prev/Next, or auto-rotation', async ({ page, isMobile }) => {
@@ -334,11 +332,11 @@ test('Team uses manual department tabs without Pause/Resume, Prev/Next, or auto-
   await expect(active).toHaveText('Leadership')
   await page.waitForTimeout(5000)
   await expect(active).toHaveText('Leadership')
-  await team.getByRole('radio', { name: 'CSE' }).click()
+  await team.getByRole('radio', { name: 'CSE', exact: true }).click()
   await expect(active).toHaveText('CSE')
 })
 
-test('all departments deal cards via GPU scroll timeline with zero JS scroll mutations', async ({
+test('all departments keep cards readable without inline transforms during scroll', async ({
   page,
   isMobile,
 }) => {
@@ -350,31 +348,18 @@ test('all departments deal cards via GPU scroll timeline with zero JS scroll mut
     await (isMobile ? option.tap() : option.click())
     await expect(option).toHaveAttribute('aria-checked', 'true')
     await expect(cards).toHaveCount(count)
-    await expect(page.locator('.event-deck')).toHaveAttribute('data-dealing', 'true')
-    await expect(page.locator('.event-deck')).toHaveAttribute('data-dealing', 'true')
-    const dealCheck = await cards.evaluateAll((els) => {
-      const z0 = Number(getComputedStyle(els[0]).zIndex)
-      const z1 = Number(getComputedStyle(els[1]).zIndex)
-      const anim = getComputedStyle(els[1]).animationName
-      return { zDescending: z0 > z1, anim, supportsView: CSS.supports('animation-timeline: view()') }
-    })
-    expect(dealCheck.zDescending).toBe(true)
-    if (dealCheck.supportsView) expect(dealCheck.anim).toBe('deck-deal-in')
-    await page.evaluate(() =>
-      scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }),
-    )
-    await expect
-      .poll(() =>
-        cards.last().evaluate((el) => {
-          const style = getComputedStyle(el)
-          return Number(style.opacity) > 0.95 && (style.transform === 'none' || style.transform === 'matrix(1, 0, 0, 1, 0, 0)')
-        }),
-      )
-      .toBe(true)
-    const heights = await cards.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))
-    expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(1)
+    const snapshot = () => cards.evaluateAll(items => items.map(el => ({
+      id: el.getAttribute('data-deck-card'),
+      transform: (el as HTMLElement).style.transform,
+    })))
+    const before = await snapshot()
+    expect(before.every(card => !card.transform)).toBe(true)
+    const last = cards.last().getByRole('link', { name: 'Details', exact: true })
+    await last.scrollIntoViewIfNeeded()
+    await expect(last).toBeInViewport()
+    await expect(cards.last()).toHaveCSS('opacity', '1')
+    expect(await snapshot()).toEqual(before)
     await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
-    await expect(page.locator('.event-deck')).toHaveAttribute('data-dealing', 'true')
   }
 })
 

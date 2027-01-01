@@ -26,7 +26,9 @@ test('parity: no All Events in navbar and all 31 external registration URLs matc
   await page.goto('/#departments', { waitUntil: 'domcontentloaded' })
   await expect(page.locator('#departments')).toBeVisible()
   await expect(page.locator('#home')).not.toContainText(/6 Departments|31 Events/i)
-  await expect(page.locator('header nav')).not.toContainText(/Departments/i)
+  const nav = page.locator('header nav')
+  await expect(nav).not.toContainText(/Departments/i)
+  await expect(nav.locator('[aria-current=page]')).toHaveText('Events')
   await expect(page.locator('#departments h2')).toHaveText('Events')
   await expect(page.locator('#departments [role=radiogroup]')).toHaveCount(1)
   await expect(page.locator('#departments [role=radio]')).toHaveCount(7)
@@ -44,16 +46,16 @@ test('parity: no All Events in navbar and all 31 external registration URLs matc
     els.map((el) => (el.getAttribute('href') || '').replace(/\/+$/, '')).sort(),
   )
   expect(renderedUrls).toEqual(expectedUrls)
-  // Confirm all 31 posters use edge-to-edge object-cover (zero black bars)
+  // Show each poster in full, including the event details at the edges.
   const fitModes = await page
     .locator('#departments ul li img')
     .evaluateAll((els) => els.map((el) => getComputedStyle(el).objectFit))
   expect(fitModes.length).toBe(31)
-  expect(fitModes.every((m) => m === 'cover')).toBe(true)
+  expect(fitModes.every((m) => m === 'contain')).toBe(true)
   expect(errors).toEqual([])
 })
 
-test('journey 1: Liquid Glass department slider -> All Events -> flip deck -> save -> register URL', async ({
+test('journey 1: Liquid Glass department slider -> All Events -> direct details -> save -> register URL', async ({
   page,
 }) => {
   await page.goto('/?fx=lite#departments', { waitUntil: 'domcontentloaded' })
@@ -69,18 +71,20 @@ test('journey 1: Liquid Glass department slider -> All Events -> flip deck -> sa
   await deptSlider.getByRole('radio', { name: /All Events/i }).click()
   await expect(page.locator('#departments').getByText(/Showing 6 of 31 events/i)).toBeVisible()
 
-  // AI & ML now deals in the same view. Its direct URL must show the same data.
+  // AI & ML stays in the same view. Its direct URL must show the same data.
   await deptSlider.getByRole('radio', { name: /CSE \(AI & ML\)/i }).click()
   await expect(page.locator('#departments [data-deck-card]')).toHaveCount(6)
-  await expect(page.locator('.event-deck')).toHaveAttribute('data-dealing', 'true')
-  await page.getByRole('button', { name: 'Next event' }).click()
-  await expect(page.locator('main article').first()).toContainText('Tech Titans')
-  await page.getByRole('button', { name: 'Previous event' }).click()
-  await expect(page.locator('main article').first()).toContainText('Speak Sphere')
+  await expect(page.locator('.event-deck')).toHaveAttribute('data-deck-ready', '')
+  const cards = page.locator('#departments article')
+  await expect(cards.nth(0)).toContainText('Speak Sphere')
+  await expect(cards.nth(1)).toContainText('Tech Titans')
+  await cards.nth(1).getByRole('link', { name: 'Details', exact: true }).click()
+  await expect(page.getByRole('dialog')).toContainText('Tech Titans')
+  await page.keyboard.press('Escape')
+  await expect(cards.nth(1).getByRole('link', { name: 'Details', exact: true })).toBeFocused()
   await page.goto('/departments/aiml?fx=lite', { waitUntil: 'domcontentloaded' })
   await expect(page).toHaveURL(/\/departments\/aiml/)
   await expect(page.getByRole('heading', { name: 'CSE (AI & ML)' })).toBeVisible()
-  await page.waitForTimeout(450)
   await expect(page.locator('main ul[aria-label*="events"] li')).toHaveCount(6)
 
   await page.locator('main article').first().getByRole('button', { name: /Save Speak Sphere/i }).click()
@@ -105,7 +109,12 @@ test('journey 2: returning visitor saves from homepage explorer, opens Saved, an
   await page.locator('#departments').getByRole('button', { name: /Save Speak Sphere/i }).click()
 
   await expect(page.getByRole('button', { name: /Remove Speak Sphere from saved/ })).toBeVisible()
-  await page.goto('/saved?fx=lite', { waitUntil: 'domcontentloaded' })
+  const header = page.locator('header')
+  const saved = header.getByRole('link', { name: 'Saved (2)', exact: true })
+  await expect(saved).toHaveCount(0)
+  await header.getByRole('button', { name: 'Open navigation menu' }).click()
+  await saved.click()
+  await expect(page).toHaveURL(/view=saved#departments$/)
   await expect(page.getByRole('heading', { name: 'Saved Events' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Speak Sphere', exact: true })).toBeVisible()
 
@@ -291,14 +300,14 @@ test('storage persistence across browser restart + two-tab sync', async ({ brows
 })
 
 test('WebGL2 disabled fallback + failed media graceful degradation + deep links & hash redirect', async ({
-  browserName,
+  browserName, baseURL,
 }) => {
   test.skip(browserName !== 'chromium', 'Chromium flag check')
   const b = await chromium.launch({
     executablePath: PW_CHROMIUM_PATH,
     args: ['--no-sandbox', '--disable-3d-apis'],
   })
-  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } })
+  const ctx = await b.newContext({ baseURL, viewport: { width: 1440, height: 900 } })
   const page = await ctx.newPage()
   await page.route('https://res.cloudinary.com/**', (route) => route.abort())
   await page.route('**/media/posters/**', (route) => route.abort())

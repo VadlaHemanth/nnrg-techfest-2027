@@ -93,7 +93,8 @@ test('design picker deep link bypasses the welcome hold', async ({ page }) => {
   await page.goto('/?designs=1&eventsDesign=1&teamDesign=1#departments')
   await ready(page)
   expect(await page.evaluate(() => localStorage.getItem('nnrg.welcome.v1'))).toBeNull()
-  await expect(page.locator('#events-heading')).toBeInViewport()
+  const site = await page.locator('#design-site').count() ? page.frameLocator('#design-site') : page
+  await expect(site.locator('#events-heading')).toBeInViewport()
 })
 
 test('Motion and Glass persist separately, static title stays alive until OS reduces motion', async ({ page, isMobile }) => {
