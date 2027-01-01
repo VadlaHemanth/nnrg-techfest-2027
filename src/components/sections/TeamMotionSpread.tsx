@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent, type Ref } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type KeyboardEvent, type Ref } from 'react'
 import { Pause, Phone, Play, Spotlight } from 'lucide-react'
 import type { TeamPerson, TeamSection } from '@/data/types'
 import { useHydrated } from '@/lib/glassReady'
@@ -41,9 +41,36 @@ function Credit({ member }: { member: Member }) {
   )
 }
 
+// The cross-fade keeps the previous name on stage while the next one glides in.
+const FADE_MS = 700
+const AUTO_MS = 2500
+const HOLD_MS = 5000
+
+function Scene({ member, ghost, phase }: { member: Member; ghost?: boolean; phase?: 'in' | 'out' }) {
+  const name = member.name ?? 'To be announced'
+  return (
+    <div className={`team-scene${phase ? ` is-${phase}` : ''}`}>
+      <div className="team-monogram">{initials(member.name)}</div>
+      <div className={ghost ? 'team-ghost' : 'team-billing'}>
+        <span>{member.role}</span>
+        <strong data-name={name} />
+        {member.sub && <small>{member.sub}</small>}
+      </div>
+    </div>
+  )
+}
+
 // A decorative second impression of the name. The source of truth for
 // assistive tech, search and selection remains the corresponding roster row.
-function Stage({ member, ref }: { member: Member; ref: Ref<HTMLDivElement> }) {
+function Stage({ member, motion, ref }: { member: Member; motion: boolean; ref: Ref<HTMLDivElement> }) {
+  const [trail, setTrail] = useState<{ now: Member; out: Member | null }>({ now: member, out: null })
+  if (trail.now.id !== member.id) setTrail({ now: member, out: motion ? trail.now : null })
+  const leaving = trail.out
+  useEffect(() => {
+    if (!leaving) return
+    const timer = window.setTimeout(() => setTrail(state => ({ ...state, out: null })), FADE_MS + 40)
+    return () => window.clearTimeout(timer)
+  }, [leaving, member.id])
   return (
     <div ref={ref} className="team-stage" aria-hidden>
       <div className="team-rig">
@@ -51,13 +78,9 @@ function Stage({ member, ref }: { member: Member; ref: Ref<HTMLDivElement> }) {
         <span>Tech Fest 2027</span>
       </div>
       <div className="team-beams" />
-      <div className="team-scene" key={member.name}>
-        <div className="team-monogram">{initials(member.name)}</div>
-        <div className="team-billing">
-          <span>{member.role}</span>
-          <strong data-name={member.name ?? 'To be announced'} />
-          {member.sub && <small>{member.sub}</small>}
-        </div>
+      <div className="team-scenes">
+        {leaving && <Scene key={`out-${leaving.id}`} member={leaving} ghost phase="out" />}
+        <Scene key={member.id} member={member} phase={leaving ? 'in' : undefined} />
       </div>
       <div className="team-auditorium" />
     </div>
@@ -82,6 +105,9 @@ export function TeamMotionSpread({ section, selected, onSelect }: SpreadProps) {
   const hydrated = useHydrated()
   const motion = useMotionEnabled()
   const rotatable = hydrated && motion && named.length > 1 && typeof IntersectionObserver !== 'undefined'
+  const spread = useRef<HTMLDivElement>(null)
+  const glide = useRef<HTMLDivElement>(null)
+  const placed = useRef('')
   const [paused, setPaused] = useState(false)
   const [pointer, setPointer] = useState(false)
   const [keyboard, setKeyboard] = useState(false)
@@ -99,6 +125,54 @@ export function TeamMotionSpread({ section, selected, onSelect }: SpreadProps) {
     setChoice(null)
     onSelect(named[(index + 1) % named.length].id)
   })
+
+  // One highlight travels between rows. Geometry is read only when the selection or
+  // the layout changes; the browser animates the transform.
+  const place = useEffectEvent((animate: boolean) => {
+    const root = spread.current
+    const mark = glide.current
+    const row = document.getElementById(`team-member-${current.id}`)?.closest('li')
+    if (!root || !mark || !row || !current.name) {
+      if (mark) mark.style.opacity = '0'
+      return
+    }
+    let x = 0
+    let y = 0
+    let node: HTMLElement | null = row
+    while (node && node !== root) {
+      x += node.offsetLeft
+      y += node.offsetTop
+      node = node.offsetParent as HTMLElement | null
+    }
+    if (!node) {
+      const box = row.getBoundingClientRect()
+      const base = root.getBoundingClientRect()
+      x = box.left - base.left
+      y = box.top - base.top
+    }
+    if (!animate) mark.style.transition = 'none'
+    mark.style.width = `${row.offsetWidth}px`
+    mark.style.height = `${row.offsetHeight}px`
+    mark.style.transform = `translate3d(${x}px, ${y}px, 0)`
+    mark.style.opacity = '1'
+    if (!animate) {
+      void mark.offsetWidth
+      mark.style.transition = ''
+    }
+  })
+  useLayoutEffect(() => {
+    const token = `${section.key}`
+    place(placed.current === token && motion)
+    placed.current = token
+    spread.current?.setAttribute('data-glide', '')
+  }, [current.id, section.key, motion])
+  useEffect(() => {
+    const root = spread.current
+    if (!root || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => place(false))
+    observer.observe(root)
+    return () => observer.disconnect()
+  }, [])
 
   // Observe the stage itself: the roster can remain in view long after it scrolls away.
   useEffect(() => {
@@ -122,7 +196,7 @@ export function TeamMotionSpread({ section, selected, onSelect }: SpreadProps) {
   const playing = rotatable && visible && !paused && !pointer && !keyboard
   useEffect(() => {
     if (!playing) return
-    const timer = window.setTimeout(() => advance(), manual ? 10000 : 5000)
+    const timer = window.setTimeout(() => advance(), manual ? HOLD_MS : AUTO_MS)
     return () => window.clearTimeout(timer)
   }, [playing, section.key, current.id, manual])
 
@@ -206,6 +280,7 @@ export function TeamMotionSpread({ section, selected, onSelect }: SpreadProps) {
       </span>
       <div
         className="team-spread"
+        ref={spread}
         onPointerEnter={event => { if (event.pointerType === 'mouse') setPointer(true) }}
         onPointerDown={() => {
           setPointer(true)
@@ -217,7 +292,8 @@ export function TeamMotionSpread({ section, selected, onSelect }: SpreadProps) {
         onFocus={event => setKeyboard(event.target.matches(':focus-visible'))}
         onBlur={() => setKeyboard(false)}
       >
-        <Stage ref={stage} member={current} />
+        <div className="team-glide" ref={glide} aria-hidden />
+        <Stage ref={stage} member={current} motion={motion} />
         {pages.map(renderPage)}
       </div>
     </>
