@@ -247,13 +247,14 @@
         'art   byline save' auto
         'art   title title' 1fr
         'art   facts facts' auto
-        'links links links' auto / 39% minmax(0, 1fr) auto;
+        'links links links' auto / 43% minmax(0, 1fr) auto;
       mask: radial-gradient(circle at 0 calc(100% - 69px), transparent 7px, black 8px) left / 51% 100% no-repeat,
         radial-gradient(circle at 100% calc(100% - 69px), transparent 7px, black 8px) right / 50% 100% no-repeat;
     }
     .event-art { border: none; background: none; gap: 10px; padding-right: 0; }
     .event-stub { flex-direction: column-reverse; gap: 6px; font-size: 12px; }
-    .event-stub::after { flex: none; width: 100%; height: 13px; }
+    /* Inset the stripe a little inside the poster edges on phones. */
+    .event-stub::after { flex: none; width: 86%; height: 13px; }
     .event-byline { align-self: start; margin-top: 13px; }
     .event-byline span + span { font-size: 12px; }
     .event-byline svg { display: none; }
