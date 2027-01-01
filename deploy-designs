@@ -1,6 +1,5 @@
 #!/bin/sh
 # Start only from this checkout. No website, URL scheme or desktop handler.
 set -eu
-[ "$#" -eq 0 ] || { echo "Run ./deploy-designs without arguments." >&2; exit 1; }
 cd "$(dirname "$0")"
-exec node scripts/release-designs.mjs --gui
+exec node scripts/release-designs.mjs --gui "$@"

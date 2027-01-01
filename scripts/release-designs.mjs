@@ -99,7 +99,12 @@ function desktop(...args) {
   }
 }
 
-function pickDesigns() {
+function pickDesigns(args) {
+  if (args.length) {
+    requireMatch(args.length === 3, 'Usage: ./deploy-designs [<events 1-5> <team 1-5> <preview commit>]')
+    const [events, team, revision] = args
+    return parseArgs([events, team, '--deploy', revision])
+  }
   const head = git('rev-parse', 'HEAD')
   const pair = desktop('--forms', '--text=Enter the two numbers from the local design picker.',
     '--add-entry=Events (1–5)', '--add-entry=Team (1–5)', '--separator=|', '--ok-label=Review')
@@ -186,9 +191,9 @@ async function release({ events, team, deploy, revision }, gui) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = process.argv.slice(2)
-  const gui = args.length === 1 && args[0] === '--gui'
+  const gui = args[0] === '--gui'
   try {
-    const selection = gui ? pickDesigns() : parseArgs(args)
+    const selection = gui ? pickDesigns(args.slice(1)) : parseArgs(args)
     await release(selection, gui)
     if (gui) desktop('--info', `--text=Published Events ${selection.events} and Team ${selection.team} to nnrgtechfest.pages.dev.`)
   } catch (error) {

@@ -80,6 +80,7 @@ function LiveSite() {
   const [hidden, setHidden] = useState(false)
   const standalone = location.pathname === '/events' || location.pathname.startsWith('/departments/')
   const href = previewUrl(window.location.href, designs, theme, phone)
+  const desktop = releaseCommand(designs, 'desktop')
   const command = releaseCommand(designs)
 
   useLayoutEffect(() => {
@@ -155,11 +156,19 @@ function LiveSite() {
       <dialog ref={dialog} aria-labelledby="dp-heading">
         <button className="dp-close" aria-label="Close" onClick={() => dialog.current?.close()}><X /></button>
         <h2 id="dp-heading">Events {designs.events} · Team {designs.team}</h2>
-        <p>In the local project folder, run <strong>./deploy-designs</strong> and enter these numbers,
-          or copy the terminal command below. Both ask for approval before backing up main and
-          releasing to nnrgtechfest.pages.dev.</p>
-        <code>{command}</code>
-        <CopyButton text={command} title="Copy command" command />
+        <p>Run this in the local preview checkout. The desktop dialog asks for approval
+          before backing up main, updating it and publishing to nnrgtechfest.pages.dev.</p>
+        <div>
+          <code>{desktop}</code>
+          <CopyButton text={desktop} title="Copy desktop command" command />
+        </div>
+        <details>
+          <summary>Other release options</summary>
+          <p>Run <strong>./deploy-designs</strong> to enter the numbers manually,
+            or use this command to approve in the terminal.</p>
+          <code>{command}</code>
+          <CopyButton text={command} title="Copy terminal command" command />
+        </details>
       </dialog>
     </aside>
   )

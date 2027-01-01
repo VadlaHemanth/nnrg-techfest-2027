@@ -31,7 +31,7 @@ test('only accepts the expected Logo Red production deployment', () => {
 })
 
 // Nothing in the harness PATH can reach a remote or open a real desktop dialog.
-function simulate(t, scenario) {
+function simulate(t, scenario, args = []) {
   const bin = mkdtempSync(join(tmpdir(), 'nnrg-owner-test-'))
   t.after(() => rmSync(bin, { recursive: true, force: true }))
   symlinkSync(process.execPath, join(bin, 'node'))
@@ -50,7 +50,8 @@ function simulate(t, scenario) {
       rev-parse) echo aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa ;;
       remote) echo https://github.com/VadlaHemanth/nnrg-techfest-2027.git ;;
       config) echo false ;;
-      status|merge-base|commit) ;;
+      status) if [ "$CASE" = dirty ]; then echo ' M designs.json'; fi ;;
+      merge-base|commit) ;;
       diff) echo designs.json ;;
       worktree) if [ "$2" = add ]; then /bin/mkdir "$4"; fi ;;
       ls-remote)
@@ -93,7 +94,7 @@ function simulate(t, scenario) {
       *) exit 94 ;;
     esac
   `)
-  const result = spawnSync('./deploy-designs', [], {
+  const result = spawnSync('./deploy-designs', args, {
     encoding: 'utf8', env: { PATH: bin, CASE: scenario, TMPDIR: bin },
   })
   return { ...result, log: readFileSync(join(bin, 'log'), 'utf8') }
@@ -111,6 +112,36 @@ test('cancelling the native confirmation exits before provider contact', t => {
   const { status, log } = simulate(t, 'cancel')
   assert.equal(status, 0)
   assert.doesNotMatch(log, /ls-remote|wrangler|git push|npm run/)
+})
+
+const prefilled = ['3', '2', 'a'.repeat(40)]
+
+test('the picker command skips entry but still needs one native approval', t => {
+  const { status, log, stderr } = simulate(t, 'approved', prefilled)
+  assert.equal(status, 0, stderr)
+  assert.doesNotMatch(log, /--forms/)
+  assert.equal(log.match(/--question/g)?.length, 1)
+  assert.match(log, /--default-cancel --ok-label=Deploy.*Events 3 and Team 2[^]*Preview a{12}\.[^]*git ls-remote/)
+  assert.match(log, /wrangler pages deploy dist/)
+})
+
+test('cancelling a prefilled release stays offline', t => {
+  const { status, log } = simulate(t, 'cancel', prefilled)
+  assert.equal(status, 0)
+  assert.match(log, /--question/)
+  assert.doesNotMatch(log, /--forms|ls-remote|wrangler|git push|npm run/)
+})
+
+test('rejects a dirty checkout, stale preview or malformed desktop command before approval', t => {
+  for (const [scenario, args] of [
+    ['dirty', prefilled], ['stale', ['3', '2', 'b'.repeat(40)]],
+    ['invalid', ['3', '2']], ['invalid', ['6', '2', prefilled[2]]],
+    ['invalid', ['3', '2', 'main']], ['invalid', [...prefilled, '--yes']],
+  ]) {
+    const { status, log } = simulate(t, scenario, args)
+    assert.equal(status, 1)
+    assert.doesNotMatch(log, /--forms|--question|ls-remote|wrangler|git push|^npm run/m)
+  }
 })
 
 for (const scenario of ['moved', 'pages', 'picker', 'no-backup']) {

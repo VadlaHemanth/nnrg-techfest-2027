@@ -32,6 +32,7 @@ export function previewUrl(
   return url.href
 }
 
-export function releaseCommand({ events, team }: typeof activeDesigns) {
+export function releaseCommand({ events, team }: typeof activeDesigns, target: 'desktop' | 'terminal' = 'terminal') {
+  if (target === 'desktop') return `./deploy-designs ${events} ${team} ${__PREVIEW_REVISION__}`
   return `npm run release:designs -- ${events} ${team} --deploy ${__PREVIEW_REVISION__}`
 }

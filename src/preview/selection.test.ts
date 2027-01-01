@@ -22,5 +22,8 @@ it('permits only a single valid digit per selection, never raw URL text in comma
     expect(releaseCommand(pair)).toBe(
       `npm run release:designs -- ${activeDesigns.events} 4 --deploy ${__PREVIEW_REVISION__}`,
     )
+    expect(releaseCommand(pair, 'desktop')).toBe(
+      `./deploy-designs ${activeDesigns.events} 4 ${__PREVIEW_REVISION__}`,
+    )
   }
 })
