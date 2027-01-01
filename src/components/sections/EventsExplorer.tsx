@@ -1,5 +1,5 @@
 import { lazy, Suspense, useRef, useState } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { useLocation, useNavigate, useParams } from 'react-router'
 import { Bookmark, Search, Trash2, X } from 'lucide-react'
 import { DeptIcon } from '@/components/icons/DeptIcons'
 import { Button } from '@/components/ui/Button'
@@ -9,7 +9,6 @@ import { DEPARTMENTS, DEPARTMENT_BY_ID, getDepartment } from '@/data/departments
 import { EVENTS } from '@/data/events'
 import type { DeptId } from '@/data/types'
 import { useGlassActive, useHydrated } from '@/lib/glassReady'
-import { startQueue } from '@/state/queue'
 import { clearAllSaved, restoreSavedIds, useSaved } from '@/state/saved'
 import { showToast } from '@/state/toast'
 import { EventDeck } from './EventDeck'
@@ -220,13 +219,6 @@ export function EventsExplorer({ standalone = false }: EventsExplorerProps) {
           <div className="event-filter-actions">
             {savedOnly && ids.length > 0 && (
               <>
-                <Link
-                  to="/register?mode=saved"
-                  onClick={() => startQueue(ids)}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-crimson px-4 text-xs font-semibold text-white transition-colors hover:bg-[#c60200] sm:text-sm"
-                >
-                  <span>Register Saved ({ids.length})</span>
-                </Link>
                 <button
                   type="button"
                   onClick={() => setConfirmClear(true)}

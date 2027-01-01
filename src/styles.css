@@ -1018,7 +1018,7 @@ html.motion-off .lite-btn:active { transform: none; }
     justify-content: center;
   }
 }
-.event-input, .event-saved {
+.event-input, .event-saved, .event-more {
   background: var(--surface);
   box-shadow: 0 2px 8px #25091408, inset 0 0 0 1px var(--border);
 }
@@ -1039,7 +1039,7 @@ html.motion-off .lite-btn:active { transform: none; }
 }
 .event-search input::placeholder { color: var(--muted-foreground); }
 .event-search input::-webkit-search-cancel-button { display: none; }
-.event-saved {
+.event-saved, .event-more {
   height: 48px;
   padding-inline: 16px;
   display: inline-flex;

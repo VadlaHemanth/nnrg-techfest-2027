@@ -5,6 +5,7 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { revealAllEvents } from './event-deck'
+import { EVENTS } from '../src/data/events'
 import { PW_CHROMIUM_PATH } from '../scripts/browser-launch.mjs'
 
 const INV_PATH = path.resolve('docs/source/live-inventory.json')
@@ -97,39 +98,33 @@ test('journey 1: Liquid Glass department slider -> All Events -> direct details 
   )
 })
 
-test('journey 2: returning visitor saves from homepage explorer, opens Saved, and resumes queue', async ({
+test('journey 2: returning visitor saves from homepage explorer and registers each saved event directly', async ({
   page,
 }) => {
   await page.goto('/?fx=lite#departments', { waitUntil: 'domcontentloaded' })
   await expect(page.locator('#departments')).toBeVisible()
-  // Save 2 events directly from the unified homepage explorer
   await page.locator('#departments').getByRole('button', { name: /Save Paper Presentation/i }).first().click()
   await expect(page.getByRole('button', { name: /Remove Paper Presentation from saved/ })).toBeVisible()
   await page.getByRole('searchbox').fill('Speak Sphere')
   await page.locator('#departments').getByRole('button', { name: /Save Speak Sphere/i }).click()
-
   await expect(page.getByRole('button', { name: /Remove Speak Sphere from saved/ })).toBeVisible()
   const header = page.locator('header')
-  const saved = header.getByRole('link', { name: 'Saved (2)', exact: true })
-  await expect(saved).toHaveCount(0)
   await header.getByRole('button', { name: 'Open navigation menu' }).click()
-  await saved.click()
+  await header.getByRole('link', { name: 'Saved (2)', exact: true }).click()
   await expect(page).toHaveURL(/view=saved#departments$/)
-  await expect(page.getByRole('heading', { name: 'Saved Events' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Speak Sphere', exact: true })).toBeVisible()
-
-  await page.getByRole('link', { name: /Register Saved/i }).click()
-  await expect(page).toHaveURL(/\/register\?mode=saved/)
-  await expect(page.getByText(/Queue item 1 of 2/i)).toBeVisible()
-
-  await page.getByRole('button', { name: /I've finished this form/i }).click()
-  await expect(page.getByText(/Queue item 2 of 2/i)).toBeVisible()
-
-  // Reload preserves queue progress
+  const cards = page.locator('#departments [data-deck-card]')
+  await expect(cards).toHaveCount(2)
+  // Each saved ticket keeps its own external form; there is no queue page.
+  const ids = await cards.evaluateAll(items => items.map(item => item.getAttribute('data-deck-card')))
+  expect(ids.map(id => EVENTS.find(e => e.id === id)?.name).sort()).toEqual(['Paper Presentation', 'Speak Sphere'])
+  for (const id of ids) {
+    await expect(page.locator(`[data-deck-card="${id}"]`).getByRole('link', { name: 'Register', exact: true }))
+      .toHaveAttribute('href', EVENTS.find(e => e.id === id)!.registerUrl)
+  }
+  await expect(page.getByRole('link', { name: /Register Saved/i })).toHaveCount(0)
+  await expect(page.locator('a[href^="/register"]')).toHaveCount(0)
   await page.reload({ waitUntil: 'domcontentloaded' })
-  await expect(page.getByText(/1 \/ 2 marked finished/i)).toBeVisible()
-  await page.getByRole('button', { name: 'Clear queue' }).click()
-  await expect(page.getByText(/Queue item/i)).toHaveCount(0)
+  await expect(cards).toHaveCount(2)
 })
 
 test('journey 3: keyboard + reduced motion searches, opens details, closes, finds coordinator & maps', async ({
@@ -324,7 +319,7 @@ test('WebGL2 disabled fallback + failed media graceful degradation + deep links 
 
 test('axe accessibility audit across key routes (0 critical/serious violations)', async ({ page }) => {
   test.setTimeout(150000)
-  const routes = ['/?fx=lite', '/events?fx=lite', '/departments/aiml?fx=lite', '/events/aiml-speak-sphere?fx=lite', '/saved?fx=lite', '/register?fx=lite']
+  const routes = ['/?fx=lite', '/events?fx=lite', '/departments/aiml?fx=lite', '/events/aiml-speak-sphere?fx=lite', '/saved?fx=lite', '/no-such-page?fx=lite']
   for (const r of routes) {
     await page.goto(r, { waitUntil: 'domcontentloaded' })
     await expect(page.locator('main')).toBeVisible()

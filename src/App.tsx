@@ -15,9 +15,6 @@ const EventDetailModal = lazy(() =>
   import('@/pages/EventDetailPage').then(m => ({ default: m.EventDetailModal })),
 )
 const SavedPage = lazy(() => import('@/pages/SavedPage').then((m) => ({ default: m.SavedPage })))
-const RegisterPage = lazy(() =>
-  import('@/pages/RegisterPage').then((m) => ({ default: m.RegisterPage })),
-)
 const NotFoundPage = lazy(() =>
   import('@/pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })),
 )
@@ -51,7 +48,6 @@ export function App() {
           <Route path="/events/:eventId" element={<EventDetailPage />} />
           <Route path="/departments/:deptId" element={<EventsPage />} />
           <Route path="/saved" element={<SavedPage />} />
-          <Route path="/register" element={<RegisterPage />} />
           {OpticsLab && <Route path="/__lab" element={<OpticsLab />} />}
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

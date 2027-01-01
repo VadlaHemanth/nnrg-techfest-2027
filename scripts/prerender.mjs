@@ -20,7 +20,7 @@ const server = await createServer({
   server: { middlewareMode: true },
   appType: 'custom',
 })
-let routes = ['/', '/events', '/saved', '/register']
+let routes = ['/', '/events', '/saved']
 try {
   const { DEPARTMENTS } = await server.ssrLoadModule('/src/data/departments.ts')
   const { EVENTS } = await server.ssrLoadModule('/src/data/events.ts')
@@ -28,6 +28,7 @@ try {
     ...routes,
     ...DEPARTMENTS.map((d) => `/departments/${d.id}`),
     ...EVENTS.map((e) => `/events/${e.id}`),
+    '/404',
   ]
 } finally {
   await server.close()
@@ -56,13 +57,17 @@ for (const route of routes) {
   }
   const head = hoisted.length > 0 ? `${rawHead}\n    ${hoisted.join('\n    ')}` : rawHead
   const doc = template.replace('<!--app-head-->', head).replace('<!--app-html-->', html)
+  // Cloudflare Pages answers unknown paths with a top-level 404.html and a
+  // real 404 status instead of the app shell.
   const outPath =
     route === '/'
       ? path.join(DIST_DIR, 'index.html')
-      : path.join(DIST_DIR, route.slice(1), 'index.html')
+      : route === '/404'
+        ? path.join(DIST_DIR, '404.html')
+        : path.join(DIST_DIR, route.slice(1), 'index.html')
   await fs.mkdir(path.dirname(outPath), { recursive: true })
   await fs.writeFile(outPath, doc)
   renderedCount++
 }
 
-console.log(`PRERENDER_OK routes=${renderedCount}`)
+console.log(`PRERENDER_OK routes=${renderedCount - 1} notFound=1`)

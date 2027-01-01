@@ -24,6 +24,7 @@ test('department choices retain catalogue order, intact artwork and direct actio
       const targets = el.querySelectorAll<HTMLElement>('.event-poster, .event-bookmark, .event-actions a')
       return {
         id: el.getAttribute('data-deck-card'),
+        serial: el.querySelector('.event-stub')?.textContent,
         fit: getComputedStyle(poster).objectFit,
         ratio: Math.round(frame.width / frame.height * 100),
         draggable: poster.draggable,
@@ -33,7 +34,7 @@ test('department choices retain catalogue order, intact artwork and direct actio
         ),
       }
     }))).toEqual(events.map((event) => ({
-      id: event.id, fit: 'contain', ratio: 178, draggable: false,
+      id: event.id, serial: `NNRG · ${String(event.order + 1).padStart(2, '0')}`, fit: 'contain', ratio: 178, draggable: false,
       links: [`/events/${event.id}`, event.registerUrl], accessible: true,
     })))
   }
@@ -62,6 +63,37 @@ test('Saved uses the shared glass button and keeps its filter with Motion Off', 
   await saved.press('Space')
   await expect(page.locator('[data-deck-card]')).toHaveCount(6)
   await expect(page.locator('.event-card').first()).toHaveCSS('animation-name', 'none')
+})
+
+test('Show more is genuine glass, keeps Glass Off solid and moves focus to each new first card', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Software WebGL2 probe runs in Chromium')
+  test.setTimeout(150000)
+  await allowTestRenderer(page)
+  await page.goto('/events?fx=full', { waitUntil: 'domcontentloaded' })
+  const root = page.locator('html')
+  await expect(root).not.toHaveAttribute('data-campus-loading', '', { timeout: 45000 })
+  await expect(root).toHaveAttribute('data-glass-mode', 'webgl', { timeout: 45000 })
+  const more = page.getByRole('button', { name: 'Show more' })
+  await more.scrollIntoViewIfNeeded()
+  await expect(more).toHaveAttribute('data-glass-ready', '', { timeout: 45000 })
+  expect(await more.evaluate(el => getComputedStyle(el).backgroundColor)).not.toBe('rgb(255, 255, 255)')
+  const cards = page.locator('[data-deck-card]')
+  for (const count of [12, 18]) {
+    await more.click()
+    await expect(cards).toHaveCount(count)
+    await expect(cards.nth(count - 6).locator('h4 a')).toBeFocused()
+    await expect(more).toHaveAttribute('data-glass-ready', '', { timeout: 45000 })
+  }
+  await page.evaluate(() => localStorage.setItem('nnrg.glass.v1', 'off'))
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await expect(root).toHaveAttribute('data-glass-mode', 'off', { timeout: 45000 })
+  await expect(more).toHaveClass(/lite-btn-clear/)
+  await expect(more).not.toHaveAttribute('data-glass-host')
+  // The page keeps its history entry, including the number of shown tickets.
+  const shown = await cards.count()
+  await more.press('Enter')
+  await expect(cards).toHaveCount(Math.min(shown + 6, 31))
+  await expect(cards.nth(shown).locator('h4 a')).toBeFocused()
 })
 
 test('ticket artwork, codes and both CTAs fit at narrow widths and grid breakpoints', async ({ page }) => {

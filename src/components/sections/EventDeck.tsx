@@ -77,7 +77,10 @@ const EventCard = memo(function EventCard({
           >
             <EventPoster event={event} eager={eager} nearOnly />
           </Link>
-          <div className="event-stub" aria-hidden="true" />
+          {/* A decorative ticket serial from the catalogue order, not a code. */}
+          <span className="event-stub" aria-hidden="true">
+            {`NNRG · ${String(event.order + 1).padStart(2, '0')}`}
+          </span>
         </div>
         <div className="event-byline">
           <span><DeptIcon dept={dept.icon} className="size-4" />{dept.name}</span>
@@ -180,8 +183,8 @@ export const EventDeck = memo(function EventDeck({
       {visibleCount < events.length && (
         <div className="mt-8 flex justify-center">
           <Button
-            plain
             size="lg"
+            className="event-more"
             disabled={!hydrated}
             aria-controls="event-list"
             onClick={() => {

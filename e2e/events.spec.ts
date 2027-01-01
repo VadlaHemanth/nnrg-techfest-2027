@@ -125,28 +125,40 @@ test('a delayed first poster keeps its 16:9 slot through decode', async ({ page 
   expect(await size()).toEqual(before)
 })
 
-test('every ticket ends in a decorative, inert, text-free stripe', async ({ page }) => {
+const serial = (order: number) => `NNRG · ${String(order + 1).padStart(2, '0')}`
+
+test('every ticket carries an inert E2 stripe with its catalogue serial', async ({ page, isMobile }) => {
   for (const theme of ['light', 'dark']) {
     await page.goto(`/events?theme=${theme}&fx=lite`)
     await revealAllEvents(page)
     const stubs = page.locator('.event-stub')
-    await expect(stubs).toHaveCount(EVENTS.length)
+    await expect(stubs).toHaveText(EVENTS.map((event) => serial(event.order)))
     await expect(page.locator('.event-barcode, .event-barcode-large, [role=dialog], .event-stub svg, .event-stub img')).toHaveCount(0)
     const info = await stubs.evaluateAll((items) => items.map((el) => {
       const style = getComputedStyle(el)
+      const bars = getComputedStyle(el, '::after')
+      const range = document.createRange()
+      range.selectNodeContents(el)
+      const label = range.getBoundingClientRect()
+      const box = el.getBoundingClientRect()
       return {
-        text: el.textContent,
         hidden: el.getAttribute('aria-hidden'),
         tab: el.hasAttribute('tabindex'),
         children: el.children.length,
         events: style.pointerEvents,
-        image: style.backgroundImage.startsWith('repeating-linear-gradient'),
-        ink: style.getPropertyValue('--stub-ink').trim(),
+        stripes: bars.backgroundImage.startsWith('repeating-linear-gradient'),
+        ink: style.color,
+        // The stripe fills the rest of the row beside the serial, or sits
+        // above a centred serial once the ticket stacks on phones.
+        beside: label.right < box.right - 40 && Math.abs(label.top + label.bottom - box.top - box.bottom) < 4,
+        stacked: label.top >= box.top + 13 && Math.abs(label.left + label.right - box.left - box.right) < 4,
+        fits: el.scrollWidth <= el.clientWidth + 1,
       }
     }))
+    const ink = theme === 'dark' ? 'rgb(255, 45, 59)' : 'rgb(0, 0, 0)'
     for (const item of info) {
-      expect(item).toMatchObject({ text: '', hidden: 'true', tab: false, children: 0, events: 'none', image: true })
-      expect(item.ink).toBe(theme === 'dark' ? '#ff2d3b' : '#000')
+      expect(item).toMatchObject({ hidden: 'true', tab: false, children: 0, events: 'none', stripes: true, ink, fits: true })
+      expect(isMobile ? item.stacked : item.beside).toBe(true)
     }
   }
   await page.goto('/events?fx=lite')
@@ -154,4 +166,21 @@ test('every ticket ends in a decorative, inert, text-free stripe', async ({ page
   await page.locator('.event-stub').first().click({ force: true })
   await expect(page).toHaveURL(before)
   await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
+test('ticket serials follow the catalogue through filters, search and Show more', async ({ page }) => {
+  await page.goto('/events?fx=lite')
+  const show = page.getByRole('button', { name: 'Show more' })
+  const cards = page.locator('[data-deck-card]')
+  await expect(cards).toHaveCount(6)
+  await show.click()
+  await expect(cards).toHaveCount(12)
+  const seventh = EVENTS[6]
+  await expect(cards.nth(6).locator('.event-stub')).toHaveText(serial(seventh.order))
+  await page.getByRole('searchbox').fill(EVENTS[30].name)
+  await expect(cards.first().locator('.event-stub')).toHaveText(serial(EVENTS[30].order))
+  await page.goto(`/events?dept=${EVENTS[30].dept}&fx=lite`)
+  // Department views show every ticket at once.
+  const last = cards.filter({ has: page.getByRole('link', { name: EVENTS[30].name, exact: true }) })
+  await expect(last.locator('.event-stub')).toHaveText(serial(EVENTS[30].order))
 })

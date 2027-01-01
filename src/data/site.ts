@@ -104,7 +104,7 @@ export const SITE = {
       {
         heading: 'Register',
         links: [
-          { label: 'Pick an event', to: '/register' },
+          { label: 'Pick an event', to: '/events' },
           { label: 'Contact a coordinator', to: '/#team' },
           { label: 'Saved events', to: '/#departments?view=saved' },
         ],

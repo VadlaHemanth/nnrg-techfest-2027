@@ -32,6 +32,6 @@ Use `PLAYWRIGHT_BASE_URL` to direct tests to another local preview. Playwright s
 
 ## Structure
 
-The build writes 41 routes. Home, `/events` and the six `/departments/:deptId` pages share one Events view. Both `/#departments` and `/#events` reach it. Use `dept`, `q` and `view=saved` for a filtered link. The 31 detail pages use stable event IDs. Saved items and queue progress stay in this browser profile. Each Register link leads to the event's external form.
+The build writes 40 routes and a 404 page. Home, `/events` and the six `/departments/:deptId` pages share one Events view. Both `/#departments` and `/#events` reach it. Use `dept`, `q` and `view=saved` for a filtered link. The 31 detail pages use stable event IDs. Saved items stay in this browser profile. Each Register link leads to the event's external form.
 
 See [design](DESIGN.md), [asset preparation](docs/ASSET-MAP.md), [inventory parity](docs/PARITY.md), [implementation references](docs/SKILLS-LOG.md) and [validation](docs/TEST-REPORT.md). The original Liquid Glass source and license are under `src/components/liquid-glass/`.

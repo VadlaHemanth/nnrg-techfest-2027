@@ -12,7 +12,6 @@ import { EventDetailPage } from '@/pages/EventDetailPage'
 import { EventsPage } from '@/pages/EventsPage'
 import { HomePage } from '@/pages/HomePage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
-import { RegisterPage } from '@/pages/RegisterPage'
 import { SavedPage } from '@/pages/SavedPage'
 
 function escapeAttr(value: string): string {
@@ -40,13 +39,13 @@ function metaForUrl(url: string): { title: string; description: string } {
   if (clean === '/saved') {
     return {
       title: `Saved Events — ${SITE.title}`,
-      description: 'Review your bookmarked NNRG Tech Fest 2027 events and start your guided registration queue.',
+      description: 'Review your bookmarked NNRG Tech Fest 2027 events and register for each one.',
     }
   }
-  if (clean === '/register') {
+  if (clean === '/404') {
     return {
-      title: `Register — ${SITE.title}`,
-      description: 'Pick an event or resume your saved registration queue for NNRG Tech Fest 2027.',
+      title: `Page not found — ${SITE.title}`,
+      description: 'This page does not exist. Browse all 31 NNRG Tech Fest 2027 events instead.',
     }
   }
   if (clean.startsWith('/departments/')) {
@@ -95,7 +94,6 @@ export function render(url: string): { html: string; head: string; path: string 
             <Route path="/events/:eventId" element={<EventDetailPage />} />
             <Route path="/departments/:deptId" element={<EventsPage />} />
             <Route path="/saved" element={<SavedPage />} />
-            <Route path="/register" element={<RegisterPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </Suspense>
@@ -111,6 +109,7 @@ export function render(url: string): { html: string; head: string; path: string 
     ...heroPreloads,
     `<title>${escapeAttr(meta.title)}</title>`,
     `<meta name="description" content="${escapeAttr(meta.description)}" />`,
+    ...(cleanPath === '/404' ? ['<meta name="robots" content="noindex" />'] : []),
     `<meta property="og:title" content="${escapeAttr(meta.title)}" />`,
     `<meta property="og:description" content="${escapeAttr(meta.description)}" />`,
     `<meta property="og:type" content="website" />`,

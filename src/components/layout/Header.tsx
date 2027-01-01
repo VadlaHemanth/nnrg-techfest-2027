@@ -87,7 +87,6 @@ export function Header() {
       return 'departments'
     }
     if (location.pathname.startsWith('/saved')) return 'saved'
-    if (location.pathname.startsWith('/register')) return 'register'
     if (isHome) return activeSection
     const h = hydrated ? location.hash.replace('#', '') : ''
     if (h === 'departments' || h === 'events' || h === 'about' || h === 'team') {

@@ -34,7 +34,7 @@ html[data-glass-mode=css] {
 }
 
 html[data-glass-mode=css] :is(.lite-btn, .glass-menu-trigger, .glass-control, .event-actions a,
-  .event-input, .event-saved, .tab-indicator, .tab-track, .glass-menu-panel, .nnrg-native-dialog) {
+  .event-input, .event-saved, .event-more, .tab-indicator, .tab-track, .glass-menu-panel, .nnrg-native-dialog) {
   background-image: var(--glass-sheen);
   box-shadow: var(--glass-edge), 0 3px 8px rgb(0 0 0 / 9%);
 }
@@ -64,7 +64,7 @@ html[data-glass-mode=css] .btn-cherry::after {
    selected state on opaque surfaces, including the menu and the native dialog. */
 html:is([data-glass-mode=off], [data-glass-mode=opaque]) :is(.lite-btn, .glass-control,
   .nnrg-glass-panel, .nnrg-native-dialog, .glass-menu-trigger, .glass-menu-panel,
-  .hero-nav-solid, .event-input, .event-saved, .tab-track, .tab-indicator),
+  .hero-nav-solid, .event-input, .event-saved, .event-more, .tab-track, .tab-indicator),
 html:is([data-glass-mode=off], [data-glass-mode=opaque]) .nnrg-native-dialog::backdrop {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -72,7 +72,7 @@ html:is([data-glass-mode=off], [data-glass-mode=opaque]) .nnrg-native-dialog::ba
 
 html:is([data-glass-mode=off], [data-glass-mode=opaque]) :is(.lite-btn-clear, .glass-control,
   .nnrg-glass-panel, .nnrg-native-dialog, .glass-menu-panel, .hero-nav-solid, .event-input,
-  .event-saved, .glass-menu-trigger, .tab-track) {
+  .event-saved, .event-more, .glass-menu-trigger, .tab-track) {
   background: var(--background);
 }
 
