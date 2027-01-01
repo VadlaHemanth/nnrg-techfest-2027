@@ -1,6 +1,8 @@
-import type { KeyboardEvent } from 'react'
-import { Phone, Spotlight } from 'lucide-react'
+import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent, type Ref } from 'react'
+import { Pause, Phone, Play, Spotlight } from 'lucide-react'
 import type { TeamPerson, TeamSection } from '@/data/types'
+import { useHydrated } from '@/lib/glassReady'
+import { useMotionEnabled } from '@/state/motion'
 
 type Member = TeamPerson & { id: number }
 type SpreadProps = {
@@ -41,15 +43,15 @@ function Credit({ member }: { member: Member }) {
 
 // A decorative second impression of the name. The source of truth for
 // assistive tech, search and selection remains the corresponding roster row.
-function Stage({ member }: { member: Member }) {
+function Stage({ member, ref }: { member: Member; ref: Ref<HTMLDivElement> }) {
   return (
-    <div className="team-stage" aria-hidden>
+    <div ref={ref} className="team-stage" aria-hidden>
       <div className="team-rig">
         <span>NNRG</span>
         <span>Tech Fest 2027</span>
       </div>
-      <div className="team-beams" key={`beam-${member.id}`} />
-      <div className="team-scene" key={member.id}>
+      <div className="team-beams" />
+      <div className="team-scene" key={member.name}>
         <div className="team-monogram">{initials(member.name)}</div>
         <div className="team-billing">
           <span>{member.role}</span>
@@ -74,20 +76,67 @@ export function TeamMotionSpread({ section, selected, onSelect }: SpreadProps) {
       }),
     })),
   )
-  const current = members[selected] ?? members[0]
-  const hasNames = members.some(member => member.name)
+  const named = members.filter(member => member.name)
+  const current = named.find(member => member.id === selected) ?? named[0] ?? members[0]
+  const stage = useRef<HTMLDivElement>(null)
+  const hydrated = useHydrated()
+  const motion = useMotionEnabled()
+  const rotatable = hydrated && motion && named.length > 1 && typeof IntersectionObserver !== 'undefined'
+  const [paused, setPaused] = useState(false)
+  const [pointer, setPointer] = useState(false)
+  const [keyboard, setKeyboard] = useState(false)
+  const [choice, setChoice] = useState<{ group: string; id: number } | null>(null)
+  const [visible, setVisible] = useState(false)
+  const manual = choice?.group === section.key && choice.id === current.id ? choice : null
+
+  function choose(member: Member) {
+    setChoice({ group: section.key, id: member.id })
+    onSelect(member.id)
+  }
+
+  const advance = useEffectEvent(() => {
+    const index = named.indexOf(current)
+    setChoice(null)
+    onSelect(named[(index + 1) % named.length].id)
+  })
+
+  // Observe the stage itself: the roster can remain in view long after it scrolls away.
+  useEffect(() => {
+    const target = stage.current
+    if (!target || !rotatable) return
+    let inView = false
+    const update = () => setVisible(inView && !document.hidden)
+    const observer = new IntersectionObserver(([entry]) => {
+      inView = entry.intersectionRatio >= 0.35
+      update()
+    }, { threshold: 0.35, rootMargin: '-64px 0px 0px' })
+    observer.observe(target)
+    document.addEventListener('visibilitychange', update)
+    return () => {
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', update)
+    }
+  }, [rotatable])
+
+  // Always give a fresh reading interval after a pause, even for a repeated tap.
+  const playing = rotatable && visible && !paused && !pointer && !keyboard
+  useEffect(() => {
+    if (!playing) return
+    const timer = window.setTimeout(() => advance(), manual ? 10000 : 5000)
+    return () => window.clearTimeout(timer)
+  }, [playing, section.key, current.id, manual])
 
   function move(e: KeyboardEvent<HTMLButtonElement>, id: number) {
+    setKeyboard(true)
     const keys = ['ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight', 'Home', 'End']
     if (!keys.includes(e.key) || e.altKey || e.ctrlKey || e.metaKey) return
     e.preventDefault()
-    const named = members.filter(member => member.name)
     const offset = ['ArrowLeft', 'ArrowUp'].includes(e.key) ? -1 : 1
     const step = named.findIndex(member => member.id === id) + offset
     const target = e.key === 'Home' ? 0 : e.key === 'End' ? named.length - 1 : (step + named.length) % named.length
-    const next = named[target].id
-    onSelect(next)
-    document.getElementById(`team-member-${next}`)?.focus()
+    const next = named[target]
+    choose(next)
+    document.getElementById(`team-member-${next.id}`)?.focus()
   }
 
   function entry(member: Member) {
@@ -96,7 +145,7 @@ export function TeamMotionSpread({ section, selected, onSelect }: SpreadProps) {
       <button
         type="button" id={`team-member-${member.id}`}
         disabled={!member.name} aria-current={active && !!member.name ? 'true' : undefined}
-        onClick={() => onSelect(member.id)}
+        onClick={() => choose(member)}
         onKeyDown={e => move(e, member.id)}
       >
         <span className="team-pin" aria-hidden>
@@ -132,10 +181,43 @@ export function TeamMotionSpread({ section, selected, onSelect }: SpreadProps) {
       <div className="team-caption">
         <h3>{section.left.title}</h3>
         <span>{section.left.sub}</span>
-        {hasNames && <p>Select a name for the spotlight</p>}
+        {named.length > 0 && (
+          <p>
+            Select a name for the spotlight
+            {rotatable && (
+              <button
+                className="team-rotation"
+                type="button"
+                aria-label={paused ? 'Play spotlight' : 'Pause spotlight'}
+                onClick={() => {
+                  setChoice(null)
+                  setPaused(!paused)
+                }}
+              >
+                {paused ? <Play aria-hidden size={15} /> : <Pause aria-hidden size={15} />}
+                {paused ? 'Play' : 'Pause'}
+              </button>
+            )}
+          </p>
+        )}
       </div>
-      <div className="team-spread" key={section.key}>
-        <Stage member={current} />
+      <span className="sr-only" role="status">
+        {manual && `Spotlight on ${current.name}`}
+      </span>
+      <div
+        className="team-spread"
+        onPointerEnter={event => { if (event.pointerType === 'mouse') setPointer(true) }}
+        onPointerDown={() => {
+          setPointer(true)
+          setKeyboard(false)
+        }}
+        onPointerUp={event => { if (event.pointerType !== 'mouse') setPointer(false) }}
+        onPointerLeave={() => setPointer(false)}
+        onPointerCancel={() => setPointer(false)}
+        onFocus={event => setKeyboard(event.target.matches(':focus-visible'))}
+        onBlur={() => setKeyboard(false)}
+      >
+        <Stage ref={stage} member={current} />
         {pages.map(renderPage)}
       </div>
     </>

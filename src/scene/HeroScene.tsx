@@ -7,7 +7,7 @@ import { HeroOverlay } from './HeroOverlay'
 import './shell.css'
 import { anchorCampus } from './campusViewport'
 import { createTitleGlow } from './titleGlow'
-import { LIFT_END, FADE_START, useExploreEvents } from './useExploreEvents'
+import { LIFT_END, useExploreEvents } from './useExploreEvents'
 
 function ramp(x: number, start: number, end: number) {
   return Math.max(0, Math.min(1, (x - start) / Math.max(0.0001, end - start)))
@@ -59,6 +59,9 @@ export function HeroScene() {
     let panY = 0
     let hiddenDelta = 0
     let lift = 1
+    let zoomEnd = 1
+    let fadeStart = 1
+    let fadeEnd = 1
     let lastY = -1
     let lastTitleP = -1
     let lastZoomU = -1
@@ -118,6 +121,9 @@ export function HeroScene() {
       panY = Math.max(panY, (1 - sign) * (vh - height) - height * (zoom - 1) / 2)
       track = Math.max(1, home!.offsetHeight - vh)
       lift = Math.round(track * LIFT_END)
+      zoomEnd = track + vh * 0.24
+      fadeStart = track + vh * 0.1
+      fadeEnd = track + vh - header
 
       lastY = lastTitleP = lastZoomU = lastVeilA = -1
       lastW1Hidden = false
@@ -127,7 +133,7 @@ export function HeroScene() {
     }
 
     function paint() {
-      const y = Math.max(0, Math.min(window.scrollY, track + vh))
+      const y = Math.max(0, Math.min(window.scrollY, Math.max(zoomEnd, fadeEnd)))
       if (lastY === y) return
       lastY = y
       const p = Math.min(1, y / track)
@@ -151,9 +157,8 @@ export function HeroScene() {
         }
       }
 
-      // One curve over the entire second leg. The last part of the push
-      // continues behind the veil, including when scrubbing backwards.
-      const travel = ramp(y, lift, track)
+      // Finish the push while the sticky stage is leaving and Events is entering.
+      const travel = ramp(y, lift, zoomEnd)
       const zoomU = ease(travel)
       const scale = 1 + (zoom - 1) * zoomU
       if (zoomU !== lastZoomU) {
@@ -167,7 +172,9 @@ export function HeroScene() {
         titleWrap!.style.transform = `translate3d(${-x / scale}px, 0, 0) scale(${1 / scale})`
       }
 
-      const veilA = ease(ramp(p, FADE_START, 1))
+      // As the approaching Events section fills the viewport, dissolve just
+      // the remaining campus above it. The mapping also holds in reverse.
+      const veilA = ease(ramp(y, fadeStart, fadeEnd))
       const overlayA = 1 - veilA
       if (overlayWrap && veilA !== lastVeilA) {
         overlayWrap.style.opacity = overlayA.toFixed(4)

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { prepareRenderer } from '@/lib/glassPaint'
 import { checkGraphics, constrainedDevice } from '@/lib/capabilities'
 import { getMotionEnabled, subscribeMotion } from '@/state/motion'
 
@@ -13,7 +14,6 @@ const STORAGE_KEY = 'nnrg.glass.v1'
 const initial: GlassStatus = { enabled: true, mode: 'css', preference: null }
 let snapshot = initial
 let initialized = false
-let revealed = false
 let forcedLite = false
 let reducedTransparency = false
 let userPref: GlassPreference | null = null
@@ -23,8 +23,8 @@ let probe: Promise<boolean> | undefined
 const listeners = new Set<() => void>()
 
 function eligible() {
-  return graphics !== false && revealed && userPref !== 'off' && !forcedLite && !reducedTransparency &&
-    getMotionEnabled() && !constrainedDevice(navigator)
+  return graphics !== false && userPref !== 'off' && !forcedLite && !reducedTransparency &&
+    getMotionEnabled() && typeof IntersectionObserver !== 'undefined' && !constrainedDevice(navigator)
 }
 
 // The engine draws on a detached canvas. A loss there never bubbles to window.
@@ -52,7 +52,20 @@ async function upgrade() {
     if (!eligible()) return
     const engine = await import('@/components/liquid-glass/engine')
     if (!eligible()) return
-    graphics = Boolean(engine.getGlassEngine())
+    const renderer = engine.getGlassEngine()
+    if (!renderer) {
+      graphics = false
+      return
+    }
+    // These controls are separated by design. A passing Saved button
+    // must not fuse with the fixed header, or compile a new bridge shader.
+    engine.COHESION.on = false
+    prepareRenderer(renderer)
+    // Event controls use this layer directly. Never expose a rejected lazy
+    // import to React (a failed enhancement must leave native controls).
+    await import('@/components/liquid-glass/glass-layer')
+    if (!eligible()) return
+    graphics = Boolean(engine.canRead)
     if (graphics) watchEngine(engine)
   } catch {
     graphics = false
@@ -75,8 +88,8 @@ function recompute() {
   root.dataset.glassMode = mode
   if (allow && graphics === undefined && !checking) {
     checking = true
-    if (typeof requestIdleCallback === 'function') requestIdleCallback(upgrade, { timeout: 1200 })
-    else window.setTimeout(upgrade, 80)
+    // Probe alongside hydration and image decode, while the curtain is up.
+    queueMicrotask(upgrade)
   }
 }
 
@@ -84,7 +97,8 @@ function ensureInit() {
   if (initialized || typeof window === 'undefined') return
   initialized = true
   // A URL may request less work, never bypass a failed probe or OS setting.
-  forcedLite = new URLSearchParams(window.location.search).get('fx') === 'lite'
+  forcedLite = document.documentElement.hasAttribute('data-campus-timed-out') ||
+    new URLSearchParams(window.location.search).get('fx') === 'lite'
   try {
     const value = window.localStorage.getItem(STORAGE_KEY)
     userPref = value === 'on' || value === 'off' ? value : null
@@ -106,13 +120,6 @@ function ensureInit() {
     }
   })
 
-  revealed = !document.documentElement.hasAttribute('data-campus-loading')
-  if (!revealed) {
-    window.addEventListener('campus:ready', () => {
-      revealed = true
-      recompute()
-    }, { once: true })
-  }
   recompute()
 }
 

@@ -1,22 +1,28 @@
 import { useEffect, useState, type RefObject } from 'react'
-import { useGlassActive } from '@/lib/glassReady'
+import { loadGlassDialog } from '@/components/ui/Dialog'
+import { glassModule, useGlassActive } from '@/lib/glassReady'
+
+const useDialogCode = glassModule(loadGlassDialog)
 
 // One pair of real lenses for the reading position, never two contexts per card.
-// Only attach or move Liquid Glass after scrolling genuinely settles (scrollend +
-// idle fallback) so touch flings never incur mid-scroll mount/unmount churn.
+// After the initial draw, move it only when scrolling genuinely settles.
 export function useCardGlass(root: RefObject<HTMLElement | null>, deckKey: string) {
-  const enabled = useGlassActive({ deferUntilVisible: true, targetRef: root })
+  const enabled = useGlassActive()
+  useDialogCode(enabled)
   const [active, setActive] = useState<string | null>(null)
+  // Keep one pair mounted even above the deck. Its real clear and tinted
+  // surfaces can then draw under the curtain before the first scroll.
+  const first = deckKey.split(',', 1)[0] || null
 
   useEffect(() => {
     const deck = root.current
     if (!enabled || !deck || !('IntersectionObserver' in window)) return
     const visible = new Set<HTMLElement>()
     let timer = 0
-    let chosen: string | null = null
     let scrolling = false
     let touching = false
-    let hasScrolled = false
+    let initial = true
+    const scrollEnd = 'onscrollend' in document
 
     function select() {
       let best = Infinity
@@ -41,20 +47,12 @@ export function useCardGlass(root: RefObject<HTMLElement | null>, deckKey: strin
           }
         }
       }
-      if (!id && !fallbackId && deck) {
-        const firstCard = deck.querySelector<HTMLElement>('[data-deck-card]')
-        const box = firstCard?.getBoundingClientRect()
-        if (firstCard && box && box.bottom > 68 && box.top < innerHeight) {
-          fallbackId = firstCard.dataset.deckCard ?? null
-        }
-      }
-      chosen = id ?? fallbackId
-      setActive(chosen)
+      if (id || fallbackId) setActive(id ?? fallbackId)
     }
 
     const settle = (delay: number) => {
       window.clearTimeout(timer)
-      if (!visible.size && !chosen) {
+      if (!visible.size) {
         scrolling = false
         return
       }
@@ -77,15 +75,15 @@ export function useCardGlass(root: RefObject<HTMLElement | null>, deckKey: strin
     }
 
     const onScroll = () => {
-      if (!visible.size && !chosen) return
-      hasScrolled = true
+      if (!visible.size || (scrollEnd && scrolling)) return
       scrolling = true
-      settle(240)
+      if (scrollEnd) window.clearTimeout(timer)
+      else settle(240)
     }
 
     const onScrollEnd = () => {
       scrolling = false
-      settle(240)
+      if (!touching && visible.size) settle(240)
     }
 
     const onResize = () => settle(240)
@@ -97,19 +95,8 @@ export function useCardGlass(root: RefObject<HTMLElement | null>, deckKey: strin
           if (entry.isIntersecting) visible.add(el)
           else visible.delete(el)
         }
-        // A changed filter can leave the previous choice outside the deck.
-        if (!visible.size && !chosen) {
-          setActive(null)
-          scrolling = false
-          return
-        }
-        // Stagger initial card-glass attachment slightly so header and tabs glass
-        // render cleanly first without competing on cold load or refresh.
-        if (!hasScrolled && !chosen && visible.size) {
-          settle(280)
-          return
-        }
-        if (!scrolling && !touching) settle(240)
+        if (initial && !scrolling && !touching && visible.size) select()
+        initial = false
       },
       { threshold: [0, 1] },
     )
@@ -133,5 +120,6 @@ export function useCardGlass(root: RefObject<HTMLElement | null>, deckKey: strin
     }
   }, [root, deckKey, enabled])
 
-  return enabled ? active : null
+  if (!enabled) return null
+  return active && deckKey.split(',').includes(active) ? active : first
 }

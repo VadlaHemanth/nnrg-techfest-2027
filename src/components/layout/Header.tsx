@@ -9,11 +9,14 @@ import { useSaved } from '@/state/saved'
 import { setGlassEnabled, useGlassStatus } from '@/state/glass'
 import { setMotionEnabled, useMotionEnabled } from '@/state/motion'
 import { toggleThemeWithSweep, useTheme } from '@/state/theme'
-import { warmThemeSweep } from '@/lib/glassSweep'
-import { useHydrated, useMediaQuery } from '@/lib/glassReady'
+import { loadGlassSweep, warmThemeSweep } from '@/lib/glassSweep'
+import { glassModule, useHydrated, useMediaQuery } from '@/lib/glassReady'
 import { cn } from '@/lib/utils'
 import { updateEffect } from './switchFeedback'
 import '@/components/ui/glass.css'
+
+// Load code only. The band still draws solely on a deliberate theme change.
+const useSweepCode = glassModule(loadGlassSweep)
 
 function changeMotion(on: boolean) {
   updateEffect('Motion', () => setMotionEnabled(on))
@@ -31,6 +34,7 @@ export function Header() {
   const motionLabel = motionOn ? 'Motion On' : 'Motion Off'
   const motionTitle = reduced ? 'Motion Off · System reduced motion' : motionLabel
   const glassStatus = useGlassStatus()
+  useSweepCode(glassStatus.mode === 'webgl' && typeof document.startViewTransition === 'function')
   const theme = useTheme()
   const isDark = theme === 'dark'
   const hydrated = useHydrated()
@@ -69,13 +73,6 @@ export function Header() {
       window.removeEventListener('scroll', update)
     }
   }, [isHome, motionOn])
-
-  // Only fetch the reference turn after the actual engine is available.
-  useEffect(() => {
-    if (glassStatus.mode !== 'webgl') return
-    const timer = window.setTimeout(warmThemeSweep, 1200)
-    return () => window.clearTimeout(timer)
-  }, [glassStatus.mode])
 
   const glassState = glassStatus.enabled ? 'On' : 'Off'
   const glassLabel = `Liquid Glass ${glassState}`

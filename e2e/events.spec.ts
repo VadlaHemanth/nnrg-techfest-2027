@@ -54,14 +54,14 @@ test('search and Saved reach the last event without cycling or expansion', async
   await expect(cards.getByRole('link', { name: 'Register', exact: true })).toHaveAttribute(
     'href', 'https://nnrg-tech-fest-hs-devinette-2027.vercel.app',
   )
-  await expect(cards.locator('.event-stub')).toHaveText('NNRGHSDV')
+  await expect(cards.locator('.event-stub')).toHaveCount(1)
   await page.getByRole('button', { name: 'Save Devinette' }).click()
   await page.getByRole('button', { name: 'Clear filters' }).click()
   await expect(cards).toHaveCount(6)
   await page.getByRole('button', { name: 'Saved (1)', exact: true }).click()
   await expect(cards).toHaveCount(1)
   await expect(cards).toContainText('Devinette')
-  await expect(cards.locator('.event-stub')).toHaveText('NNRGHSDV')
+  await expect(cards.locator('.event-stub')).toHaveCount(1)
   await expect(page.getByRole('button', { name: 'Show more' })).toHaveCount(0)
 })
 
@@ -125,37 +125,33 @@ test('a delayed first poster keeps its 16:9 slot through decode', async ({ page 
   expect(await size()).toEqual(before)
 })
 
-test('all 31 tickets have unique department codes and scannable symbols', async ({ page }) => {
-  const codes = EVENTS.map((event) => event.code)
-  expect(new Set(codes).size).toBe(31)
-  for (const event of EVENTS) {
-    expect(event.code).toMatch(new RegExp(`^NNRG${event.dept.toUpperCase()}[A-Z0-9]+$`))
+test('every ticket ends in a decorative, inert, text-free stripe', async ({ page }) => {
+  for (const theme of ['light', 'dark']) {
+    await page.goto(`/events?theme=${theme}&fx=lite`)
+    await revealAllEvents(page)
+    const stubs = page.locator('.event-stub')
+    await expect(stubs).toHaveCount(EVENTS.length)
+    await expect(page.locator('.event-barcode, .event-barcode-large, [role=dialog], .event-stub svg, .event-stub img')).toHaveCount(0)
+    const info = await stubs.evaluateAll((items) => items.map((el) => {
+      const style = getComputedStyle(el)
+      return {
+        text: el.textContent,
+        hidden: el.getAttribute('aria-hidden'),
+        tab: el.hasAttribute('tabindex'),
+        children: el.children.length,
+        events: style.pointerEvents,
+        image: style.backgroundImage.startsWith('repeating-linear-gradient'),
+        ink: style.getPropertyValue('--stub-ink').trim(),
+      }
+    }))
+    for (const item of info) {
+      expect(item).toMatchObject({ text: '', hidden: 'true', tab: false, children: 0, events: 'none', image: true })
+      expect(item.ink).toBe(theme === 'dark' ? '#ff2d3b' : '#000')
+    }
   }
   await page.goto('/events?fx=lite')
-  await expect(page.locator('.event-barcode')).toHaveCount(6)
-  await revealAllEvents(page)
-  await expect(page.locator('.event-stub')).toHaveText(codes)
-  await expect(page.locator('.event-stub .event-barcode path')).toHaveCount(31)
-  await expect(page.locator('[data-deck-card="ds-paper-presentation"] .event-stub')).toHaveText('NNRGDSPP')
-  await expect(page.locator('[data-deck-card="cse-pro-champs"] .event-stub')).toHaveText('NNRGCSEPC')
-})
-
-test('enlarge a ticket by touch or keyboard and return without navigating', async ({ page, isMobile }) => {
-  await page.goto('/events?fx=lite')
-  await page.getByRole('searchbox').fill('nnrgdspp')
-  const trigger = page.getByRole('button', { name: 'Enlarge barcode NNRGDSPP for Paper Presentation' })
-  await expect(trigger).toBeEnabled()
   const before = page.url()
-  const dialog = page.getByRole('dialog', { name: 'Paper Presentation' })
-  await trigger.press('Enter')
-  await expect(dialog).toBeVisible()
-  await expect(dialog.locator('.event-barcode-large')).toHaveText('NNRGDSPP')
-  await expect(dialog.locator('path')).toHaveAttribute('d', (await trigger.locator('.event-barcode path').getAttribute('d'))!)
-  await page.keyboard.press('Escape')
-  await expect(dialog).toBeHidden()
-  await expect(trigger).toBeFocused()
-  await (isMobile ? trigger.tap() : trigger.click())
-  await dialog.getByRole('button', { name: 'Close', exact: true }).click()
-  await expect(dialog).toBeHidden()
+  await page.locator('.event-stub').first().click({ force: true })
   await expect(page).toHaveURL(before)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
 })

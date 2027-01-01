@@ -1,9 +1,9 @@
-import { lazy, Suspense, useRef, type ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import type { GlassSurface } from '@/components/liquid-glass/glass-surface'
-import { useGlassActive } from '@/lib/glassReady'
+import { glassModule, useGlassActive } from '@/lib/glassReady'
 import { cn } from '@/lib/utils'
 
-const LazyGlassCard = lazy(() =>
+const useGlassCard = glassModule(() =>
   import('@/components/liquid-glass/glass-card').then((m) => ({ default: m.GlassCard })),
 )
 
@@ -32,6 +32,7 @@ export function PreviewCard({
 }: PreviewCardProps) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const glassActive = useGlassActive({ deferUntilVisible, targetRef: wrapRef })
+  const GlassCard = useGlassCard(glassActive)?.default
 
   const fallback = (
     <div
@@ -46,22 +47,20 @@ export function PreviewCard({
 
   return (
     <div ref={wrapRef} className="w-full">
-      {!glassActive ? (
+      {!GlassCard ? (
         fallback
       ) : (
-        <Suspense fallback={fallback}>
-          <LazyGlassCard
-            surface={surface}
-            material={material}
-            tintColor={tintColor}
-            live={live}
-            adaptive={adaptive}
-            tintAmount={tintAmount}
-            className={cn('rounded-[22px]', className)}
-          >
-            {children}
-          </LazyGlassCard>
-        </Suspense>
+        <GlassCard
+          surface={surface}
+          material={material}
+          tintColor={tintColor}
+          live={live}
+          adaptive={adaptive}
+          tintAmount={tintAmount}
+          className={cn('rounded-[22px]', className)}
+        >
+          {children}
+        </GlassCard>
       )}
     </div>
   )

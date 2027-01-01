@@ -1,8 +1,6 @@
 import {
   cloneElement,
   isValidElement,
-  lazy,
-  Suspense,
   type FocusEvent,
   type MouseEvent,
   type PointerEvent,
@@ -11,10 +9,10 @@ import {
 } from 'react'
 import type { GlassButtonSize } from '@/components/liquid-glass/glass-button'
 import type { GlassSurface } from '@/components/liquid-glass/glass-surface'
-import { useGlassActive } from '@/lib/glassReady'
+import { glassModule, useGlassActive } from '@/lib/glassReady'
 import { cn } from '@/lib/utils'
 
-const LazyGlassButton = lazy(() =>
+const useGlassButton = glassModule(() =>
   import('@/components/liquid-glass/glass-button').then((m) => ({ default: m.GlassButton })),
 )
 
@@ -61,6 +59,7 @@ export function Button({
   ...rest
 }: ButtonProps) {
   const glassActive = useGlassActive() && !plain
+  const GlassButton = useGlassButton(glassActive)?.default
   const resolvedMaterial = tone === 'cherry' ? 'tinted' : material
   const toneClass = tone === 'cherry' ? 'btn-cherry' : tone === 'dark' ? 'text-white' : undefined
 
@@ -124,26 +123,24 @@ export function Button({
           </button>
         )
 
-  if (!glassActive) {
+  if (!GlassButton) {
     return fallback
   }
 
   return (
-    <Suspense fallback={fallback}>
-      <LazyGlassButton
-        size={size}
-        material={resolvedMaterial}
-        surface={surface}
-        tint={tint}
-        icon={icon}
-        iconPosition={iconPosition}
-        asChild={asChild}
-        type={asChild ? undefined : type}
-        className={cn(toneClass, className)}
-        {...rest}
-      >
-        {children}
-      </LazyGlassButton>
-    </Suspense>
+    <GlassButton
+      size={size}
+      material={resolvedMaterial}
+      surface={surface}
+      tint={tint}
+      icon={icon}
+      iconPosition={iconPosition}
+      asChild={asChild}
+      type={asChild ? undefined : type}
+      className={cn(toneClass, className)}
+      {...rest}
+    >
+      {children}
+    </GlassButton>
   )
 }

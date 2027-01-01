@@ -401,10 +401,6 @@ html.motion-off .nnrg-hero-track { min-height: auto; }
     content-visibility: auto;
     contain-intrinsic-block-size: auto 540px;
   }
-  main[data-campus-start]:not(:has(:target)) #departments .event-card {
-    content-visibility: auto;
-    contain-intrinsic-block-size: auto 420px;
-  }
 }
 
 /* Give the inset its own space outside the fixed-height control row. */

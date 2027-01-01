@@ -1,10 +1,12 @@
 import { lazy, Suspense } from 'react'
 import { Route, Routes, useLocation } from 'react-router'
+import { ScrollEntrances } from '@/components/layout/ScrollEntrances'
 import { Header } from '@/components/layout/Header'
 import { ToastRegion } from '@/components/ui/ToastRegion'
 import { useScrollMemory } from '@/hooks/useScrollMemory'
 import { EventsPage } from '@/pages/EventsPage'
 import { HomePage } from '@/pages/HomePage'
+import './interactions.css'
 
 const EventDetailPage = lazy(() =>
   import('@/pages/EventDetailPage').then(m => ({ default: m.EventDetailPage })),
@@ -53,6 +55,7 @@ export function App() {
           {OpticsLab && <Route path="/__lab" element={<OpticsLab />} />}
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
+        <ScrollEntrances path={(background ?? location).pathname} />
       </Suspense>
       {background && (
         <Suspense fallback={

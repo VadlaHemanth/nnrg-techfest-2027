@@ -1,4 +1,6 @@
-import { getGlassStatus, isGlassPreparing } from '@/state/glass'
+import { flushSync } from 'react-dom'
+import { setFxDegraded } from '@/lib/fx'
+import { waitForGlass } from '@/lib/glassReady'
 import './switchFeedback.css'
 
 let clearPrevious: (() => void) | undefined
@@ -7,6 +9,7 @@ let clearPrevious: (() => void) | undefined
 // container. Start its compositor animation before React rebuilds the surfaces.
 export function updateEffect(label: 'Motion' | 'Liquid Glass', change: () => void) {
   clearPrevious?.()
+  const controller = new AbortController()
   const notice = document.createElement('div')
   notice.className = 'campus-intro switch-feedback'
   notice.setAttribute('data-glass-skip', '')
@@ -15,12 +18,14 @@ export function updateEffect(label: 'Motion' | 'Liquid Glass', change: () => voi
   document.body.append(notice)
 
   let frame = 0
-  let poll = 0
+  let task = 0
   let applied = false
-  const limit = window.setTimeout(finish, 4000)
+  const limit = window.setTimeout(fallback, 12000)
   function finish() {
+    if (controller.signal.aborted) return
+    controller.abort()
     clearTimeout(limit)
-    clearTimeout(poll)
+    clearTimeout(task)
     cancelAnimationFrame(frame)
     window.removeEventListener('pagehide', finish)
     notice.remove()
@@ -28,27 +33,21 @@ export function updateEffect(label: 'Motion' | 'Liquid Glass', change: () => voi
     // A second switch or navigation can precede the first paint.
     if (!applied) change()
   }
-
-  function check() {
-    const waitingForDraw = getGlassStatus().mode === 'webgl' &&
-      !document.querySelector('header [data-glass-ready]')
-    if (isGlassPreparing() || waitingForDraw) poll = window.setTimeout(check, 60)
-    else finish()
+  function fallback() {
+    if (controller.signal.aborted) return
+    // The hard deadline can fire between a WebGL commit and its first
+    // drawing. Release only after the fallback controls are back in the DOM.
+    flushSync(() => setFxDegraded(true))
+    finish()
   }
 
   clearPrevious = finish
   window.addEventListener('pagehide', finish)
   frame = requestAnimationFrame(() => {
-    // Yield the paint, without holding fast devices for a minimum duration.
-    poll = window.setTimeout(() => {
+    task = window.setTimeout(() => {
       applied = true
-      try {
-        change()
-        frame = requestAnimationFrame(check)
-      } catch (error) {
-        finish()
-        throw error
-      }
+      change()
+      void waitForGlass(controller.signal).then(finish, fallback)
     }, 0)
   })
 }

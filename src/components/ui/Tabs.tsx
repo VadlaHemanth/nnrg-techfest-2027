@@ -1,32 +1,19 @@
 import {
   lazy,
   Suspense,
-  useEffect,
   useLayoutEffect,
   useRef,
-  useState,
   type PointerEvent,
   type ReactNode,
 } from 'react'
-import { useGlassActive, useHydrated, useMediaQuery } from '@/lib/glassReady'
+import { glassModule, useGlassActive, useHydrated, useMediaQuery } from '@/lib/glassReady'
 import { cn } from '@/lib/utils'
 
 const GlassLayer = lazy(() =>
   import('@/components/liquid-glass/glass-layer').then((module) => ({ default: module.GlassLayer })),
 )
 
-type GlassTabsModule = typeof import('@/components/liquid-glass/glass-tabs')
-let cachedGlassTabs: GlassTabsModule | null = null
-let glassTabsPromise: Promise<GlassTabsModule> | null = null
-
-export function loadGlassTabs(): Promise<GlassTabsModule> {
-  if (cachedGlassTabs) return Promise.resolve(cachedGlassTabs)
-  glassTabsPromise ??= import('@/components/liquid-glass/glass-tabs').then((mod) => {
-    cachedGlassTabs = mod
-    return mod
-  })
-  return glassTabsPromise
-}
+const useGlassTabs = glassModule(() => import('@/components/liquid-glass/glass-tabs'))
 
 export interface TabOption<T extends string> {
   value: T
@@ -78,24 +65,10 @@ export function Tabs<T extends string>({
   const hydrated = useHydrated()
   const isWide = useMediaQuery('(min-width: 720px)', true)
   const glass = useGlassActive({ deferUntilVisible, targetRef: rail })
-  const [glassTabsMod, setGlassTabsMod] = useState<GlassTabsModule | null>(() => cachedGlassTabs)
   const selected = options.findIndex((option) => option.value === value)
   const singleRowGlass = isWide || options.length <= 3
-  const useGlassLensTabs = Boolean(glass && hydrated && singleRowGlass && glassTabsMod)
-
-  useEffect(() => {
-    if (!glass || !singleRowGlass || glassTabsMod) return
-    let cancelled = false
-    loadGlassTabs().then(
-      (mod) => {
-        if (!cancelled) setGlassTabsMod(mod)
-      },
-      () => {},
-    )
-    return () => {
-      cancelled = true
-    }
-  }, [glass, singleRowGlass, glassTabsMod])
+  const glassTabsMod = useGlassTabs(glass && hydrated && singleRowGlass)
+  const useGlassLensTabs = Boolean(glassTabsMod)
 
   // Keep the same native controls mounted when the optical layer becomes ready.
   // A single selection plane can move between rows as well as along a row.

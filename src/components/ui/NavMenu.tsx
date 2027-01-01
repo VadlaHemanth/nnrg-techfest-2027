@@ -1,10 +1,10 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Menu, X } from 'lucide-react'
 import { useNavigate } from 'react-router'
-import { useGlassActive } from '@/lib/glassReady'
+import { glassModule, useGlassActive } from '@/lib/glassReady'
 import { cn } from '@/lib/utils'
 
-const LazyGlassMenuBundle = lazy(() =>
+const useGlassMenuBundle = glassModule(() =>
   import('@/components/liquid-glass/glass-menu').then((m) => ({
     default: function GlassMenuImpl({
       open,
@@ -56,6 +56,7 @@ export interface NavMenuProps {
 
 export function NavMenu({ items, dark = false, className = '' }: NavMenuProps) {
   const glassActive = useGlassActive()
+  const GlassMenuBundle = useGlassMenuBundle(glassActive)?.default
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [nativeOpen, setNativeOpen] = useState(false)
@@ -141,24 +142,22 @@ export function NavMenu({ items, dark = false, className = '' }: NavMenuProps) {
     </div>
   )
 
-  if (!glassActive || (nativeOpen && open)) {
+  if (!GlassMenuBundle || (nativeOpen && open)) {
     return fallback
   }
 
   return (
     <div className={className}>
-      <Suspense fallback={fallback}>
-        <LazyGlassMenuBundle
-          open={open}
-          onOpenChange={(next) => {
-            setNativeOpen(false)
-            setOpen(next)
-          }}
-          items={items}
-          dark={dark}
-          onSelect={handleSelect}
-        />
-      </Suspense>
+      <GlassMenuBundle
+        open={open}
+        onOpenChange={(next) => {
+          setNativeOpen(false)
+          setOpen(next)
+        }}
+        items={items}
+        dark={dark}
+        onSelect={handleSelect}
+      />
     </div>
   )
 }

@@ -1,9 +1,9 @@
-import { lazy, Suspense, useRef } from 'react'
+import { useRef } from 'react'
 import { ChevronDown } from 'lucide-react'
-import { useGlassActive } from '@/lib/glassReady'
+import { glassModule, useGlassActive } from '@/lib/glassReady'
 import { cn } from '@/lib/utils'
 
-const LazyGlassAccordionBundle = lazy(() =>
+const useGlassAccordionBundle = glassModule(() =>
   import('@/components/liquid-glass/glass-accordion').then((m) => ({
     default: function GlassAccordionImpl({
       items,
@@ -49,6 +49,7 @@ export function Accordion({
 }: AccordionProps) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const glassActive = useGlassActive({ deferUntilVisible, targetRef: wrapRef })
+  const GlassAccordionBundle = useGlassAccordionBundle(glassActive)?.default
 
   const fallback = (
     <div className="flex flex-col gap-3">
@@ -73,12 +74,10 @@ export function Accordion({
 
   return (
     <div ref={wrapRef} className={cn('w-full', className)}>
-      {!glassActive ? (
+      {!GlassAccordionBundle ? (
         fallback
       ) : (
-        <Suspense fallback={fallback}>
-          <LazyGlassAccordionBundle items={items} defaultOpen={defaultOpen} />
-        </Suspense>
+        <GlassAccordionBundle items={items} defaultOpen={defaultOpen} />
       )}
     </div>
   )

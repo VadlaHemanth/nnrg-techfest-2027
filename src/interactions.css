@@ -1,0 +1,66 @@
+/* Keep the existing inset focus geometry on segmented controls and search. */
+:root {
+  --focus-ink: #1556b2;
+  --surface-hover: rgb(76 30 45 / 8%);
+  --surface-press: rgb(76 30 45 / 15%);
+  --surface-current: #f9deda;
+}
+html.dark, .hero-sky-scrim, .campus-actions, .campus-intro {
+  --focus-ink: #95daff;
+  --surface-hover: rgb(255 255 255 / 11%);
+  --surface-press: rgb(255 255 255 / 19%);
+  --surface-current: #682521;
+}
+html :focus-visible { outline-color: var(--focus-ink) !important; }
+html .event-search:not([data-pointer]):has(input:focus)::after {
+  box-shadow: inset 0 0 0 2px var(--focus-ink);
+}
+@media (forced-colors: active) {
+  html :focus-visible { outline-color: Highlight !important; }
+}
+
+/* A translucent wash keeps the material and the selected fill underneath.
+   Team rows and primary actions have their own coordinated press states. */
+@media (hover: hover) and (pointer: fine) {
+  html body :is(a[href], button:enabled, [role=menuitem], select, .event-input):hover:where(:not(
+    .team-spread *, .team-rotation, .btn-cherry, [aria-disabled=true]
+  )) {
+    background-image: linear-gradient(var(--surface-hover), var(--surface-hover));
+  }
+  .event-poster:hover img { opacity: .84; }
+}
+html body :is(a[href], button:enabled, [role=menuitem], select, .event-input):active:where(:not(
+  .team-spread *, .team-rotation, .btn-cherry, [aria-disabled=true]
+)), .event-input:focus-within {
+  background-image: linear-gradient(var(--surface-press), var(--surface-press));
+}
+.event-poster:active img { opacity: .7; }
+
+/* Replace thin accent rules without changing the navigation's measured width. */
+header nav a, footer li a, .event-reset {
+  border-radius: 12px;
+  margin-inline: -8px;
+  padding-inline: 8px;
+}
+header nav a[aria-current=page], .events-section .event-bookmark[aria-pressed=true] {
+  background-color: var(--surface-current);
+}
+header nav a[aria-current=page] > span[aria-hidden] { display: none; }
+html:root body .btn-cherry::after {
+  box-shadow: inset 0 1px 1px #ffffff52, inset 0 -1px 1px #52030252, 0 4px 12px -5px #8f090845;
+}
+
+/* The shared panel is also used on non-interactive cards and map frames. */
+html:root .nnrg-glass-panel:hover,
+html .nnrg-glass-panel[open],
+.nnrg-glass-panel :is(li, button).border,
+.lite-btn.border {
+  border-color: var(--border);
+}
+#faq details[open], #faq [data-glass-accordion-item]:has([aria-expanded=true]) {
+  background: color-mix(in srgb, var(--surface-current) 55%, var(--background));
+}
+@media (hover: hover) and (pointer: fine) {
+  #faq details:has(summary:hover) { background: color-mix(in srgb, var(--surface-current) 78%, var(--background)); }
+}
+#faq details:has(summary:active) { background: var(--surface-current); }

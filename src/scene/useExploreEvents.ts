@@ -3,7 +3,16 @@ import { useLocation, useNavigate } from 'react-router'
 import { getMotionEnabled, subscribeMotion } from '@/state/motion'
 
 export const LIFT_END = 0.42
-export const FADE_START = 0.84
+
+// Accelerate into a steady scroll, then brake near the destination. The same
+// velocity carries the title lift, camera push and Events entrance.
+function travelProgress(t: number) {
+  const ramp = 0.14
+  const area = ramp / 2
+  if (t < ramp) return t * t / (2 * ramp * (1 - ramp))
+  if (t > 1 - ramp) return 1 - (1 - t) ** 2 / (2 * ramp * (1 - ramp))
+  return (t - area) / (1 - ramp)
+}
 
 export function useExploreEvents() {
   const navigate = useNavigate()
@@ -25,7 +34,8 @@ export function useExploreEvents() {
     // otherwise start a tiny zoom on the final frame of Reveal.
     const lift = Math.round(track * LIFT_END)
     if (revealOnly && (!getMotionEnabled() || from >= lift)) return
-    const target = events.getBoundingClientRect().top + from - parseFloat(getComputedStyle(events).scrollMarginTop)
+    const anchor = events.getBoundingClientRect().top + from - (parseFloat(getComputedStyle(events).scrollMarginTop) || 0)
+    const target = revealOnly ? lift : anchor
     const finish = () => {
       if (revealOnly) return
       try {
@@ -58,34 +68,17 @@ export function useExploreEvents() {
       active.current = null
     })
 
-    // Keep the native scroll range. Each leg plays only its remaining fraction
-    // when Explore is pressed partway through a manual scroll.
-    const stops = [
-      [lift, 1600],
-      [track, 1620],
-      [target, 920],
-    ]
-    const lastLeg = revealOnly ? 0 : stops.length - 1
-    let leg = 0
-    while (stops[leg][0] <= from) leg++
-    const start = leg ? stops[leg - 1][0] : 0
-    let elapsed = stops[leg][1] * (from - start) / (stops[leg][0] - start)
+    const distance = target - from
+    const duration = Math.max(180, (revealOnly ? 540 : 1450) * distance / target)
+    let elapsed = 0
     let previous = 0
     function tick(now: number) {
       if (signal.aborted) return
-      // Follow elapsed time down to ~8 fps. Bound a long stall to less
-      // than a third of the fade so the overlap is still visible.
-      if (previous) elapsed += Math.min(now - previous, 120)
+      // Limit the distance of the next step after a dropped frame.
+      if (previous) elapsed += Math.min(now - previous, 50)
       previous = now
-      while (leg < lastLeg && elapsed >= stops[leg][1]) {
-        elapsed -= stops[leg++][1]
-      }
-      const [end, duration] = stops[leg]
-      const begin = leg ? stops[leg - 1][0] : 0
       const t = Math.min(1, elapsed / duration)
-      // HeroScene eases the camera. Only ease the final move to the heading here.
-      const progress = leg === stops.length - 1 ? t * t * (3 - 2 * t) : t
-      window.scrollTo({ top: begin + (end - begin) * progress, behavior: 'instant' })
+      window.scrollTo({ top: from + distance * travelProgress(t), behavior: 'instant' })
       if (t === 1) {
         cancel()
         finish()

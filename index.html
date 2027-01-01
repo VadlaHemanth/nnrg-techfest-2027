@@ -58,6 +58,9 @@
         }
         const forced = new URLSearchParams(location.search).get('fx') === 'full'
         const limit = setTimeout(() => {
+          // If the entry module itself was delayed, a late boot must stay
+          // on the lightweight controls already revealed by this guard.
+          root.dataset.campusTimedOut = ''
           window.dispatchEvent(new Event('campus:timeout'))
           clear()
         }, forced ? 30000 : 15000)

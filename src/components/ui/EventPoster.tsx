@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import { posterUrl } from '@/data/events'
 import type { FestEvent } from '@/data/types'
 import { DEPARTMENT_BY_ID } from '@/data/departments'
@@ -33,7 +33,7 @@ interface PosterProps {
   nearOnly?: boolean
 }
 
-export function EventPoster({ event, eager = false, nearOnly = false }: PosterProps) {
+export const EventPoster = memo(function EventPoster({ event, eager = false, nearOnly = false }: PosterProps) {
   const img = useRef<HTMLImageElement>(null)
   const [near, setNear] = useState(false)
   const [loaded, setLoaded] = useState('')
@@ -73,7 +73,7 @@ export function EventPoster({ event, eager = false, nearOnly = false }: PosterPr
       draggable={false}
       loading={eager ? 'eager' : 'lazy'}
       fetchPriority={eager ? 'auto' : 'low'}
-      decoding={eager ? 'sync' : 'async'}
+      decoding={eager && !nearOnly ? 'sync' : 'async'}
       onLoad={({ currentTarget }) => {
         // The transparent source used outside the viewport is also a valid load.
         if (nearOnly && currentTarget.naturalWidth > 1) setLoaded(src)
@@ -94,4 +94,4 @@ export function EventPoster({ event, eager = false, nearOnly = false }: PosterPr
       {photo}
     </picture>
   )
-}
+})

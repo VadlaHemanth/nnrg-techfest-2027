@@ -35,19 +35,6 @@ export function TeamSection() {
   const group = groups[index]
   const current = index === 0 ? LEADERSHIP : directory && directory !== 'error' ? directory[index] : null
 
-  // Start the entrance at the viewport, independently of the early directory download.
-  useEffect(() => {
-    const section = sectionRef.current
-    if (!section || typeof IntersectionObserver === 'undefined') return
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return
-      section.dataset.teamEntered = ''
-      observer.disconnect()
-    })
-    observer.observe(section)
-    return () => observer.disconnect()
-  }, [])
-
   // The first render needs only Leadership. Keep the latest choice during a slow import.
   const loadDirectory = nearView || index !== 0
   useEffect(() => {

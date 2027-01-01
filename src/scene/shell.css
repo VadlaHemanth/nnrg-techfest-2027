@@ -1,6 +1,12 @@
 /* Camera cleanup clears inline opacity. The resting veil must never cover the photo. */
 .campus-stage .hero-fade-veil { opacity: 0; }
 
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  html:not(.motion-off) .nnrg-hero-track {
+    min-height: calc(var(--campus-height) * 1.78);
+  }
+}
+
 /* Keep the welcome mark still while the Continue control becomes available. */
 .campus-play { display: none; }
 html[data-campus-intro] .campus-play {

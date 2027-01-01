@@ -29,8 +29,11 @@ test('full campus at rest, title emerges behind roof, entrance zoom on same phot
   await open(page)
   const title = page.locator('.nnrg-title-move')
   const world1 = page.locator('.hero-world-1')
-  const track = await page.locator('#home').evaluate(el => el.clientHeight - el.firstElementChild!.clientHeight)
-  const go = (p: number) => page.evaluate(y => scrollTo({ top: y, behavior: 'instant' }), track * p)
+  const { track, height } = await page.locator('#home').evaluate(el => {
+    const height = el.firstElementChild!.clientHeight
+    return { track: el.clientHeight - height, height }
+  })
+  const go = (p: number, exit = 0) => page.evaluate(y => scrollTo({ top: y, behavior: 'instant' }), track * p + height * exit)
   // No curtains, no post-loading sweep, no portico/blades; single wide campus base photo at rest
   await expect(page.locator('.curtain-panel, .hero-world-2, .hero-portal-blades')).toHaveCount(0)
   await expect(page.locator('.campus-stage')).not.toHaveAttribute('data-reveal', '')
@@ -74,22 +77,26 @@ test('full campus at rest, title emerges behind roof, entrance zoom on same phot
   await go(0.83)
   const peak = isMobile ? 1.48 : 1.34
   const scale = async () => (await world1.boundingBox())!.width / width0
-  await expect.poll(scale).toBeGreaterThan(1.2)
+  await expect.poll(scale).toBeGreaterThan(1.15)
   const beforeFade = await scale()
   await expect(page.locator('.hero-fade-veil')).toHaveCSS('opacity', '0')
   expect(await page.evaluate(() => window.__nnrgTitleY ?? 999)).toBeLessThan(1)
   expect(media.some(url => url.includes('portico-'))).toBe(false)
   await expect.poll(stars).toBeGreaterThan(await stars())
 
-  await go(0.92)
-  await expect.poll(() => page.locator('.hero-fade-veil').evaluate(el => Number(getComputedStyle(el).opacity))).toBeCloseTo(0.5, 1)
-  const midFade = await scale()
-  expect(midFade).toBeGreaterThan(beforeFade)
-  await go(0.98)
-  await expect.poll(scale).toBeGreaterThan(midFade)
+  const veil = page.locator('.hero-fade-veil')
+  const fade = () => veil.evaluate(el => Number(getComputedStyle(el).opacity))
+  await go(1, 0.2)
+  await expect(page.locator('#events-heading')).toBeInViewport()
+  await expect.poll(fade).toBeGreaterThan(0)
+  const entering = await scale()
+  expect(entering).toBeGreaterThan(beforeFade)
+  await go(1, 0.5)
+  await expect.poll(fade).toBeGreaterThan(0.4)
+  await expect.poll(scale).toBeGreaterThan(entering)
   expect(await scale()).toBeCloseTo(peak, 2)
-  await go(0.92)
-  await expect.poll(scale).toBeCloseTo(midFade, 3)
+  await go(1, 0.2)
+  await expect.poll(scale).toBeCloseTo(entering, 3)
 
   // Seamless fade into Events (no blades, no lingering rAF loop)
   await page.locator('#departments').evaluate(el => el.scrollIntoView({ behavior: 'instant' }))
@@ -113,8 +120,9 @@ test('camera keeps the roof, title and pillar centre clear across aspect ratios'
     const model = width / height <= 0.8 ? anchors.mobile : anchors.desktop
     const camera = await page.evaluate(async ({ master, portico, signTopY }) => {
       const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect()
-      const go = async (p: number) => {
-        scrollTo(0, (rect('#home').height - rect('.campus-stage').height) * p)
+      const go = async (p: number, exit = 0) => {
+        const height = rect('.campus-stage').height
+        scrollTo(0, (rect('#home').height - height) * p + height * exit)
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
       }
       const centred = (selector: string) => {
@@ -131,7 +139,7 @@ test('camera keeps the roof, title and pillar centre clear across aspect ratios'
       const world = rect('.hero-world')
       const title = rect('h1')
       const cta = rect('.campus-actions a')
-      await go(0.98)
+      await go(1, 0.24)
       const end = rect('.hero-world')
       const x = end.x + end.width * (portico.colLeftOuter + portico.colRightOuter) / (2 * master.w)
       const steps = world.y + world.height * portico.stepsBottom / master.h
@@ -218,15 +226,11 @@ test('Explore follows the remaining camera, then hands off to the event heading'
   await page.evaluate(() => {
     const samples: number[][] = []
     Object.assign(window, { samples })
-    const world = document.querySelector('.hero-world')!
     const veil = document.querySelector('.hero-fade-veil')!
+    const heading = document.getElementById('events-heading')!
     function sample() {
-      const p = (window as Window & { __nnrgProgress?: number }).__nnrgProgress ?? 0
-      if (p > 0.84 && p < 1) {
-        samples.push([scrollY, p, world.getBoundingClientRect().width, Number(getComputedStyle(veil).opacity)])
-      } else {
-        samples.push([scrollY, p])
-      }
+      samples.push([scrollY, window.__nnrgProgress ?? 0, window.__nnrgZoom ?? 1,
+        Number(getComputedStyle(veil).opacity), heading.getBoundingClientRect().top])
       if (!location.hash && samples.length < 2400) requestAnimationFrame(sample)
     }
     sample()
@@ -243,6 +247,7 @@ test('Explore follows the remaining camera, then hands off to the event heading'
   const fading = samples.filter(([, , , opacity]) => opacity > 0 && opacity < 1)
   expect(fading.length).toBeGreaterThan(1)
   expect(fading.at(-1)![2]).toBeGreaterThan(fading[0][2])
+  expect(fading.some(([, , , opacity, headingTop]) => opacity < 0.4 && headingTop < page.viewportSize()!.height)).toBe(true)
   const steps = samples.slice(1).map(([y], i) => y - samples[i][0])
   expect(Math.min(...steps)).toBeGreaterThanOrEqual(-1)
   expect(Math.max(...steps)).toBeLessThan(page.viewportSize()!.height / 4)
@@ -343,18 +348,36 @@ test('search preserves sequential input without a pointer ring and indicates key
   await expect(page.locator('.event-actions a')).toHaveText(['Details', 'Register'])
 })
 
-test('Team uses manual department tabs without Pause/Resume, Prev/Next, or auto-rotation', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'One real-time non-rotation check')
+test('Team rotates only the spotlight and keeps manual choices in the active group', async ({ page, isMobile }) => {
   await open(page)
   const team = page.locator('#team')
   const active = team.locator('[role=radio][aria-checked=true]')
-  await expect(team.getByRole('button', { name: /Pause|Resume|Previous team|Next team/i })).toHaveCount(0)
+  const spotlight = team.locator('.team-billing strong')
+  const rows = team.locator('[data-team-card] button')
   await team.evaluate((e) => e.scrollIntoView({ behavior: 'instant' }))
+  await expect(spotlight).toHaveAttribute('data-name', 'Mr. Nalla Prashanth Reddy')
   await expect(active).toHaveText('Leadership')
-  await page.waitForTimeout(5000)
-  await expect(active).toHaveText('Leadership')
+  await (isMobile ? rows.first().tap() : rows.first().click())
+  await expect(spotlight).toHaveAttribute('data-name', 'Sri Nalla Narasimha Reddy')
+  await expect(rows.first()).toHaveAttribute('aria-current', 'true')
+  await team.getByRole('button', { name: 'Pause spotlight' }).click()
+  await expect(team.getByRole('button', { name: 'Play spotlight' })).toBeVisible()
+  await rows.first().press('End')
+  await expect(spotlight).toHaveAttribute('data-name', 'Mr. K. Sreekanth')
+  await expect(rows.last()).toBeFocused()
+  await rows.last().evaluate(el => el.scrollIntoView({ block: 'center' }))
+  const stage = team.locator('.team-stage')
+  await expect(stage).toHaveCSS('position', 'relative')
+  if (isMobile) {
+    const gap = await stage.evaluate(el => {
+      const first = document.querySelector('[data-team-card]')!
+      return first.getBoundingClientRect().top - el.getBoundingClientRect().bottom
+    })
+    expect(gap).toBeGreaterThan(0)
+  }
   await team.getByRole('radio', { name: 'CSE', exact: true }).click()
   await expect(active).toHaveText('CSE')
+  await expect(team.locator('.team-rotation')).toHaveCount(0)
 })
 
 test('all departments keep cards readable without inline transforms during scroll', async ({

@@ -1,5 +1,7 @@
-import { useEffect, useState, useSyncExternalStore, type RefObject } from 'react'
-import { useFxMode } from '@/lib/fx'
+import { useLayoutEffect, useState, useSyncExternalStore, type RefObject } from 'react'
+import { setFxDegraded, useFxMode } from '@/lib/fx'
+import { getGlassStatus, isGlassPreparing } from '@/state/glass'
+import { paintNextGlass } from './glassPaint'
 
 const emptySubscribe = () => () => {}
 
@@ -27,32 +29,57 @@ export function useMediaQuery(query: string, serverDefault = false): boolean {
   )
 }
 
-export function useGlassActive(options?: {
+// Wrappers describe only mounted controls. Visibility is managed by the
+// renderer after its first paint, not by a second set of scroll observers.
+export function useGlassActive(_options?: {
   deferUntilVisible?: boolean
   targetRef?: RefObject<HTMLElement | null>
 }): boolean {
-  const fx = useFxMode()
-  const deferUntilVisible = Boolean(options?.deferUntilVisible)
-  const targetRef = options?.targetRef
+  return useFxMode() === 'full'
+}
 
-  const [visible, setVisible] = useState(false)
+let pending = 0
 
-  useEffect(() => {
-    if (!deferUntilVisible || visible || fx !== 'full') return
-    const el = targetRef?.current
-    if (!el || typeof IntersectionObserver === 'undefined') return
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          setVisible(true)
-          io.disconnect()
-        }
-      },
-      { rootMargin: '600px 0px' },
-    )
-    io.observe(el)
-    return () => io.disconnect()
-  }, [deferUntilVisible, visible, fx, targetRef])
+// Share imports across instances and switches. Count a wrapper until React
+// actually commits its loaded component (or the wrapper leaves the page).
+export function glassModule<T>(load: () => Promise<T>) {
+  let cached: T | undefined
+  let task: Promise<T> | undefined
+  return function useModule(enabled: boolean) {
+    const [value, setValue] = useState(() => cached)
+    useLayoutEffect(() => {
+      if (!enabled || value) return
+      let current = true
+      pending++
+      task ??= load().then(mod => cached = mod)
+      task.then(mod => {
+        if (current) setValue(() => mod)
+      }, () => {
+        if (current) setFxDegraded(true)
+      })
+      return () => {
+        current = false
+        pending--
+      }
+    }, [enabled, value])
+    return enabled ? value : undefined
+  }
+}
 
-  return fx === 'full' && (!deferUntilVisible || visible || typeof IntersectionObserver === 'undefined')
+export const nextFrame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+
+// Both initial load and changes of preference cross this same barrier.
+// Check again after a paint: a suspended layer can commit a new host, and
+// the browser can discover another font as that host is laid out.
+export async function waitForGlass(signal: AbortSignal) {
+  let painted = false
+  while (!signal.aborted) {
+    await nextFrame()
+    if (signal.aborted) return
+    const full = getGlassStatus().mode === 'webgl'
+    const drawn = full ? paintNextGlass() : !document.querySelector('[data-glass-host]')
+    const ready = drawn && !isGlassPreparing() && !pending && document.fonts.status !== 'loading'
+    if (painted && ready) return
+    painted = ready
+  }
 }

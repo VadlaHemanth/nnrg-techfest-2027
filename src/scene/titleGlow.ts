@@ -45,6 +45,13 @@ export interface TitleGlowController {
   destroy: () => void
 }
 
+// The current scene owns the mask and its geometry. Startup can now await the
+// drawing instead of starting a timer after the first scroll is already live.
+let prepare: (() => Promise<void>) | undefined
+export function prepareTitleGlow() {
+  return prepare?.()
+}
+
 export function createTitleGlow({
   container,
   visualCanvas,
@@ -534,8 +541,12 @@ export function createTitleGlow({
     else if (!document.documentElement.hasAttribute('data-campus-loading')) scheduleWarmGeometry()
   })
   resize.observe(container)
-  const onReady = () => scheduleWarmGeometry()
-  window.addEventListener('campus:ready', onReady, { once: true })
+  const warm = async () => {
+    ensureSkyMask()
+    await sky.decode().catch(() => {})
+    if (!destroyed && geometryDirty && !document.hidden) rebuildGeometry()
+  }
+  prepare = warm
   const visibility = new IntersectionObserver(([entry]) => {
     inView = entry.isIntersecting
     syncArmed()
@@ -558,7 +569,7 @@ export function createTitleGlow({
     destroy() {
       destroyed = true
       window.clearTimeout(warmTimer)
-      window.removeEventListener('campus:ready', onReady)
+      if (prepare === warm) prepare = undefined
       stopLoop()
       resize.disconnect()
       visibility.disconnect()

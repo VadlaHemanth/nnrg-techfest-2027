@@ -3,7 +3,6 @@ import { Link, useLocation } from 'react-router'
 import { Bookmark, CalendarDays, Users } from 'lucide-react'
 import { DeptIcon } from '@/components/icons/DeptIcons'
 import { Button } from '@/components/ui/Button'
-import { EventBarcode } from '@/components/ui/EventBarcode'
 import { EventPoster } from '@/components/ui/EventPoster'
 import { DEPARTMENT_BY_ID } from '@/data/departments'
 import type { FestEvent } from '@/data/types'
@@ -63,7 +62,8 @@ const EventCard = memo(function EventCard({
   const hydrated = useHydrated()
   const dept = DEPARTMENT_BY_ID[event.dept]
   const details = eventLink(event, location)
-  const eager = first && hydrated && (location.pathname !== '/' || /^#(departments|events)/.test(location.hash))
+  // Home uses the poster's proximity observer throughout the camera handoff.
+  const eager = first && hydrated && location.pathname !== '/'
 
   return (
     <li data-deck-card={event.id}>
@@ -77,7 +77,7 @@ const EventCard = memo(function EventCard({
           >
             <EventPoster event={event} eager={eager} nearOnly />
           </Link>
-          <EventBarcode event={event} disabled={!hydrated} />
+          <div className="event-stub" aria-hidden="true" />
         </div>
         <div className="event-byline">
           <span><DeptIcon dept={dept.icon} className="size-4" />{dept.name}</span>
@@ -146,7 +146,7 @@ export const EventDeck = memo(function EventDeck({
   function preventDragClick(event: MouseEvent) {
     const start = pointer.current
     pointer.current = null
-    if (!start || !event.detail || !(event.target as Element).closest('.event-poster, .event-stub, h4 a')) return
+    if (!start || !event.detail || !(event.target as Element).closest('.event-poster, h4 a')) return
     if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10) {
       event.preventDefault()
       event.stopPropagation()

@@ -21,10 +21,9 @@ test('department choices retain catalogue order, intact artwork and direct actio
       const poster = el.querySelector<HTMLImageElement>('.event-poster img')!
       const frame = poster.getBoundingClientRect()
       const actions = Array.from(el.querySelectorAll<HTMLAnchorElement>('.event-actions a'))
-      const targets = el.querySelectorAll<HTMLElement>('.event-poster, .event-stub, .event-bookmark, .event-actions a')
+      const targets = el.querySelectorAll<HTMLElement>('.event-poster, .event-bookmark, .event-actions a')
       return {
         id: el.getAttribute('data-deck-card'),
-        code: el.querySelector('.event-stub')?.textContent,
         fit: getComputedStyle(poster).objectFit,
         ratio: Math.round(frame.width / frame.height * 100),
         draggable: poster.draggable,
@@ -34,7 +33,7 @@ test('department choices retain catalogue order, intact artwork and direct actio
         ),
       }
     }))).toEqual(events.map((event) => ({
-      id: event.id, code: event.code, fit: 'contain', ratio: 178, draggable: false,
+      id: event.id, fit: 'contain', ratio: 178, draggable: false,
       links: [`/events/${event.id}`, event.registerUrl], accessible: true,
     })))
   }
@@ -74,7 +73,7 @@ test('ticket artwork, codes and both CTAs fit at narrow widths and grid breakpoi
     const clipped = await page.locator('[data-deck-card]').evaluateAll((items) => items.flatMap((item) => {
       const card = item.getBoundingClientRect()
       const targets = item.querySelectorAll<HTMLElement>(
-        '.event-art, .event-poster, .event-stub, .event-stub span, .event-barcode, h4, .event-bookmark, .event-actions a',
+        '.event-art, .event-poster, .event-stub, h4, .event-bookmark, .event-actions a',
       )
       const fits = Array.from(targets).every((target) => {
         if (getComputedStyle(target).display === 'contents') return true
