@@ -5,8 +5,9 @@ import anchorsData from './anchors.json'
 import { HERO_MEDIA, landscape, portrait } from './heroImages'
 import { HeroOverlay } from './HeroOverlay'
 import './shell.css'
+import { anchorCampus } from './campusViewport'
 import { createTitleGlow } from './titleGlow'
-import { LIFT_END, ZOOM_END, FADE_START, useExploreEvents } from './useExploreEvents'
+import { LIFT_END, FADE_START, useExploreEvents } from './useExploreEvents'
 
 function ramp(x: number, start: number, end: number) {
   return Math.max(0, Math.min(1, (x - start) / Math.max(0.0001, end - start)))
@@ -30,6 +31,10 @@ export function HeroScene() {
   const { explore, reveal } = useExploreEvents()
 
   useLayoutEffect(() => {
+    if (section.current && stageRef.current) return anchorCampus(section.current, stageRef.current)
+  }, [])
+
+  useLayoutEffect(() => {
     const home = section.current
     const stage = stageRef.current
     const world1 = world1Ref.current
@@ -48,7 +53,9 @@ export function HeroScene() {
     let vh = 0
     let track = 1
     let zoom = 1
-    let panX = 0
+    let focusX = 0
+    let photoWidth = 0
+    let stageWidth = 0
     let panY = 0
     let hiddenDelta = 0
     let lift = 1
@@ -77,7 +84,8 @@ export function HeroScene() {
         return
       }
       const { master, portico, signTopY, mainRoofY } = mob ? anchorsData.mobile : anchorsData.desktop
-      const width = world1!.offsetWidth
+      photoWidth = world1!.offsetWidth
+      stageWidth = stage!.clientWidth
       const height = world1!.offsetHeight
       const sign = signTopY / master.h
       const header = document.querySelector('header')?.offsetHeight ?? 72
@@ -102,10 +110,9 @@ export function HeroScene() {
         : 60
       const steps = (portico.stepsBottom - signTopY) / master.h * height
       const maxScale = (vh - controls - 6 - signY + room) / steps
-      zoom = Math.max(1, Math.min(zoom, maxScale))
+      zoom = Math.max(1.08, Math.min(zoom, maxScale))
       const rise = Math.min(room, Math.max(0, signY + (pillarY - sign) * height * zoom - vh / 2))
-      const maxPan = (width * zoom - stage!.clientWidth) / 2
-      panX = Math.min(maxPan, (0.5 - pillarX) * width * zoom)
+      focusX = (0.5 - pillarX) * photoWidth
       panY = (0.5 - sign) * height * (zoom - 1) - rise
       // The photo must still cover the stage below the entrance.
       panY = Math.max(panY, (1 - sign) * (vh - height) - height * (zoom - 1) / 2)
@@ -144,11 +151,17 @@ export function HeroScene() {
         }
       }
 
-      const zoomU = ease(ramp(y, lift, track * ZOOM_END))
+      // One curve over the entire second leg. The last part of the push
+      // continues behind the veil, including when scrubbing backwards.
+      const travel = ramp(y, lift, track)
+      const zoomU = ease(travel)
       const scale = 1 + (zoom - 1) * zoomU
       if (zoomU !== lastZoomU) {
         lastZoomU = zoomU
-        const x = panX * zoomU
+        // Settle the entrance on centre as the fade begins. Never pan
+        // beyond the photograph on viewports with no horizontal bleed.
+        const maxPan = Math.max(0, (photoWidth * scale - stageWidth) / 2)
+        const x = Math.min(maxPan, focusX * scale * ease(ramp(travel, 0, 0.7)))
         world1!.style.transform = `translate3d(${x}px, ${panY * zoomU}px, 0) scale(${scale})`
         // Keep the type centred at its original size, anchored to the roof.
         titleWrap!.style.transform = `translate3d(${-x / scale}px, 0, 0) scale(${1 / scale})`
@@ -188,6 +201,7 @@ export function HeroScene() {
     observer.observe(home)
     observer.observe(stage)
     if (actions) observer.observe(actions)
+    if (actions?.parentElement) observer.observe(actions.parentElement)
     layoutHero()
     void document.fonts?.ready.then(() => glow?.markDirty())
     if (camera) window.addEventListener('scroll', paint, { passive: true })

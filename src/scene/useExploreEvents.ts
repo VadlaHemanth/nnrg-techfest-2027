@@ -3,7 +3,6 @@ import { useLocation, useNavigate } from 'react-router'
 import { getMotionEnabled, subscribeMotion } from '@/state/motion'
 
 export const LIFT_END = 0.42
-export const ZOOM_END = 0.82
 export const FADE_START = 0.84
 
 export function useExploreEvents() {
@@ -62,10 +61,8 @@ export function useExploreEvents() {
     // Keep the native scroll range. Each leg plays only its remaining fraction
     // when Explore is pressed partway through a manual scroll.
     const stops = [
-      [lift, 1300],
-      [track * ZOOM_END, 1100],
-      [track * FADE_START, 60],
-      [track, 360],
+      [lift, 1600],
+      [track, 1620],
       [target, 920],
     ]
     const lastLeg = revealOnly ? 0 : stops.length - 1

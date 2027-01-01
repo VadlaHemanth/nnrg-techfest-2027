@@ -40,6 +40,45 @@ test('shell title keeps NNRG above TECH FEST, with the year on line two or three
   }
 })
 
+test.describe('touch viewport', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 740 } })
+
+  test('toolbar resize keeps the photo and scrim still and rotation recomposes the scene', async ({ page, browserName }) => {
+    if (browserName === 'chromium') {
+      const session = await page.context().newCDPSession(page)
+      await session.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 46, bottom: 18 } })
+    }
+    await page.goto('/?fx=lite')
+    await ready(page)
+    await page.touchscreen.tap(20, 160)
+    await page.evaluate(() => scrollTo(0, 350))
+    const measure = () => page.evaluate(async () => {
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect()
+      const photo = box('.hero-world')
+      const ground = box('.hero-bottom-scrim')
+      const action = box('.campus-actions a')
+      return {
+        header: box('header').top, logo: box('.site-logo').top,
+        sign: photo.top + photo.height * 1690 / 3840, photoHeight: photo.height,
+        shade: ground.top, covered: ground.bottom >= innerHeight && photo.bottom >= innerHeight,
+        button: action.top, centered: Math.abs(action.left + action.width / 2 - innerWidth / 2) < 1,
+        clear: action.bottom < innerHeight && ground.top < action.top,
+      }
+    })
+    const initial = await measure()
+    expect(initial).toMatchObject({ header: 0, covered: true, centered: true, clear: true })
+    if (browserName === 'chromium') expect(initial.logo).toBeGreaterThanOrEqual(46)
+    for (const height of [780, 820, 740]) {
+      await page.setViewportSize({ width: 390, height })
+      expect(await measure()).toEqual(initial)
+    }
+    await page.setViewportSize({ width: 740, height: 390 })
+    await expect.poll(measure).toMatchObject({ header: 0, centered: true, clear: true, covered: true })
+    expect((await measure()).photoHeight).toBeLessThan(initial.photoHeight)
+  })
+})
+
 test('round full-logo icons have transparent corners and a red wordmark', async ({ isMobile }) => {
   test.skip(isMobile, 'Shared static assets')
   for (const size of [16, 32, 64, 180, 192]) {

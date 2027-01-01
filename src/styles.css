@@ -42,7 +42,8 @@
   --ring: #de0301;
   --stage: #faf8f5;
 
-  --header-h: 64px;
+  --header-row: 64px;
+  --header-h: calc(var(--header-row) + env(safe-area-inset-top, 0px));
 }
 
 /* Dark Logo Red Liquid Glass Mode (default — activates verbatim liquid-glass dark optics) */
@@ -170,18 +171,23 @@ html.dark .nnrg-page-vignette {
    zoom centres the entrance, then dissolves seamlessly into Events. */
 .nnrg-hero-track {
   position: relative;
-  min-height: 235lvh;
+  --campus-height: 100vh;
+  --campus-safe: 100vh;
+  min-height: calc(var(--campus-height) * 2.35);
   overflow-anchor: none;
   background: var(--background);
 }
 .campus-stage {
-  height: 100vh;
-  height: 100lvh;
+  height: var(--campus-height);
+  overflow: hidden;
   overflow: clip;
   contain: layout style;
   background: #6ea8e5;
 }
-.campus-controls { height: 100dvh; }
+@supports (height: 100svh) {
+  .nnrg-hero-track { --campus-height: 100lvh; --campus-safe: 100svh; }
+}
+.campus-controls { height: var(--campus-safe); }
 .hero-overlay-wrap {
   position: absolute;
   inset: 0;
@@ -194,7 +200,7 @@ html.dark .nnrg-page-vignette {
   /* Pin the sign to its position in the master, even on ultrawide screens. */
   --sign: calc(330 / 941);
   top: calc(100% * var(--sign));
-  width: max(100%, 100lvh * 1672 / 941);
+  width: max(100%, var(--campus-height) * 1672 / 941);
   aspect-ratio: 1672 / 941;
   translate: -50% calc(-100% * var(--sign));
   transform-origin: center center;
@@ -235,7 +241,7 @@ html.dark .nnrg-page-vignette {
   bottom: calc(100% - 100% * var(--sign) / 0.56 + 0.08em);
   translate: -50% 0;
   transform-origin: bottom center;
-  font-size: min(9.65vw, (35lvh - var(--header-h) - 12px) / 1.8);
+  font-size: min(10.1vw, (var(--campus-height) * 0.35 - var(--header-h) - 9px) / 1.76);
   width: 9.4em;
 }
 .nnrg-title-tail {
@@ -254,7 +260,8 @@ html.dark .nnrg-page-vignette {
 }
 
 .campus-actions {
-  padding-bottom: max(20px, env(safe-area-inset-bottom));
+  bottom: env(safe-area-inset-bottom, 0px);
+  padding-bottom: 20px;
   gap: 4px;
 }
 .hero-reveal { min-height: 44px; }
@@ -280,10 +287,10 @@ html.dark .nnrg-page-vignette {
   }
 }
 @media (max-aspect-ratio: 4/5) {
-  .nnrg-hero-track { min-height: 220lvh; }
+  .nnrg-hero-track { min-height: calc(var(--campus-height) * 2.2); }
   .hero-world {
     --sign: calc(1690 / 3840);
-    width: max(100%, 56.25lvh);
+    width: max(100%, var(--campus-height) * 0.5625);
     aspect-ratio: 9 / 16;
   }
   .hero-sky-clip {
@@ -295,11 +302,11 @@ html.dark .nnrg-page-vignette {
   }
   .hero-type-position {
     bottom: calc(100% - 100% * var(--sign) / 0.5 + 0.08em);
-    font-size: min(9.65vw, (44lvh - var(--header-h) - 12px) / 1.8);
+    font-size: min(10.1vw, (var(--campus-height) * 0.44 - var(--header-h) - 9px) / 1.76);
   }
   @media (width < 600px) {
     .hero-type-position {
-      font-size: min(15.25vw, (44lvh - var(--header-h) - 12px) / 2.78);
+      font-size: min(16vw, (var(--campus-height) * 0.44 - var(--header-h) - 9px) / 2.74);
       width: 6.1em;
     }
     .nnrg-title-tail { flex-direction: column; gap: 0.14em; }
@@ -309,10 +316,10 @@ html.dark .nnrg-page-vignette {
 /* Keep NNRG on its own line even when the sky is shallow. */
 @media (orientation: landscape) and (max-height: 649px), (min-aspect-ratio: 19/10) {
   .hero-type-position {
-    font-size: min(9.65vw, (35lvh - var(--header-h) - 9px) / 1.78,
-      max(20px, (100lvh - var(--header-h) - 61px - 25.25vw) / 1.8));
+    font-size: min(10.1vw, (var(--campus-height) * 0.35 - var(--header-h) - 9px) / 1.78,
+      max(20px, (var(--campus-height) - var(--header-h) - 61px - 25.25vw) / 1.8));
   }
-  .campus-actions { padding-bottom: max(8px, env(safe-area-inset-bottom)); gap: 0; }
+  .campus-actions { padding-bottom: 8px; gap: 0; }
   .hero-reveal { order: -1; }
   .hero-scroll-cue { display: none; }
 }
@@ -322,18 +329,18 @@ html.dark .nnrg-page-vignette {
 @media (aspect-ratio > 5/2) and (min-height: 650px) {
   .hero-world {
     --steps-height: calc(100vw * 315 / 1672);
-    --sign-y: clamp(20lvh, 100lvh - 64px - var(--steps-height), 100lvh * var(--sign));
-    --sky-font-size: calc((var(--sign-y) - var(--header-h) - 12px) / 1.8);
+    --sign-y: clamp(var(--campus-height) * 0.2, var(--campus-height) - 64px - var(--steps-height), var(--campus-height) * var(--sign));
+    --sky-font-size: calc((var(--sign-y) - var(--header-h) - 9px) / 1.76);
     top: var(--sign-y);
   }
   .hero-type-position {
     font-size: min(var(--sky-font-size),
-      max(6lvh, (100lvh - var(--header-h) - 76px - var(--steps-height) * 1.255) / 1.76));
+      max(var(--campus-height) * 0.06, (var(--campus-height) - var(--header-h) - 76px - var(--steps-height) * 1.255) / 1.76));
   }
   html.motion-off .hero-type-position { font-size: var(--sky-font-size); }
 }
 @media (max-height: 700px) {
-  .campus-actions { padding-bottom: max(8px, env(safe-area-inset-bottom)); gap: 0; }
+  .campus-actions { padding-bottom: 8px; gap: 0; }
   .hero-scroll-cue { display: none; }
 }
 @media (orientation: landscape) and (max-height: 480px) {
@@ -353,10 +360,8 @@ html.dark .nnrg-page-vignette {
 }
 html.motion-off .hero-reveal { display: none; }
 html.motion-off .nnrg-hero-track { min-height: auto; }
-html.motion-off .campus-stage { height: 100dvh; }
 @media (scripting: none) {
   .nnrg-hero-track { min-height: auto; }
-  .campus-stage { height: 100dvh; }
 }
 
 /* Only while a real image or directory request is outstanding. */
@@ -390,9 +395,12 @@ html.motion-off .campus-stage { height: 100dvh; }
   }
 }
 
-/* Mobile safe-area helper */
+/* Give the inset its own space outside the fixed-height control row. */
+header.fixed { padding-top: env(safe-area-inset-top, 0px); }
+header > .safe-top { height: var(--header-row); }
+
 .safe-top {
-  padding-top: max(10px, env(safe-area-inset-top));
+  padding-top: 10px;
 }
 .safe-x {
   padding-left: max(16px, env(safe-area-inset-left));
@@ -478,6 +486,9 @@ html.dark .nnrg-glass-panel:hover {
 
 /* Liquid Glass subtle legibility scrim helpers */
 .hero-bottom-scrim {
+  /* Cover the ground through the largest viewport, including behind the
+     browser chin. Only the controls need the smaller safe viewport. */
+  top: max(0px, calc(var(--campus-safe) - 13rem));
   background:
     radial-gradient(
       ellipse 70% 88% at 50% 100%,
@@ -746,11 +757,17 @@ html.motion-off .nnrg-book-prev {
 }
 
 @media (min-width: 1024px) {
-  :root { --header-h: 72px; }
-  .safe-x { padding-inline: max(32px, 3vw); }
+  :root { --header-row: 72px; }
+  .safe-x {
+    padding-left: max(32px, 3vw, env(safe-area-inset-left));
+    padding-right: max(32px, 3vw, env(safe-area-inset-right));
+  }
 }
 @media (max-width: 374px) {
-  header .safe-x { padding-inline: 8px; }
+  header .safe-x {
+    padding-left: max(8px, env(safe-area-inset-left));
+    padding-right: max(8px, env(safe-area-inset-right));
+  }
   .site-logo img { height: 26px; }
 }
 .sky-motion label span { color: white; }

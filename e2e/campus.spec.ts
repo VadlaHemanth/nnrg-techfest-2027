@@ -73,7 +73,9 @@ test('full campus at rest, title emerges behind roof, entrance zoom on same phot
   // No dissolve while the four pillars move into frame.
   await go(0.83)
   const peak = isMobile ? 1.48 : 1.34
-  await expect.poll(async () => (await world1.boundingBox())!.width / width0).toBeCloseTo(peak, 3)
+  const scale = async () => (await world1.boundingBox())!.width / width0
+  await expect.poll(scale).toBeGreaterThan(1.2)
+  const beforeFade = await scale()
   await expect(page.locator('.hero-fade-veil')).toHaveCSS('opacity', '0')
   expect(await page.evaluate(() => window.__nnrgTitleY ?? 999)).toBeLessThan(1)
   expect(media.some(url => url.includes('portico-'))).toBe(false)
@@ -81,7 +83,13 @@ test('full campus at rest, title emerges behind roof, entrance zoom on same phot
 
   await go(0.92)
   await expect.poll(() => page.locator('.hero-fade-veil').evaluate(el => Number(getComputedStyle(el).opacity))).toBeCloseTo(0.5, 1)
-  expect((await world1.boundingBox())!.width / width0).toBeCloseTo(peak, 3)
+  const midFade = await scale()
+  expect(midFade).toBeGreaterThan(beforeFade)
+  await go(0.98)
+  await expect.poll(scale).toBeGreaterThan(midFade)
+  expect(await scale()).toBeCloseTo(peak, 2)
+  await go(0.92)
+  await expect.poll(scale).toBeCloseTo(midFade, 3)
 
   // Seamless fade into Events (no blades, no lingering rAF loop)
   await page.locator('#departments').evaluate(el => el.scrollIntoView({ behavior: 'instant' }))
@@ -123,7 +131,9 @@ test('camera keeps the roof, title and pillar centre clear across aspect ratios'
       const world = rect('.hero-world')
       const title = rect('h1')
       const cta = rect('.campus-actions a')
-      const x = world.x + world.width * (portico.colLeftOuter + portico.colRightOuter) / (2 * master.w)
+      await go(0.98)
+      const end = rect('.hero-world')
+      const x = end.x + end.width * (portico.colLeftOuter + portico.colRightOuter) / (2 * master.w)
       const steps = world.y + world.height * portico.stepsBottom / master.h
       const sign = world.y + world.height * signTopY / master.h
       const covered = world.left <= 1 && world.right >= innerWidth - 1 && world.top <= 1 && world.bottom >= innerHeight - 1
@@ -208,8 +218,11 @@ test('Explore follows the remaining camera, then hands off to the event heading'
   await page.evaluate(() => {
     const samples: number[][] = []
     Object.assign(window, { samples })
+    const world = document.querySelector('.hero-world')!
+    const veil = document.querySelector('.hero-fade-veil')!
     function sample() {
-      samples.push([scrollY, (window as Window & { __nnrgProgress?: number }).__nnrgProgress ?? 0])
+      samples.push([scrollY, (window as Window & { __nnrgProgress?: number }).__nnrgProgress ?? 0,
+        world.getBoundingClientRect().width, Number(getComputedStyle(veil).opacity)])
       if (!location.hash && samples.length < 2400) requestAnimationFrame(sample)
     }
     sample()
@@ -223,6 +236,9 @@ test('Explore follows the remaining camera, then hands off to the event heading'
   for (const fraction of [0.22, 0.44, 0.66, 0.86, 0.98]) {
     expect(samples.some(([, p]) => Math.abs(p - fraction) < 0.045)).toBe(true)
   }
+  const fading = samples.filter(([, , , opacity]) => opacity > 0 && opacity < 1)
+  expect(fading.length).toBeGreaterThan(1)
+  expect(fading.at(-1)![2]).toBeGreaterThan(fading[0][2])
   const steps = samples.slice(1).map(([y], i) => y - samples[i][0])
   expect(Math.min(...steps)).toBeGreaterThanOrEqual(-1)
   expect(Math.max(...steps)).toBeLessThan(page.viewportSize()!.height / 4)
