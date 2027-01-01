@@ -36,7 +36,10 @@ export function ScrollEntrances({ path }: { path: string }) {
     const active = new Map<HTMLElement, Animation>()
     const seen = new WeakSet<HTMLElement>()
     const shownCards = new Set<string>()
-    let opening = root.hasAttribute('data-campus-loading')
+    const loader = document.getElementById('campus-loader')
+    const loading = () => root.hasAttribute('data-campus-loading')
+    // A lazy route can commit after the flag clears, during the curtain fade.
+    let opening = loading() || (loader && getComputedStyle(loader).visibility === 'visible')
 
     function reveal(el: HTMLElement) {
       pending.delete(el)
@@ -118,17 +121,19 @@ export function ScrollEntrances({ path }: { path: string }) {
 
     // Loading ends when the curtain starts fading. Wait for the fade itself,
     // including the timeout fallback, before spending any of the entrance.
-    const curtain = new MutationObserver(() => {
-      if (root.hasAttribute('data-campus-loading')) return
+    const curtain = new MutationObserver(release)
+    function release() {
+      if (loading()) return
       curtain.disconnect()
       document.querySelectorAll<HTMLElement>('header .safe-top > *, .campus-actions > *').forEach(track)
-      const transitions = document.getElementById('campus-loader')?.getAnimations() ?? []
+      const transitions = loader?.getAnimations() ?? []
       void Promise.allSettled(transitions.map(a => a.finished)).then(() => {
         opening = false
         pending.forEach(el => observer.observe(el))
       })
-    })
-    if (opening) curtain.observe(root, { attributes: true, attributeFilter: ['data-campus-loading'] })
+    }
+    if (loading()) curtain.observe(root, { attributes: true, attributeFilter: ['data-campus-loading'] })
+    else if (opening) release()
 
     function onFocus(event: FocusEvent) {
       if (!(event.target instanceof Element)) return
