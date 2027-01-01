@@ -77,6 +77,25 @@ test('fresh welcome waits for assets, permits play, then offers keyboard or touc
   await ready(page)
 })
 
+// A decoded image and opaque title can both be hidden under a stale fade veil.
+// Sample the rendered campus itself, excluding the header and action group.
+async function expectCampusPhoto(page: Page) {
+  const { width, height } = page.viewportSize()!
+  const bitmap = await page.screenshot({
+    scale: 'css',
+    clip: { x: 0, y: Math.round(height * 0.3), width, height: Math.round(height * 0.4) },
+  })
+  const { channels } = await sharp(bitmap).stats()
+  expect(channels[1].stdev).toBeGreaterThan(20)
+}
+
+test('design picker deep link bypasses the welcome hold', async ({ page }) => {
+  await page.goto('/?designs=1&eventsDesign=1&teamDesign=1#departments')
+  await ready(page)
+  expect(await page.evaluate(() => localStorage.getItem('nnrg.welcome.v1'))).toBeNull()
+  await expect(page.locator('#events-heading')).toBeInViewport()
+})
+
 test('Motion and Glass persist separately, static title stays alive until OS reduces motion', async ({ page, isMobile }) => {
   await page.goto('/?qa=1&fx=lite')
   await ready(page)
@@ -84,6 +103,8 @@ test('Motion and Glass persist separately, static title stays alive until OS red
   const motion = page.locator('header [aria-label^="Motion"]:visible')
   const glass = page.locator('header [aria-label^="Liquid Glass"]:visible')
   await expect(motion).toHaveAccessibleName('Motion On')
+  await page.getByRole('button', { name: 'Reveal title' }).click()
+  await expect(page.locator('.hero-reveal')).toBeHidden()
   await (isMobile ? motion.tap() : motion.press('Space'))
   await expect(html).toHaveAttribute('data-motion', 'off')
   await expect(glass).toHaveAccessibleName(/Liquid Glass On/)
@@ -91,6 +112,7 @@ test('Motion and Glass persist separately, static title stays alive until OS red
   await expect(page.locator('.nnrg-title-move')).toHaveCSS('opacity', '1')
   await expect(page.locator('.hero-fade-veil')).toHaveCSS('opacity', '0')
   await expect(page.locator('.hero-world')).toHaveCSS('visibility', 'visible')
+  await expectCampusPhoto(page)
   await expect.poll(() => page.evaluate(() => window.__nnrgQA?.ambientStarsSpawned ?? 0)).toBeGreaterThan(0)
   const line = (await page.locator('[data-title-line]').first().boundingBox())!
   const x = line.x + line.width * 0.04
@@ -101,6 +123,8 @@ test('Motion and Glass persist separately, static title stays alive until OS red
   await page.reload()
   await ready(page)
   await expect(motion).toHaveAccessibleName('Motion Off')
+  await expect(page.locator('#campus-loader')).toBeHidden()
+  await expectCampusPhoto(page)
   await expect(glass).toHaveAccessibleName('Liquid Glass Off')
   await page.getByRole('link', { name: 'Explore Events' }).click()
   await expect(page.locator('#events-heading')).toBeInViewport()
@@ -112,6 +136,9 @@ test('Motion and Glass persist separately, static title stays alive until OS red
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(motion).toBeDisabled()
   await expect.poll(() => page.evaluate(() => window.__nnrgQA?.rafActive ?? false)).toBe(false)
+  await page.evaluate(() => scrollTo(0, 0))
+  await expect(page.locator('.hero-fade-veil')).toHaveCSS('opacity', '0')
+  await expectCampusPhoto(page)
 })
 
 test('Saved count is in the menu, with keyboard dismissal and saved-only navigation', async ({ page, isMobile }) => {
