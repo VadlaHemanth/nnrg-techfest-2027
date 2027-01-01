@@ -3,7 +3,9 @@
 // the unobscured height, and the photo covers the fully retracted toolbar.
 export function anchorCampus(home: HTMLElement, stage: HTMLElement) {
   const controls = home.querySelector<HTMLElement>('.campus-controls')
-  if (!controls || !navigator.maxTouchPoints) return
+  // Some WebKit ports expose a coarse primary pointer with zero reported
+  // touch points. They still resize their visual viewport on touch scroll.
+  if (!controls || (!navigator.maxTouchPoints && !matchMedia('(pointer: coarse)').matches)) return
 
   const viewport = window.visualViewport
   let width = 0
