@@ -5,7 +5,7 @@ import { useGlassActive } from '@/lib/glassReady'
 // Only attach or move Liquid Glass after scrolling genuinely settles (scrollend +
 // idle fallback) so touch flings never incur mid-scroll mount/unmount churn.
 export function useCardGlass(root: RefObject<HTMLElement | null>, deckKey: string) {
-  const enabled = useGlassActive()
+  const enabled = useGlassActive({ deferUntilVisible: true, targetRef: root })
   const [active, setActive] = useState<string | null>(null)
 
   useEffect(() => {
@@ -13,7 +13,6 @@ export function useCardGlass(root: RefObject<HTMLElement | null>, deckKey: strin
     if (!enabled || !deck || !('IntersectionObserver' in window)) return
     const visible = new Set<HTMLElement>()
     let timer = 0
-    let frame = 0
     let chosen: string | null = null
     let scrolling = false
     let touching = false
@@ -55,6 +54,10 @@ export function useCardGlass(root: RefObject<HTMLElement | null>, deckKey: strin
 
     const settle = (delay: number) => {
       window.clearTimeout(timer)
+      if (!visible.size && !chosen) {
+        scrolling = false
+        return
+      }
       if (touching) return
       timer = window.setTimeout(() => {
         if (touching) return
@@ -74,10 +77,9 @@ export function useCardGlass(root: RefObject<HTMLElement | null>, deckKey: strin
     }
 
     const onScroll = () => {
+      if (!visible.size && !chosen) return
       hasScrolled = true
       scrolling = true
-      cancelAnimationFrame(frame)
-      frame = 0
       settle(240)
     }
 
@@ -94,6 +96,12 @@ export function useCardGlass(root: RefObject<HTMLElement | null>, deckKey: strin
           const el = entry.target as HTMLElement
           if (entry.isIntersecting) visible.add(el)
           else visible.delete(el)
+        }
+        // A changed filter can leave the previous choice outside the deck.
+        if (!visible.size && !chosen) {
+          setActive(null)
+          scrolling = false
+          return
         }
         // Stagger initial card-glass attachment slightly so header and tabs glass
         // render cleanly first without competing on cold load or refresh.
@@ -115,7 +123,6 @@ export function useCardGlass(root: RefObject<HTMLElement | null>, deckKey: strin
     window.addEventListener('resize', onResize, { passive: true })
     return () => {
       window.clearTimeout(timer)
-      cancelAnimationFrame(frame)
       observer.disconnect()
       window.removeEventListener('touchstart', onTouchStart)
       window.removeEventListener('touchend', onTouchEnd)

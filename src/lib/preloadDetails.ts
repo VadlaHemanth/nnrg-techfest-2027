@@ -7,9 +7,10 @@ let announced = false
 /**
  * Pre-warm GlassDialog and its WebGL shader programs near intent when Liquid Glass
  * is ON so the dialog reaches `data-glass-ready` quickly with zero fallback flash.
- * Zero bytes downloaded when Liquid Glass is OFF.
+ * Keep the optional glass modules off the CSS path.
  */
 export function preloadEventDetail(): void {
+  void import('@/pages/EventDetailPage').catch(() => {})
   if (getFxMode() !== 'full' || !getMotionEnabled()) return
   void loadGlassDialog().catch(() => {})
   if (!announced) {

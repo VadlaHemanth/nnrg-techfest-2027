@@ -6,11 +6,12 @@ import { useScrollMemory } from '@/hooks/useScrollMemory'
 import { EventsPage } from '@/pages/EventsPage'
 import { HomePage } from '@/pages/HomePage'
 
-import { EventDetailModal, EventDetailPage } from '@/pages/EventDetailPage'
-
-function EventDetailModalSlot() {
-  return <EventDetailModal />
-}
+const EventDetailPage = lazy(() =>
+  import('@/pages/EventDetailPage').then(m => ({ default: m.EventDetailPage })),
+)
+const EventDetailModal = lazy(() =>
+  import('@/pages/EventDetailPage').then(m => ({ default: m.EventDetailModal })),
+)
 const SavedPage = lazy(() => import('@/pages/SavedPage').then((m) => ({ default: m.SavedPage })))
 const RegisterPage = lazy(() =>
   import('@/pages/RegisterPage').then((m) => ({ default: m.RegisterPage })),
@@ -54,9 +55,15 @@ export function App() {
         </Routes>
       </Suspense>
       {background && (
-        <Routes>
-          <Route path="/events/:eventId" element={<EventDetailModalSlot />} />
-        </Routes>
+        <Suspense fallback={
+          <div className="nnrg-dialog-wait-pill fixed left-1/2 top-1/2 z-[60] -translate-x-1/2 -translate-y-1/2" role="status">
+            Opening details…
+          </div>
+        }>
+          <Routes>
+            <Route path="/events/:eventId" element={<EventDetailModal />} />
+          </Routes>
+        </Suspense>
       )}
       <div aria-hidden="true" data-glass-skip="" className="nnrg-page-vignette" />
       <ToastRegion />

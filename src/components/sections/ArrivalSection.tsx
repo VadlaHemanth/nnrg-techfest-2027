@@ -117,6 +117,7 @@ export function ArrivalSection() {
 
           <div className="mt-7 flex flex-wrap items-center gap-2.5">
             <Button
+              plain={mapState === 'idle'}
               asChild
               size="lg"
               tone="cherry"
@@ -128,6 +129,7 @@ export function ArrivalSection() {
               </a>
             </Button>
             <Button
+              plain={mapState === 'idle'}
               size="lg"
               onClick={handleUseLocation}
               disabled={locBusy}

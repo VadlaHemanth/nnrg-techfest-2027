@@ -242,6 +242,8 @@
 }
 @media (max-width: 900px) {
   .team-spread { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
+  .team-loading { grid-template-columns: 1fr; gap: 18px; }
+  .team-loading > .wait-skeleton { min-height: 170px; }
   .team-stage {
     grid-row: auto;
     min-height: 170px;

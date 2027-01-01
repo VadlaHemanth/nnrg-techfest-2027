@@ -35,7 +35,7 @@ const choices: TabOption<DeptFilter>[] = [
 function EventFilter({ query, change }: { query: string; change: (q: string) => void }) {
   const ref = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
-  const active = useGlassActive()
+  const active = useGlassActive({ deferUntilVisible: true, targetRef: ref })
   const hydrated = useHydrated()
   // The router may commit a navigation after the browser restores a controlled
   // input. Reflect each edit immediately, even during a pending navigation.
@@ -186,6 +186,7 @@ export function EventsExplorer({ standalone = false }: EventsExplorerProps) {
         <div className="event-controls">
           <div className="event-tabs-slot">
             <Tabs
+              deferUntilVisible={!standalone}
               aria-label="Filter events by department"
               value={dept?.id ?? 'all'}
               options={choices}
