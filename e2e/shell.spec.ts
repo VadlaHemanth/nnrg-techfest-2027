@@ -89,6 +89,8 @@ test('Motion and Glass persist separately, static title stays alive until OS red
   await expect(glass).toHaveAccessibleName(/Liquid Glass On/)
   await expect(page.locator('.hero-reveal')).toBeHidden()
   await expect(page.locator('.nnrg-title-move')).toHaveCSS('opacity', '1')
+  await expect(page.locator('.hero-fade-veil')).toHaveCSS('opacity', '0')
+  await expect(page.locator('.hero-world')).toHaveCSS('visibility', 'visible')
   await expect.poll(() => page.evaluate(() => window.__nnrgQA?.ambientStarsSpawned ?? 0)).toBeGreaterThan(0)
   const line = (await page.locator('[data-title-line]').first().boundingBox())!
   const x = line.x + line.width * 0.04

@@ -247,7 +247,7 @@ export function HeroScene() {
         </div>
 
         {/* Simple seamless theme-matched dissolve into Events */}
-        <div ref={fadeVeilRef} aria-hidden="true" className="hero-fade-veil pointer-events-none" style={{ opacity: 0 }} />
+        <div ref={fadeVeilRef} aria-hidden="true" className="hero-fade-veil pointer-events-none" />
 
         <div ref={overlayWrapRef} className="hero-overlay-wrap">
           <HeroOverlay onExplore={explore} onReveal={reveal} />
