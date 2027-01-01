@@ -1,5 +1,6 @@
 .dp-preview {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto;
   height: 100dvh;
   background: var(--muted);

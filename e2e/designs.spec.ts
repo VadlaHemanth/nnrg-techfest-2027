@@ -37,6 +37,9 @@ test('only the local comparison build switches layouts, keeping independent sele
       await expect(teamList).toHaveAttribute('data-team-design', String(team))
       await expect(eventList).toHaveAttribute('data-event-design', String(events))
       await expect(site.locator('#team-heading')).toBeInViewport()
+      await expect.poll(() => teamList.evaluate(el => Math.abs(
+        el.getBoundingClientRect().top - document.querySelector('header')!.getBoundingClientRect().bottom,
+      ))).toBeLessThan(3)
       await expect(teamList.locator('.team-name').first()).toHaveText('Sri Nalla Narasimha Reddy')
       const params = new URL(page.url()).searchParams
       expect([params.get('eventsDesign'), params.get('teamDesign')]).toEqual([String(events), String(team)])

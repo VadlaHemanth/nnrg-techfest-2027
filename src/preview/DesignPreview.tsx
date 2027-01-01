@@ -88,6 +88,30 @@ function LiveSite() {
     dock.parentElement!.classList.toggle('dp-phone', phone)
   }, [dock, href, outer, phone, theme])
 
+  // Responsive header, hero and deferred About content can change height
+  // after the router's first jump. Stop following the anchor on user input.
+  useLayoutEffect(() => {
+    if (location.state?.filterChange || !['#departments', '#team'].includes(location.hash)) return
+    const target = document.getElementById(location.hash.slice(1))
+    if (!target) return
+    const cancel = new AbortController()
+    const align = () => target.scrollIntoView({ behavior: 'instant' })
+    const observer = new ResizeObserver(align)
+    for (const section of document.querySelectorAll('main > section')) {
+      if (section === target) break
+      observer.observe(section)
+    }
+    const stop = () => {
+      observer.disconnect()
+      cancel.abort()
+    }
+    for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
+      window.addEventListener(type, stop, { passive: true, signal: cancel.signal })
+    }
+    align()
+    return stop
+  }, [location, phone, hidden])
+
   function choose(section: Section, value: number) {
     setDesigns((prev) => ({ ...prev, [section]: value }))
     const to = section === 'team' ? '/#team' : standalone ? location.pathname : '/#departments'
@@ -150,8 +174,9 @@ function LiveSite() {
 
 export default function DesignPreview() {
   if (window !== window.parent) return <LiveSite />
+  const phone = new URLSearchParams(window.location.search).get('phone') === '1'
   return (
-    <div className="dp-preview">
+    <div className={phone ? 'dp-preview dp-phone' : 'dp-preview'}>
       <iframe id="design-site" title="NNRG Tech Fest website" src={siteUrl(window.location.href)} />
       <div id="design-controls" />
     </div>
