@@ -294,13 +294,17 @@ test('constrained devices use CSS Liquid Glass while keeping lightweight motion,
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'off')
   await expect(page.locator('#home + #departments')).toHaveCount(1)
+  // Static Events begins right after the hero stage. On touch devices the stage reserves up to
+  // 96px for a collapsing toolbar, so it may start below the fold by that amount, never above it.
   await expect
     .poll(() =>
-      page
-        .locator('#departments')
-        .evaluate((e) => Math.round(e.getBoundingClientRect().top - innerHeight)),
+      page.locator('#departments').evaluate((e) => {
+        const top = Math.round(e.getBoundingClientRect().top)
+        const stage = document.querySelector<HTMLElement>('.campus-stage')!.offsetHeight
+        return top === stage && top - innerHeight >= 0 && top - innerHeight <= 96
+      }),
     )
-    .toBe(0)
+    .toBe(true)
   await page.getByRole('link', { name: 'Explore Events' }).click()
   await expect(page.locator('#events-heading')).toBeInViewport({ timeout: 2500 })
   const photo = page.locator('#about img')
