@@ -10,6 +10,20 @@ const paths = [
   ...EVENTS.map(e => `/events/${e.id}/`),
 ]
 
+test('homepage ownership verification occurs once before and after hydration', async ({ page }) => {
+  const response = await page.goto('/?fx=lite', { waitUntil: 'domcontentloaded' })
+  const html = await response!.text()
+  const matches = [...html.matchAll(/<meta name="google-site-verification" content="([^"]+)" \/>/g)]
+  expect(matches.length).toBe(1)
+  expect(html.split('</head>')[0].includes(matches[0][0])).toBe(true)
+  await expect(page.locator('.event-deck')).toHaveAttribute('data-deck-ready', '')
+  const verified = await page.evaluate(value => {
+    const tags = document.querySelectorAll<HTMLMetaElement>('meta[name="google-site-verification"]')
+    return tags.length === 1 && tags[0].parentElement === document.head && tags[0].content === value
+  }, matches[0][1])
+  expect(verified).toBe(true)
+})
+
 test('sitemap and SSR links reach exactly the canonical Pages URLs', async () => {
   const robots = await readFile('dist/robots.txt', 'utf8')
   expect(robots).toContain('User-agent: *\nAllow: /')

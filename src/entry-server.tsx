@@ -39,10 +39,11 @@ export function render(url: string): { html: string; head: string; path: string 
     </StaticRouter>,
   )
 
-  const heroPreloads = cleanPath === '/' ? preloadHero() : []
-
   const head = [
-    ...heroPreloads,
+    ...(cleanPath === '/' ? [
+      ...preloadHero(),
+      '<meta name="google-site-verification" content="tHRVJFcBc7XKeZXWCQn8WnOGORidHBI6lqzmSkul4Qk" />',
+    ] : []),
     ...headTags(cleanPath).map(({ tag, attrs, text }) =>
       renderToStaticMarkup(createElement(tag, attrs, text)),
     ),
