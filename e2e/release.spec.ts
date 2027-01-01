@@ -253,7 +253,7 @@ test('navigation, Saved only, empty results, and returning to the same hash', as
   await expect(filters).toBeInViewport()
 })
 
-test('all static routes share the production card, page title and complete NNRG artwork', async () => {
+test('all public routes share the production card, page title and complete NNRG artwork', async () => {
   const { readdir } = await import('node:fs/promises')
   const { default: sharp } = await import('sharp')
   const files = await readdir('dist', { recursive: true })
@@ -263,10 +263,10 @@ test('all static routes share the production card, page title and complete NNRG 
   expect(files).toContain('404.html')
   expect(files.filter(path => path.startsWith('register'))).toEqual([])
   paths.push('404.html')
-  const card = 'https://nnrgtechfest.pages.dev/media/nnrg-tech-fest-2027.jpg'
-  const photo = await sharp('dist/media/nnrg-tech-fest-2027.jpg').metadata()
-  expect([photo.width, photo.height, photo.format]).toEqual([1200, 630, 'jpeg'])
-  for (const size of [16, 32, 64, 192, 180]) {
+  const card = 'https://nnrgtechfest.pages.dev/media/nnrg-tech-fest-2027-hero.jpg'
+  const photo = await sharp('dist/media/nnrg-tech-fest-2027-hero.jpg').metadata()
+  expect([photo.width, photo.height, photo.format]).toEqual([1920, 1080, 'jpeg'])
+  for (const size of [16, 32, 64, 192, 180, 512]) {
     const name = size === 180 ? 'apple-touch-icon' : 'favicon'
     const icon = await sharp(`dist/media/${name}-nnrg-${size}.png`).metadata()
     expect([icon.width, icon.height]).toEqual([size, size])
@@ -275,13 +275,20 @@ test('all static routes share the production card, page title and complete NNRG 
     const html = await readFile('dist/' + path, 'utf8')
     const title = html.match(/<title>(.+?)<\/title>/)?.[1]
     expect(title).toBeTruthy()
+    if (path === 'saved/index.html' || path === '404.html') {
+      expect(html).toContain('name="robots" content="noindex"')
+      expect(html).not.toMatch(/rel="canonical"|property="og:|name="twitter:|application\/ld\+json/)
+      continue
+    }
+    expect(html).toContain('property="og:image:width" content="1920"')
+    expect(html).toContain('property="og:image:height" content="1080"')
     for (const [key, attr] of [['og', 'property'], ['twitter', 'name']]) {
       expect(html).toContain(`<meta ${attr}="${key}:image" content="${card}"`)
       expect(html).toContain(`<meta ${attr}="${key}:image:alt" content="NNRG Tech Fest 2027`)
       expect(html).toContain(`<meta ${attr}="${key}:title" content="${title}"`)
     }
     expect(html).toContain('name="twitter:card" content="summary_large_image"')
-    expect(html.match(/rel="icon"[^>]+favicon-nnrg-/g)).toHaveLength(4)
+    expect(html.match(/rel="icon"[^>]+favicon-nnrg-/g)).toHaveLength(5)
     expect(html).toContain('apple-touch-icon-nnrg-180.png')
     expect(html).not.toMatch(/favicon-(circle|dark|light)|nnrg-logo-dark|data-palette/)
   }

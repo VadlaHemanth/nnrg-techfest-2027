@@ -194,8 +194,8 @@ for (const h of [96, 192, 384]) {
 
 // 8. Generate the full-artwork favicons and branded social card.
 await import('./prepare-brand.mjs')
-const share = 'nnrg-tech-fest-2027.jpg'
-record(share, 'Campus master + light NNRG logo', '1200x630 JPEG', (await fs.stat(path.join(OUT_DIR, share))).size)
+const share = 'nnrg-tech-fest-2027-hero.jpg'
+record(share, 'Rendered campus hero + light NNRG logo', '1920x1080 JPEG', (await fs.stat(path.join(OUT_DIR, share))).size)
 
 // 9. Remove Vite template demo files we don't need later
 const totalKb = assetRows.reduce((s, r) => s + Number(r.kb), 0)

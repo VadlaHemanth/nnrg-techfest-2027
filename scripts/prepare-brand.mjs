@@ -1,34 +1,43 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import sharp from 'sharp'
-import { chromium } from '@playwright/test'
-import { chromiumLaunchOptions } from './browser-launch.mjs'
 
 // Build the icons and link preview from the same untinted artwork and campus
 // photograph as the page. The checked-in derivatives also work without masters.
 const media = path.resolve('public/media')
 const masters = process.env.NNRG_BRAND_SOURCE_DIR
 const logo = masters ? path.join(masters, 'logo.png') : path.join(media, 'nnrg-logo-384.png')
-const campus = masters
-  ? path.join(masters, 'NNRG-Shot-01-Desktop-Master-V3.png')
-  : path.join(media, 'campus-d-1672.webp')
-
+// Retain the institution artwork on a white enamel face. Leave space
+// for the crest, subtitle and an asymmetric highlight on the cherry rim.
+const bezel = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="edge" x2=".4" y2="1">
+      <stop stop-color="#ff9580"/><stop offset=".22" stop-color="#eb160d"/>
+      <stop offset=".68" stop-color="#77001b"/><stop offset="1" stop-color="#fc2920"/>
+    </linearGradient>
+    <linearGradient id="inner" x2=".55" y2="1">
+      <stop stop-color="#8e0019"/><stop offset=".6" stop-color="#e90c09"/>
+      <stop offset="1" stop-color="#ff9a70"/>
+    </linearGradient>
+    <radialGradient id="face">
+      <stop offset=".95" stop-color="#fff"/><stop offset="1" stop-color="#fae0d9"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="256" r="256" fill="url(#edge)"/>
+  <circle cx="256" cy="256" r="248" stroke="white" stroke-opacity=".6" stroke-width="2" fill="none"/>
+  <circle cx="256" cy="256" r="238" fill="url(#inner)"/>
+  <circle cx="256" cy="256" r="226" fill="url(#face)" stroke="#fff" stroke-width="3"/>
+  <path d="M56 116 A244 244 0 0 1 254 12 Q116 38 56 116" fill="#fff" opacity=".8"/>
+  <path d="M465 379 A244 244 0 0 1 271 500 Q389 475 465 379" fill="#ffd5a3"/>
+  <path d="M117 34 Q119 58 143 60 Q119 62 117 86 Q115 62 91 60 Q115 58 117 34" fill="#fff"/>
+</svg>`)
+const art = await sharp(logo).resize(760).png().toBuffer()
+const face = await sharp(bezel).composite([{ input: art, gravity: 'centre', blend: 'multiply' }]).png().toBuffer()
 const icons = []
-for (const size of [16, 32, 64, 192, 180]) {
-  // Fit the entire wordmark, crest and subtitle within the white disc.
-  // Supersample before downscaling so the 16px icon retains smooth edges.
-  const disc = Math.max(256, size * 2)
-  const side = Math.round(disc * 0.84)
-  const art = await sharp(logo).resize(side).png().toBuffer()
-  const mask = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${disc}" height="${disc}">
-    <circle cx="50%" cy="50%" r="50%" fill="white"/>
-  </svg>`)
-  const full = await sharp({ create: { width: disc, height: disc, channels: 4, background: 'white' } })
-    .composite([{ input: art, gravity: 'centre' }, { input: mask, blend: 'dest-in' }])
-    .png().toBuffer()
-  const png = await sharp(full)
+for (const size of [16, 32, 64, 192, 180, 512]) {
+  const png = await sharp(face)
     .resize(size, size, { kernel: 'lanczos3' })
-    .png({ compressionLevel: 9 })
+    .png({ compressionLevel: 9, palette: size >= 180 })
     .toBuffer()
   const name = size === 180 ? 'apple-touch-icon' : 'favicon'
   await fs.writeFile(path.join(media, `${name}-nnrg-${size}.png`), png)
@@ -52,29 +61,4 @@ icons.forEach(({ size, png }, i) => {
 await fs.writeFile('public/favicon.ico', Buffer.concat([header, ...icons.map(icon => icon.png)]))
 await fs.writeFile('public/favicon.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><image width="64" height="64" href="data:image/png;base64,${icons.at(-1).png.toString('base64')}"/></svg>\n`)
 
-if (process.argv.includes('--icons-only')) process.exit(0)
-
-// Use the site's actual Archivo Black font for the two lines over the sky.
-const font = await fs.readFile('node_modules/@fontsource/archivo-black/files/archivo-black-latin-400-normal.woff2')
-const browser = await chromium.launch(chromiumLaunchOptions())
-try {
-  const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 2 })
-  await page.setContent(`<!doctype html><style>
-    @font-face { font-family: Archivo; src: url(data:font/woff2;base64,${font.toString('base64')}) }
-    body { margin: 0; text-align: center; padding-top: 43px; font: 93px/.86 Archivo; letter-spacing: -.015em; }
-    div { background: linear-gradient(#160404, #7d0504 46%, #de0301); background-clip: text; color: transparent; }
-    img { position: absolute; left: 28px; top: 28px; width: 108px; background: white;
-          border-radius: 14px; padding: 8px; box-shadow: 0 3px 12px #15386730; }
-  </style>
-  <div>NNRG</div><div>TECH FEST 2027</div>
-  <img alt="" src="data:image/png;base64,${(await fs.readFile(logo)).toString('base64')}">`)
-  await page.evaluate(async () => { await document.fonts.ready })
-  const layer = await sharp(await page.screenshot({ omitBackground: true })).resize(1200).png().toBuffer()
-  await sharp(campus)
-    .resize(1200, 630, { fit: 'cover', position: 'top' })
-    .composite([{ input: layer }])
-    .jpeg({ quality: 82, mozjpeg: true, chromaSubsampling: '4:4:4' })
-    .toFile(path.join(media, 'nnrg-tech-fest-2027.jpg'))
-} finally {
-  await browser.close()
-}
+if (!process.argv.includes('--icons-only')) await import('./capture-social.mjs')
