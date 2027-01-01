@@ -271,7 +271,7 @@
 }
 
 /* Name Index — the names form the page, with inline fold-out credits. */
-[data-team-layout="2"] { gap: 26px; }
+[data-team-layout="2"] { --role-width: clamp(90px, 10vw, 154px); gap: 26px; }
 [data-team-layout="2"] .team-group { display: grid; grid-template-columns: 19% 1fr; border-top: 2px solid var(--foreground); }
 [data-team-layout="2"] h4 { padding: 20px 22px 0 0; max-width: 14ch; font-size: clamp(17px, 1.6vw, 22px); letter-spacing: -.03em; line-height: 1.15; }
 [data-team-layout="2"] li {
@@ -290,7 +290,7 @@
   --team-wash: #8c0303;
   --ring: white;
 }
-[data-team-layout="2"] button { display: grid; grid-template-columns: 15% 1fr auto; padding-block: 15px; }
+[data-team-layout="2"] button { display: grid; grid-template-columns: var(--role-width) 1fr auto; padding-block: 15px; }
 [data-team-layout="2"] button:focus-visible { outline-offset: -2px; }
 [data-team-layout="2"] .team-name { font-size: clamp(24px, 2.45vw, 35px); font-weight: 620; line-height: 1.05; letter-spacing: -.046em; }
 [data-team-layout="2"] [aria-expanded=true]:enabled .team-name { font-size: clamp(29px, 3.55vw, 52px); font-weight: 720; }
@@ -302,7 +302,7 @@
   display: flex;
   gap: 14px;
   align-items: center;
-  padding: 0 0 20px calc(15% + 14px);
+  padding: 0 0 20px calc(var(--role-width) + 14px);
   font-size: 14px;
   line-height: 1.4;
 }
@@ -370,6 +370,15 @@
 [data-team-layout="3"] .team-role { color: var(--muted-foreground); }
 [data-team-layout="3"] [aria-checked=true] .team-name {
   width: fit-content;
+  position: relative;
+  isolation: isolate;
+}
+[data-team-layout="3"] [aria-checked=true] .team-name::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  transform-origin: left;
   background: linear-gradient(176deg, transparent 14%, #ff685b36 16% 73%, transparent 76%),
               linear-gradient(178deg, transparent 26%, #ff615642 29% 88%, transparent 92%);
   box-shadow: 0 2px var(--team-accent);
@@ -500,6 +509,10 @@
   [data-team-layout="4"] .team-call { margin: 0 0 8px 12px; }
   [data-team-layout="4"] button { flex-basis: 100%; padding: 10px 14px; }
 }
+@media (max-width: 999px) and (min-height: 540px) {
+  .team-hub { position: sticky; top: calc(var(--header-h) + 4px); z-index: 2; }
+  [data-team-layout="4"] :is(button, a) { scroll-margin-top: calc(var(--header-h) + 156px); }
+}
 
 /* Crew Passes — a slotted stock edge and fine security-print curves. */
 [data-team-layout="5"] { grid-template-columns: minmax(0, 1fr); }
@@ -622,7 +635,34 @@
 @keyframes team-node-in {
   from { transform: scale(.94); opacity: .65; }
 }
+@keyframes team-focus-lights {
+  from { transform: scaleX(1.35); opacity: .45; }
+}
+@keyframes team-trace {
+  from { transform: scaleX(0); }
+}
+@keyframes team-deal-pass {
+  from { transform: translateY(16px) rotate(var(--fan-angle, -3deg)) scale(.96); opacity: .55; }
+}
 @media (prefers-reduced-motion: no-preference) {
+  /* Reuse the stagger on department changes. Only the pass design fans outward. */
+  html:not(.motion-off) [data-team-entered] .team-spread {
+    & li { animation: team-credit-in .26s var(--ease-out) backwards; }
+    &[data-team-layout="5"] li { animation-name: team-deal-pass; animation-duration: .36s; }
+    & li:nth-child(even) { --fan-angle: 3deg; }
+    & li:nth-child(2) { animation-delay: 35ms; }
+    & li:nth-child(3) { animation-delay: 70ms; }
+    & li:nth-child(4) { animation-delay: 105ms; }
+    & .team-beams { animation: team-focus-lights .45s var(--ease-out); transform-origin: top; }
+    & [aria-current] .team-pin { animation: team-node-in .24s var(--ease-out); }
+    &[data-team-layout="4"] li:has([aria-current])::after {
+      transform-origin: right;
+      animation: team-trace .24s var(--ease-out);
+    }
+  }
+  html:not(.motion-off) [data-team-layout="3"] [aria-checked=true] .team-name::before {
+    animation: team-trace .28s var(--ease-out);
+  }
   html:not(.motion-off) .team-scene,
   html:not(.motion-off) .team-record:not([hidden]),
   html:not(.motion-off) .team-marks { animation: team-credit-in .24s var(--ease-out); }

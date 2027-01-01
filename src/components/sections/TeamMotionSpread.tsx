@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Check, Highlighter, IdCard, Minus, Phone, Plus, Spotlight, X } from 'lucide-react'
 import { Dialog } from '@/components/ui/Dialog'
 import type { TeamPerson, TeamSection } from '@/data/types'
@@ -15,8 +15,7 @@ type SpreadProps = {
 function initials(name: string | null) {
   if (!name) return '–'
   const words = name.replace(/^(Sri|Mr|Mrs|Ms|Dr)\.?\s+/i, '').split(/\s+/)
-  return [words[0], ...(words.length > 1 ? words.slice(-1) : [])]
-    .map(word => word[0]).join('').toUpperCase()
+  return words.slice(0, 2).map(word => word[0]).join('').toUpperCase()
 }
 
 function Call({ member }: { member: Member }) {
@@ -52,7 +51,7 @@ function Stage({ member }: { member: Member }) {
         <span>NNRG</span>
         <span>Tech Fest 2027</span>
       </div>
-      <div className="team-beams" />
+      <div className="team-beams" key={`beam-${member.id}`} />
       <div className="team-scene" key={member.id}>
         <div className="team-monogram">{initials(member.name)}</div>
         <div className="team-billing">
@@ -144,6 +143,7 @@ const hints = [
 export function TeamMotionSpread({ section, design, index, selected, onSelect }: SpreadProps) {
   const [marks, setMarks] = useState<Member[]>([])
   const [showMarks, setShowMarks] = useState(false)
+  const marksToggle = useRef<HTMLButtonElement>(null)
   const [pass, setPass] = useState<{ member: Member; trigger: HTMLElement } | null>(null)
 
   const members: Member[] = []
@@ -183,7 +183,10 @@ export function TeamMotionSpread({ section, design, index, selected, onSelect }:
   function entry(member: Member) {
     const active = current.id === member.id
     if (design === 2) {
-      return <IndexEntry member={member} open={selected === member.id || !member.name} toggle={() => onSelect(selected === member.id ? -1 : member.id)} />
+      const expanded = selected === member.id
+      return (
+        <IndexEntry member={member} open={expanded || !member.name} toggle={() => onSelect(expanded ? -1 : member.id)} />
+      )
     }
     if (isProgramme) {
       const marked = marks.some(mark => mark.department === member.department && mark.id === member.id)
@@ -257,7 +260,7 @@ export function TeamMotionSpread({ section, design, index, selected, onSelect }:
         <span>{section.left.sub}</span>
         {hasNames && <p>{hints[design - 1]}</p>}
         {isProgramme && (
-          <button type="button" aria-expanded={showMarks} onClick={() => setShowMarks(!showMarks)}>
+          <button type="button" ref={marksToggle} aria-expanded={showMarks} onClick={() => setShowMarks(!showMarks)}>
             <Highlighter size={16} aria-hidden /> Marked ({marks.length})
           </button>
         )}
@@ -270,7 +273,17 @@ export function TeamMotionSpread({ section, design, index, selected, onSelect }:
               <span>{mark.department} · {mark.role}</span>
               <Name member={mark} />
               <Call member={mark} />
-              <button type="button" aria-label={`Unmark ${mark.name}`} onClick={() => toggleMark(mark)}>
+              <button
+                type="button"
+                aria-label={`Unmark ${mark.name}`}
+                onClick={event => {
+                  const row = event.currentTarget.parentElement
+                  const sibling = row?.nextElementSibling ?? row?.previousElementSibling
+                  const target = sibling?.querySelector('button') ?? marksToggle.current
+                  target?.focus()
+                  toggleMark(mark)
+                }}
+              >
                 <X size={18} aria-hidden />
               </button>
             </div>
