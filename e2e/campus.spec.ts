@@ -221,8 +221,12 @@ test('Explore follows the remaining camera, then hands off to the event heading'
     const world = document.querySelector('.hero-world')!
     const veil = document.querySelector('.hero-fade-veil')!
     function sample() {
-      samples.push([scrollY, (window as Window & { __nnrgProgress?: number }).__nnrgProgress ?? 0,
-        world.getBoundingClientRect().width, Number(getComputedStyle(veil).opacity)])
+      const p = (window as Window & { __nnrgProgress?: number }).__nnrgProgress ?? 0
+      if (p > 0.84 && p < 1) {
+        samples.push([scrollY, p, world.getBoundingClientRect().width, Number(getComputedStyle(veil).opacity)])
+      } else {
+        samples.push([scrollY, p])
+      }
       if (!location.hash && samples.length < 2400) requestAnimationFrame(sample)
     }
     sample()

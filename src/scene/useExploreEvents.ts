@@ -73,7 +73,9 @@ export function useExploreEvents() {
     let previous = 0
     function tick(now: number) {
       if (signal.aborted) return
-      if (previous) elapsed += Math.min(now - previous, 64)
+      // Follow elapsed time down to ~8 fps. Bound a long stall to less
+      // than a third of the fade so the overlap is still visible.
+      if (previous) elapsed += Math.min(now - previous, 120)
       previous = now
       while (leg < lastLeg && elapsed >= stops[leg][1]) {
         elapsed -= stops[leg++][1]

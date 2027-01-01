@@ -334,13 +334,13 @@ html.dark .nnrg-page-vignette {
 @media (aspect-ratio > 5/2) and (min-height: 650px) {
   .hero-world {
     --steps-height: calc(100vw * 315 / 1672);
-    --sign-y: clamp(var(--campus-height) * 0.2, var(--campus-height) - 64px - var(--steps-height), var(--campus-height) * var(--sign));
+    --sign-y: clamp(var(--campus-safe) * 0.2, var(--campus-safe) - 64px - var(--steps-height), var(--campus-safe) * var(--sign));
     top: var(--sign-y);
   }
   .hero-type-position {
     --sky-font-size: calc((var(--sign-y) - var(--header-h) - 9px) / 1.76);
     font-size: min(var(--sky-font-size),
-      max(var(--campus-height) * 0.06, (var(--campus-height) - var(--header-h) - 76px - var(--steps-height) * 1.255) / 1.76));
+      max(var(--campus-safe) * 0.06, (var(--campus-safe) - var(--header-h) - 76px - var(--steps-height) * 1.255) / 1.76));
   }
 }
 /* Size the controls against the stable frame. A toolbar crossing 700px
