@@ -16,10 +16,11 @@ test('the curtain waits for the visitor: Please wait, then a working slider, the
     new MutationObserver(report).observe(document, { attributes: true, subtree: true, attributeFilter: ['data-campus-gate', 'data-campus-loading'] })
   })
   await page.goto('/')
-  await expect(page.getByRole('status').filter({ hasText: 'Please wait' })).toBeVisible()
   const slider = page.locator('#campus-gate-slot').getByRole('slider', { name: 'Slide to open' })
   await expect(slider).toBeVisible({ timeout: 40000 })
   await expect(page.locator('html')).toHaveAttribute('data-campus-gate', 'slide')
+  // "Please wait" came first, while the slider got ready.
+  expect(states.slice(0, 2)).toEqual(['wait', 'slide'])
   // A long wait never opens the site behind the visitor, nor does a key elsewhere.
   await page.waitForTimeout(2500)
   await page.keyboard.press('Escape')
