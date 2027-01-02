@@ -226,3 +226,40 @@ test('switching short and long departments keeps the tabs and first cards still'
     }
   }
 })
+
+test('ticket titles change colour only on hover and press, and keep a keyboard outline', async ({ page, browserName, isMobile }) => {
+  test.skip(browserName !== 'chromium', 'Forces pseudo states through the Chromium DevTools protocol')
+  for (const theme of ['light', 'dark']) {
+    await page.goto(`/events?fx=lite&theme=${theme}`)
+    const title = page.locator('.event-card h4 a').nth(1)
+    await expect(title).toBeVisible()
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('DOM.enable')
+    await cdp.send('CSS.enable')
+    const { root } = await cdp.send('DOM.getDocument')
+    const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: '.event-card h4 a' })
+    const rest = await title.evaluate((el) => getComputedStyle(el).color)
+    for (const state of ['hover', 'active']) {
+      await cdp.send('CSS.forcePseudoState', { nodeId: nodeIds[1], forcedPseudoClasses: [state] })
+      const look = await title.evaluate((el) => {
+        const style = getComputedStyle(el)
+        return { fill: style.backgroundImage, line: style.textDecorationLine, color: style.color }
+      })
+      expect(look, `${theme} ${state}`).toMatchObject({ fill: 'none', line: 'none' })
+      // Touch screens have no hover colour; fine pointers take the accent.
+      if (state === 'hover' && !isMobile) expect(look.color, `${theme} hover colour`).not.toBe(rest)
+    }
+    await cdp.send('CSS.forcePseudoState', { nodeId: nodeIds[1], forcedPseudoClasses: [] })
+    await cdp.detach()
+    // Keyboard focus still shows the shared outline, without an underline.
+    await page.locator('.event-card h4 a').first().focus()
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Shift+Tab')
+    const focused = page.locator('.event-card h4 a:focus-visible')
+    await expect(focused).toHaveCount(1)
+    expect(await focused.evaluate((el) => {
+      const style = getComputedStyle(el)
+      return [style.outlineStyle, style.textDecorationLine]
+    })).toEqual(['solid', 'none'])
+  }
+})
