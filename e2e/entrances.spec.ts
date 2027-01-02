@@ -83,7 +83,9 @@ test('a first anchor jump staggers heading, count and whole tickets, then keeps 
   const heading = page.locator('#events-heading')
   const card = page.locator('[data-deck-card]').first()
   await expect(card).toHaveCSS('opacity', '0')
-  await page.locator('header').getByRole('link', { name: 'Register', exact: true }).click()
+  // An anchor jump brings heading, count and tickets into view together. (The Register link now
+  // glides there, so its blocks arrive one by one; the jump is placed directly.)
+  await page.locator('#departments').evaluate(el => el.scrollIntoView({ behavior: 'instant' }))
   const title = await intermediate(heading)
   const count = await intermediate(page.locator('.event-results > p'))
   expect(count).toBeGreaterThan(title)

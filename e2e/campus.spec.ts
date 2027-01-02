@@ -62,11 +62,11 @@ test('full campus at rest, title emerges behind roof, entrance zoom on same phot
   expect(media.some(url => /hero-v2|gate-|portico-/.test(url))).toBe(false)
 
   // Scroll into title emergence: title rises cleanly behind real roof and stays risen on forward progress
-  await go(0.23)
+  await go(0.3)
   await expect(title).toHaveCSS('opacity', '1')
   const width0 = (await world1.boundingBox())!.width
   expect(await page.evaluate(() => window.__nnrgTitleY ?? 0)).toBeGreaterThan(10)
-  await go(0.42)
+  await go(0.55)
   await expect.poll(() => page.evaluate(() => window.__nnrgTitleY ?? 999)).toBeLessThan(1)
   await expect(title).toHaveCSS('opacity', '1')
   expect((await world1.boundingBox())!.width / width0).toBeCloseTo(1, 3)
@@ -74,7 +74,7 @@ test('full campus at rest, title emerges behind roof, entrance zoom on same phot
   await expect.poll(stars).toBeGreaterThan(0)
 
   // No dissolve while the four pillars move into frame.
-  await go(0.83)
+  await go(0.92)
   const peak = isMobile ? 1.48 : 1.34
   const scale = async () => (await world1.boundingBox())!.width / width0
   await expect.poll(scale).toBeGreaterThan(1.15)
@@ -130,12 +130,12 @@ test('camera keeps the roof, title and pillar centre clear across aspect ratios'
         return Math.abs(box.left + box.width / 2 - innerWidth / 2) < 1
       }
       let fixed = true
-      for (const p of [0, 0.22, 0.42, 0.67, 0.85, 0.42]) {
+      for (const p of [0, 0.22, 0.42, 0.67, 0.85, 0.55]) {
         await go(p)
         fixed &&= centred('.campus-actions') && centred('.campus-actions a') && centred('.hero-reveal')
       }
       const lifted = rect('h1')
-      await go(0.83)
+      await go(0.92)
       const world = rect('.hero-world')
       const title = rect('h1')
       const cta = rect('.campus-actions a')
@@ -165,7 +165,7 @@ test('Reveal title stops at full lift, supports interruption and resumes into Ex
   const world = page.locator('.hero-world')
   const initial = (await world.boundingBox())!.width
   const lift = await page.locator('#home').evaluate(el =>
-    Math.round(0.42 * (el.clientHeight - el.firstElementChild!.clientHeight)),
+    Math.round(0.55 * (el.clientHeight - el.firstElementChild!.clientHeight)),
   )
   await activate()
   await page.waitForFunction(() => scrollY > 40)
@@ -271,6 +271,15 @@ test('wheel, keyboard, touch and navigation can interrupt Explore', async ({ pag
     else if (method === 'wheel') await page.mouse.wheel(0, -50)
     else await page.keyboard.press('Escape')
     await page.waitForTimeout(200)
+    // A header link starts the page's own section glide. Wait for it to arrive, then the page must hold.
+    if (method === 'navigation') {
+      for (let quiet = 0, last = -1; quiet < 3;) {
+        await page.waitForTimeout(250)
+        const now = await page.evaluate(() => scrollY)
+        quiet = now === last ? quiet + 1 : 0
+        last = now
+      }
+    }
     const y = await page.evaluate(() => scrollY)
     await page.waitForTimeout(320)
     expect(await page.evaluate(() => scrollY)).toBe(y)

@@ -134,6 +134,13 @@ test('Register jumps straight to Events and toggling Liquid Glass or reduced mot
   await page.locator('header').getByRole('link', { name: 'Register', exact: true }).click()
   const section = page.locator('#departments')
   await expect(section.getByRole('heading', { name: 'Events', exact: true })).toBeInViewport()
+  // Register glides to Events. Let it arrive before the controls below are used.
+  for (let quiet = 0, last = -1; quiet < 3;) {
+    await page.waitForTimeout(250)
+    const now = await page.evaluate(() => scrollY)
+    quiet = now === last ? quiet + 1 : 0
+    last = now
+  }
   await expect(section.locator('article img').first()).toHaveJSProperty('naturalWidth', 800)
   await section.getByRole('radio', { name: /CSE \(AI/ }).click()
   await expect(section.locator('[data-deck-card]')).toHaveCount(6)

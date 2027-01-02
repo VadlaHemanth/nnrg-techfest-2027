@@ -19,7 +19,7 @@ test('shell title keeps NNRG above TECH FEST, with the year on line two or three
   await page.goto('/?fx=lite')
   await ready(page)
   await page.evaluate(() => document.fonts.ready)
-  for (const phase of [0.42, 0.83, 0]) {
+  for (const phase of [0.55, 0.92, 0]) {
     if (phase === 0) await page.emulateMedia({ reducedMotion: 'reduce' })
     await expect(page.locator('html')).toHaveAttribute('data-motion', phase === 0 ? 'off' : 'on')
     for (const [width, height] of sizes) {
