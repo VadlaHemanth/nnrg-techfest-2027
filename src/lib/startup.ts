@@ -25,6 +25,8 @@ async function prepare() {
 // How long the post-slide "Opening" stays readable at the least where no
 // sweep gathers the page first.
 const OPENING_MS = 480
+// The slider finishes shrinking into "Opening" this long before a sweep strikes at the earliest.
+const OPENING_SWEEP_MS = 1100
 
 export function startCurtain() {
   const root = document.documentElement
@@ -107,12 +109,19 @@ export function startCurtain() {
     if (control?.isConnected && sweepAllowed()) {
       const mod = await loadGlassSweep().catch(() => null)
       if (signal.aborted) return
+      // Opening reads as a crisp spinner before the ring strikes, and the sweep still waits
+      // for whatever is left of the page, its glass and its own warm-up.
+      const floor = new Promise<void>(resolve => {
+        window.setTimeout(resolve, Math.max(0, openedAt + OPENING_SWEEP_MS - performance.now()))
+      })
       const played = mod?.sweepPage({
         ...mod.sweepFrom(control, 'center'),
+        // No box of the curtain's colours floats over the campus while the ring travels.
+        keep: undefined,
         under: null,
         colors: null,
         tune: OPEN_TURN,
-        work,
+        work: Promise.all([work, floor]).then(() => undefined),
         // Inside the view transition: the curtain is gone at once in the new page.
         change: () => {
           root.dataset.campusSwept = ''

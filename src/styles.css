@@ -1390,6 +1390,7 @@ html[data-campus-opening=kit] .campus-wait { visibility: hidden; }
 html:is([data-campus-gate=wait], [data-campus-gate=plain], [data-campus-opening=pill]) .campus-gate-slot { visibility: hidden; }
 .campus-slide-keep { width: 100%; }
 #campus-gate-slot .campus-slide [data-glass-slide=status] { color: #fff9f4; }
+html:not(.dark) #campus-gate-slot .campus-slide [data-glass-slide=status] { color: #171417; }
 /* Text links on the curtain keep their underline and focus ring, without the page's hover wash. */
 #campus-loader :is(.campus-skip, .campus-open, .campus-hint):is(:hover, :active) { background-image: none; }
 .campus-gate-controls { display: grid; justify-items: center; gap: 4px; width: 100%; }
