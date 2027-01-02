@@ -192,6 +192,31 @@ test('menu links glide on phones', async ({ page, isMobile }) => {
   await expect.poll(() => offsetOf(page, 'faq'), { timeout: 10000 }).toBeLessThanOrEqual(2)
 })
 
+// Theme, Liquid Glass and menu share one resting box, whichever renderer draws them.
+async function expectOneCircle(page: import('@playwright/test').Page, label: string) {
+  const boxes = await page.evaluate(() =>
+    ['header .theme-toggle', 'header .glass-toggle', 'header [aria-label*="navigation menu"]'].map((selector) => {
+      const r = document.querySelector(selector)!.getBoundingClientRect()
+      return [Math.round(r.width * 10) / 10, Math.round(r.height * 10) / 10]
+    }),
+  )
+  expect(boxes[1], `${label}: Liquid Glass vs Theme`).toEqual(boxes[0])
+  expect(boxes[2], `${label}: Menu vs Theme`).toEqual(boxes[0])
+}
+
+test('the mobile Theme, Liquid Glass and Menu buttons are the same size with glass On and Off', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Compact header')
+  await page.goto('/?fx=lite')
+  await expect(page.locator('#campus-loader')).toBeHidden()
+  await expectOneCircle(page, 'glass On (CSS)')
+  await page.locator('header .glass-toggle').click()
+  await expect(page.locator('html')).toHaveAttribute('data-glass', 'off')
+  await expectOneCircle(page, 'glass Off')
+  await page.evaluate(() => scrollTo(0, 2600))
+  await page.waitForTimeout(500)
+  await expectOneCircle(page, 'glass Off, scrolled')
+})
+
 test('the mobile Liquid Glass toggle is real glass and switches On, Off, On cleanly in both themes', async ({ page, isMobile, browserName }) => {
   test.skip(!isMobile || browserName !== 'chromium', 'Compact header on the real WebGL engine')
   test.setTimeout(240000)
@@ -215,6 +240,7 @@ test('the mobile Liquid Glass toggle is real glass and switches On, Off, On clea
     await expect(toggle.locator('xpath=ancestor-or-self::*[@data-glass-host][1]')).toHaveCount(1, { timeout: 60000 })
     await expect(toggle).not.toHaveClass(/lite-btn/)
     await expect(toggle.locator('span')).toHaveText('On')
+    await expectOneCircle(page, `${theme} WebGL`)
     await page.waitForTimeout(1500)
     await page.screenshot({ path: `/tmp/nnrg21-nav/toggle-${theme}-sky-on.png`, clip: { x: 0, y: 0, width: 390, height: 90 } })
     for (const round of [1, 2]) {
