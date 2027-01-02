@@ -191,3 +191,50 @@ test('menu links glide on phones', async ({ page, isMobile }) => {
   expectGlide(ys)
   await expect.poll(() => offsetOf(page, 'faq'), { timeout: 10000 }).toBeLessThanOrEqual(2)
 })
+
+test('the mobile Liquid Glass toggle is real glass and switches On, Off, On cleanly in both themes', async ({ page, isMobile, browserName }) => {
+  test.skip(!isMobile || browserName !== 'chromium', 'Compact header on the real WebGL engine')
+  test.setTimeout(240000)
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await allowTestRenderer(page)
+  await page.goto('/?fx=full')
+  const html = page.locator('html')
+  const header = page.locator('header')
+  const toggle = header.getByRole('button', { name: /^Liquid Glass/ })
+  for (const theme of ['dark', 'light']) {
+    if ((await html.getAttribute('data-theme')) !== theme) {
+      await page.evaluate((next) => localStorage.setItem('nnrg.theme.v1', next), theme)
+      await page.reload()
+    }
+    await expect(html).toHaveAttribute('data-theme', theme)
+    await expect(html).toHaveAttribute('data-glass-mode', 'webgl', { timeout: 120000 })
+    await expect(html).not.toHaveAttribute('data-campus-loading', '', { timeout: 120000 })
+    // It is drawn by the engine like the theme and menu buttons, not by the flat fallback.
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    await expect(toggle.locator('xpath=ancestor-or-self::*[@data-glass-host][1]')).toHaveCount(1, { timeout: 60000 })
+    await expect(toggle).not.toHaveClass(/lite-btn/)
+    await expect(toggle.locator('span')).toHaveText('On')
+    await page.waitForTimeout(1500)
+    await page.screenshot({ path: `/tmp/nnrg21-nav/toggle-${theme}-sky-on.png`, clip: { x: 0, y: 0, width: 390, height: 90 } })
+    for (const round of [1, 2]) {
+      await toggle.click()
+      await expect(html).toHaveAttribute('data-glass', 'off')
+      await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+      await expect(toggle.locator('span')).toHaveText('Off')
+      await expect(header.locator('[data-glass-host]')).toHaveCount(0, { timeout: 30000 })
+      if (round === 1) await page.screenshot({ path: `/tmp/nnrg21-nav/toggle-${theme}-sky-off.png`, clip: { x: 0, y: 0, width: 390, height: 90 } })
+      await toggle.click()
+      await expect(html).toHaveAttribute('data-glass', 'on')
+      await expect(html).toHaveAttribute('data-glass-mode', 'webgl', { timeout: 120000 })
+      await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+      await expect(header.locator('[data-glass-host]:not([data-glass-ready])')).toHaveCount(0, { timeout: 90000 })
+    }
+    // Over page content once the hero has scrolled away.
+    await page.evaluate(() => scrollTo(0, 2600))
+    await page.waitForTimeout(800)
+    await page.screenshot({ path: `/tmp/nnrg21-nav/toggle-${theme}-scrolled-on.png`, clip: { x: 0, y: 0, width: 390, height: 90 } })
+    await page.evaluate(() => scrollTo(0, 0))
+  }
+  expect(errors).toEqual([])
+})
