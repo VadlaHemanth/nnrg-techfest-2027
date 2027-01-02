@@ -101,7 +101,8 @@ export function CampusGate() {
         <Slide
           onConfirm={open}
           size="lg"
-          fillClassName="bg-[#DE0301] text-white"
+          fillClassName="bg-white/90 text-neutral-900"
+          shimmer={false}
           hint={shown && prepared}
           disabled={!shown}
           className="campus-slide"
