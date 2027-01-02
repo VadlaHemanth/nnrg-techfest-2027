@@ -211,9 +211,13 @@ test('enhanced controls, context loss and search keep the same department and ac
   await tabs.getByRole('radio', { name: /CSE \(AI/ }).click()
   await expect(page.locator('[data-deck-card]')).toHaveCount(6)
   await expect(page.locator('.event-search [data-glass-host]')).toBeVisible()
-  const actions = page.locator('.event-actions [data-glass-ready]')
-  await expect(actions).toHaveCount(2, { timeout: 45000 })
-  await expect(page.locator('.event-actions canvas')).toHaveCount(2)
+  // Every ticket on screen has real lenses on both actions, not one pair.
+  await expect.poll(() => page.evaluate(() => {
+    document.querySelector('.event-actions')?.scrollIntoView({ block: 'center', behavior: 'instant' })
+    const shown = [...document.querySelectorAll('.event-actions')]
+      .filter((row) => { const box = row.getBoundingClientRect(); return box.top >= 0 && box.bottom <= innerHeight })
+    return shown.length > 0 && shown.every((row) => row.querySelectorAll('[data-glass-ready]').length === 2)
+  }), { timeout: 45000 }).toBe(true)
   await page.getByRole('searchbox').fill('Speak')
   await expect(page.locator('[data-deck-card]')).toHaveCount(1)
   await page.evaluate(() =>

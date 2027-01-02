@@ -99,6 +99,49 @@ test('Show more is genuine glass, keeps Glass Off solid and moves focus to each 
   await expect(cards.nth(shown).locator('h4 a')).toBeFocused()
 })
 
+test('every ticket on screen has real glass on Details and Register, and Glass Off keeps CSS pills', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Software WebGL2 probe runs in Chromium')
+  test.setTimeout(180000)
+  await allowTestRenderer(page)
+  const root = page.locator('html')
+  const onScreen = () => page.evaluate(() => {
+    const shown = [...document.querySelectorAll('[data-deck-card]')].filter((card) => {
+      const box = card.getBoundingClientRect()
+      return box.bottom > 80 && box.top < innerHeight - 80
+    })
+    return { cards: shown.length, pairs: shown.filter((card) => card.querySelectorAll('.event-actions [data-glass-ready]').length === 2).length }
+  })
+  const allGlass = async (label: string) => {
+    await expect.poll(async () => { const { cards, pairs } = await onScreen(); return cards > 1 && cards === pairs }, { message: label, timeout: 45000 }).toBe(true)
+  }
+  await page.goto('/events?fx=full', { waitUntil: 'domcontentloaded' })
+  await expect(root).not.toHaveAttribute('data-campus-loading', '', { timeout: 45000 })
+  await expect(root).toHaveAttribute('data-glass-mode', 'webgl', { timeout: 45000 })
+  await allGlass('initial tickets')
+  const more = page.getByRole('button', { name: 'Show more' })
+  await more.scrollIntoViewIfNeeded()
+  await more.click()
+  await expect(page.locator('[data-deck-card]')).toHaveCount(12)
+  await page.locator('[data-deck-card]').nth(8).evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  await allGlass('tickets after Show more')
+  // Lenses stay bounded to tickets near the screen: far tickets keep CSS pills.
+  await more.click()
+  await expect(page.locator('[data-deck-card]')).toHaveCount(18)
+  await page.locator('[data-deck-card]').nth(15).evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  await allGlass('tickets far down the list')
+  await expect.poll(() => page.locator('.event-actions [data-glass-host]').count()).toBeLessThan(36)
+  await page.goto('/?fx=full#departments', { waitUntil: 'domcontentloaded' })
+  await expect(root).not.toHaveAttribute('data-campus-loading', '', { timeout: 45000 })
+  await page.locator('[data-deck-card]').nth(2).evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  await allGlass('home tickets')
+  await page.evaluate(() => localStorage.setItem('nnrg.glass.v1', 'off'))
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await expect(root).toHaveAttribute('data-glass-mode', 'off', { timeout: 45000 })
+  await expect(page.locator('.event-actions [data-glass-host]')).toHaveCount(0)
+  await expect(page.locator('.event-actions a').first()).toBeVisible()
+  await expect(page.locator('.event-actions canvas')).toHaveCount(0)
+})
+
 test('ticket artwork, codes and both CTAs fit at narrow widths and grid breakpoints', async ({ page }) => {
   await page.goto('/events?fx=lite')
   await revealAllEvents(page)

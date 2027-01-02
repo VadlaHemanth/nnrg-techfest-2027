@@ -136,7 +136,7 @@ export const EventDeck = memo(function EventDeck({
   const { ids } = useSaved()
   const hydrated = useHydrated()
   const cards = events.slice(0, visibleCount)
-  const glassId = useCardGlass(root, cards.map((event) => event.id).join(','))
+  const glassIds = useCardGlass(root, cards.map((event) => event.id).join(','))
 
   useLayoutEffect(() => {
     if (firstAdded.current === null) return
@@ -176,7 +176,7 @@ export const EventDeck = memo(function EventDeck({
             event={event}
             first={index === 0}
             saved={ids.includes(event.id)}
-            glass={event.id === glassId}
+            glass={glassIds.has(event.id)}
           />
         ))}
       </ul>
