@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import { useLocation, useNavigationType } from 'react-router'
+import { getMotionEnabled } from '@/state/motion'
+import { cancelSectionScroll, scrollToSection } from '@/lib/sectionScroll'
 
 const PREFIX = 'nnrg.scroll.'
 
@@ -75,6 +77,7 @@ export function useScrollMemory() {
     const key = PREFIX + location.pathname + location.key
     // A new document can reuse the router's "default" key from an older
     // visit in this tab. Only reloads and history traversal own that offset.
+    const hadPrevious = lastKey.current !== null
     const fresh = lastKey.current === null &&
       (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'navigate'
     let y: string | null = null
@@ -105,11 +108,26 @@ export function useScrollMemory() {
       const link = (event.target as Element).closest<HTMLAnchorElement>('a[href^="/events/"]')
       if (link) previous.current = link
     }
+    // A link, the logo or the menu on a page that is already open glides to its section (also when
+    // it is the current URL). Deep links, reloads, history traversal, Explore (which has already
+    // glided) and filter changes keep their exact, immediate placement.
+    const glide = hadPrevious && !fresh && !restore && !filtering && getMotionEnabled() &&
+      typeof location.state?.exploreFrom !== 'number' && (navType === 'PUSH' || navType === 'REPLACE')
+    let glided = false
     const apply = () => {
+      if (glided) return
       if (restore) window.scrollTo({ top: Number(y), behavior: 'instant' })
-      else if (id && !filtering) document.getElementById(id)?.scrollIntoView({ behavior: 'instant' })
-      else if (navType === 'PUSH' || (navType === 'REPLACE' && !filtering))
-        window.scrollTo({ top: 0, behavior: 'instant' })
+      else if (id && !filtering) {
+        if (glide) {
+          glided = true
+          scrollToSection(id)
+        } else document.getElementById(id)?.scrollIntoView({ behavior: 'instant' })
+      } else if (navType === 'PUSH' || (navType === 'REPLACE' && !filtering)) {
+        if (glide) {
+          glided = true
+          scrollToSection(0)
+        } else window.scrollTo({ top: 0, behavior: 'instant' })
+      }
     }
     // Wait for lazy route content, including the measured deck on a deep link.
     const observer = new MutationObserver(() => {
@@ -153,7 +171,7 @@ export function useScrollMemory() {
     // Their real height then pushes the target down, so keep the target at
     // the header until the layout settles or the visitor takes over.
     const settle = new AbortController()
-    if (id && !filtering && !restore) {
+    if (id && !filtering && !restore && !glide) {
       const main = document.getElementById('main')
       const target = document.getElementById(id)
       if (main && target && typeof ResizeObserver !== 'undefined') {
@@ -188,6 +206,7 @@ export function useScrollMemory() {
     document.addEventListener('click', remember, true)
     window.addEventListener('pagehide', save)
     return () => {
+      if (glided) cancelSectionScroll()
       settle.abort()
       pending.abort()
       observer.disconnect()

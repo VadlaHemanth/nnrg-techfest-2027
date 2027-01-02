@@ -86,3 +86,108 @@ test('compact Glass menu has one keyboard Motion setting, with focus restored ac
   await expect(root).toHaveAttribute('data-glass-mode', 'webgl')
   await expect(menu).toBeFocused()
 })
+
+// Header, logo and menu links glide to their section instead of jumping.
+const offsetOf = (page: import('@playwright/test').Page, id: string) =>
+  page.evaluate((target) => {
+    const el = document.getElementById(target)
+    if (!el) return Infinity
+    return Math.round(el.getBoundingClientRect().top - (parseFloat(getComputedStyle(el).scrollMarginTop) || 0))
+  }, id)
+
+// Records scrollY on every frame while `action` runs, then returns the samples. Counting frames
+// (not milliseconds) keeps the check independent of how busy the host is.
+async function trace(page: import('@playwright/test').Page, action: () => Promise<unknown>, settleMs = 2600) {
+  await page.evaluate(() => {
+    const w = window as unknown as { __y: number[] }
+    w.__y = []
+    const rec = () => {
+      w.__y.push(Math.round(scrollY))
+      if (w.__y.length < 1200) requestAnimationFrame(rec)
+    }
+    requestAnimationFrame(rec)
+  })
+  await action()
+  await page.waitForTimeout(settleMs)
+  return page.evaluate(() => (window as unknown as { __y: number[] }).__y)
+}
+
+function expectGlide(ys: number[]) {
+  const start = ys[0]
+  const end = ys[ys.length - 1]
+  expect(Math.abs(end - start)).toBeGreaterThan(200)
+  const lo = Math.min(start, end) + 8
+  const hi = Math.max(start, end) - 8
+  const between = ys.filter((y) => y > lo && y < hi)
+  // Several different in-between positions: a jump would have none.
+  expect(new Set(between).size).toBeGreaterThan(1)
+}
+
+test('section links glide, re-clicks glide again, and a gesture stops the glide', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Desktop navigation row')
+  await page.goto('/?fx=lite')
+  await expect(page.locator('#campus-loader')).toBeHidden()
+  const nav = page.getByRole('navigation', { name: 'Main navigation' })
+  await page.waitForTimeout(800)
+
+  // Home -> About.
+  expectGlide(await trace(page, () => nav.getByRole('link', { name: 'About' }).click()))
+  await expect.poll(() => offsetOf(page, 'about'), { timeout: 8000 }).toBeLessThanOrEqual(2)
+  await expect(page).toHaveURL(/#about$/)
+
+  // Clicking the current section again still glides (the URL does not change).
+  await page.evaluate(() => scrollBy({ top: -700, behavior: 'instant' }))
+  expectGlide(await trace(page, () => nav.getByRole('link', { name: 'About' }).click()))
+  await expect.poll(() => offsetOf(page, 'about'), { timeout: 8000 }).toBeLessThanOrEqual(2)
+
+  // The logo returns to the top with a glide.
+  expectGlide(await trace(page, () => page.getByRole('link', { name: 'NNRG Tech Fest 2027 home' }).click()))
+  await expect.poll(() => page.evaluate(() => scrollY), { timeout: 8000 }).toBe(0)
+
+  // A wheel turn ends the glide where it is.
+  await page.evaluate(() => {
+    const w = window as unknown as { __n: number }
+    w.__n = 0
+    addEventListener('scroll', () => { w.__n++ }, { passive: true })
+  })
+  await nav.getByRole('link', { name: 'Team' }).click()
+  await expect.poll(() => page.evaluate(() => scrollY), { timeout: 8000 }).toBeGreaterThan(300)
+  await page.mouse.wheel(0, 5)
+  await page.waitForTimeout(150)
+  const held = await page.evaluate(() => scrollY)
+  await page.waitForTimeout(900)
+  expect(Math.abs((await page.evaluate(() => scrollY)) - held)).toBeLessThan(60)
+  expect(await offsetOf(page, 'team')).toBeGreaterThan(40)
+})
+
+test('a link from another route lands on its section, and reduced motion jumps', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Desktop navigation row')
+  await page.goto('/events?fx=lite')
+  await expect(page.locator('#campus-loader')).toBeHidden()
+  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Team' }).click()
+  await expect(page).toHaveURL(/\/#team$/)
+  await expect.poll(() => offsetOf(page, 'team'), { timeout: 10000 }).toBeLessThanOrEqual(2)
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const ys = await trace(
+    page,
+    () => page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'About' }).click(),
+    900,
+  )
+  await expect.poll(() => offsetOf(page, 'about'), { timeout: 1500 }).toBeLessThanOrEqual(2)
+  // No in-between frames: one step to the target.
+  expect(new Set(ys).size).toBeLessThanOrEqual(3)
+})
+
+test('menu links glide on phones', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Compact header')
+  await page.goto('/?fx=lite')
+  await expect(page.locator('#campus-loader')).toBeHidden()
+  await page.waitForTimeout(800)
+  await page.getByRole('button', { name: 'Open navigation menu' }).click()
+  const ys = await trace(page, () =>
+    page.getByRole('navigation', { name: 'Navigation menu' }).getByRole('link', { name: 'Questions' }).click(),
+  )
+  expectGlide(ys)
+  await expect.poll(() => offsetOf(page, 'faq'), { timeout: 10000 }).toBeLessThanOrEqual(2)
+})
