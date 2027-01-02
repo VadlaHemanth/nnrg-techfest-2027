@@ -231,6 +231,8 @@ test('ticket titles change colour only on hover and press, and keep a keyboard o
   test.skip(browserName !== 'chromium', 'Forces pseudo states through the Chromium DevTools protocol')
   for (const theme of ['light', 'dark']) {
     await page.goto(`/events?fx=lite&theme=${theme}`)
+    // The page is inert until the opening sweep has finished.
+    await expect(page.locator('html')).not.toHaveAttribute('data-campus-loading', '', { timeout: 30000 })
     const title = page.locator('.event-card h4 a').nth(1)
     await expect(title).toBeVisible()
     const cdp = await page.context().newCDPSession(page)

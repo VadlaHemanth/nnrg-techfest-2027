@@ -219,6 +219,7 @@ test('the mobile Theme, Liquid Glass and Menu buttons are the same size with gla
 
 test('the mobile Liquid Glass toggle is real glass and switches On, Off, On cleanly in both themes', async ({ page, isMobile, browserName }) => {
   test.skip(!isMobile || browserName !== 'chromium', 'Compact header on the real WebGL engine')
+  test.skip(!process.env.NNRG_REAL_GL, 'Opt in with NNRG_REAL_GL=1 under a Mesa WebGL profile and a long start-up allowance')
   test.setTimeout(240000)
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
