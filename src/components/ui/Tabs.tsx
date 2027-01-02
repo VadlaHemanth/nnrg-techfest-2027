@@ -155,7 +155,7 @@ export function Tabs<T extends string>({
         timer: window.setTimeout(() => {
           pending.current = null
           place(selected)
-        }, 1600),
+        }, 4000),
       }
       onValueChange(options[index].value)
     }
