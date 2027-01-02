@@ -623,7 +623,7 @@ export function GlassLens({ value, orientation, disabled = false, surface: ownSu
               chosenTimer = 0
               chosen = null
               again()
-            }, 4000)
+            }, 6000)
           }
           near.el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 }))
           near.el.click()
