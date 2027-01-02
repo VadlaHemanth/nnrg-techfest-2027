@@ -1343,6 +1343,9 @@ html[data-campus-loading] .campus-intro {
    Both share one cell, so the curtain never shifts as the slider arrives. */
 .campus-gate {
   display: grid;
+  /* The track, the gap and the secondary action: the curtain keeps this
+     height from the first Please wait to the last. */
+  grid-template-rows: minmax(104px, auto);
   justify-items: center;
   width: min(320px, 82vw);
   margin-top: 14px;

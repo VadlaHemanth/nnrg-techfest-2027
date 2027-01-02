@@ -1,3 +1,4 @@
+import { allowTestRenderer } from './glassProbe'
 import { expect, slideToOpen, test } from './fixtures'
 
 test.use({ autoOpen: false })
@@ -72,6 +73,11 @@ test('a deep link lands on its section after the slide, and SPA navigation never
   await page.locator('[data-deck-card] a[href^="/events/"]').first().click()
   await expect(page.getByRole('dialog')).toBeVisible()
   expect(await locked(page)).toBe(false)
+  await page.goBack()
+  await page.goForward()
+  await page.goBack()
+  await expect(page.getByRole('dialog')).toBeHidden()
+  expect(await locked(page)).toBe(false)
   await expect(page.locator('#campus-loader')).toBeHidden()
 })
 
@@ -112,3 +118,65 @@ test('a finger slides the gate open on touch screens', async ({ page, browserNam
   await slideToOpen(page, { via: 'touch' })
   await expect(page.locator('html')).not.toHaveAttribute('data-campus-loading', '', { timeout: 40000 })
 })
+
+test('the real Liquid Glass slider opens the site by pointer or finger', async ({ page, isMobile, browserName }) => {
+  test.skip(browserName !== 'chromium', 'The software renderer probe runs in Chromium')
+  await allowTestRenderer(page)
+  await page.goto('/')
+  await expect(page.locator('html')).toHaveAttribute('data-glass-mode', 'webgl', { timeout: 40000 })
+  const kit = page.locator('#campus-gate-slot [data-glass-host].campus-slide')
+  await expect(kit).toBeVisible({ timeout: 40000 })
+  await expect(kit.locator('canvas')).toHaveCount(1)
+  await slideToOpen(page, { via: isMobile ? 'touch' : 'pointer' })
+  await expect(page.locator('html')).not.toHaveAttribute('data-campus-loading', '', { timeout: 40000 })
+})
+
+test('after the slide, Please wait holds the place of the control until the page is ready', async ({ page }) => {
+  // Readiness decodes the first campus photo: hold it, not a timer.
+  let release!: () => void
+  const held = new Promise<void>(resolve => { release = resolve })
+  await page.route(/\/media\/campus-[dm]-\d+\.(avif|webp|jpe?g)/, async route => {
+    await held
+    await route.continue()
+  })
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  const control = page.locator('#campus-gate-slot :is(.campus-slide, .campus-plain-slide)')
+  await expect(control).toBeVisible({ timeout: 40000 })
+  const place = (await control.boundingBox())!
+  await slideToOpen(page)
+  const wait = page.locator('.campus-wait')
+  await expect(wait).toBeVisible()
+  await expect(wait).toHaveText('Please wait')
+  const box = (await wait.boundingBox())!
+  expect(Math.abs(box.y - place.y)).toBeLessThan(1)
+  expect(Math.abs(box.height - place.height)).toBeLessThan(1)
+  await page.evaluate(() => new Promise(requestAnimationFrame))
+  expect(await locked(page)).toBe(true)
+  await expect(page.locator('#root')).toHaveAttribute('inert', '')
+  release()
+  await expect(page.locator('html')).not.toHaveAttribute('data-campus-loading', '', { timeout: 40000 })
+})
+
+test('a ready page never opens by itself past the 15 second deadline', async ({ page }) => {
+  test.setTimeout(80000)
+  await page.goto('/')
+  await expect(page.locator('html')).toHaveAttribute('data-campus-gate', 'slide', { timeout: 40000 })
+  await expect(page.locator('html')).toHaveAttribute('data-campus-prepared', '', { timeout: 40000 })
+  await page.waitForTimeout(16000)
+  expect(await locked(page)).toBe(true)
+  await expect(page.locator('html')).not.toHaveAttribute('data-campus-timed-out', '')
+  await expect(page.getByRole('button', { name: 'Open the site' })).toBeHidden()
+})
+
+for (const [name, viewport] of [['320', { width: 320, height: 568 }], ['landscape', { width: 740, height: 340 }]] as const) {
+  test(`the gate fits a ${name} screen`, async ({ page }) => {
+    await page.setViewportSize(viewport)
+    await page.goto('/')
+    const control = page.locator('#campus-gate-slot :is(.campus-slide, .campus-plain-slide)')
+    await expect(control).toBeInViewport({ ratio: 1, timeout: 40000 })
+    await expect(page.getByRole('button', { name: 'Open without sliding' })).toBeInViewport({ ratio: 1 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width)
+    await slideToOpen(page)
+    await expect(page.locator('html')).not.toHaveAttribute('data-campus-loading', '', { timeout: 40000 })
+  })
+}
