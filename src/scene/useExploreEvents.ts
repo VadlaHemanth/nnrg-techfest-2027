@@ -70,12 +70,20 @@ export function useExploreEvents() {
 
     const distance = target - from
     const duration = Math.max(180, (revealOnly ? 540 : 1450) * distance / target)
+    // A late frame advances at most 50 ms, so one stall never jumps. Under
+    // sustained low frame rates the glide catches up to trail the clock by
+    // at most `lag`, in steps of at most a sixth of the journey, so it still
+    // shows several frames and ends near duration + lag.
+    const lag = Math.min(600, duration / 2)
     let elapsed = 0
     let previous = 0
+    let start = 0
     function tick(now: number) {
       if (signal.aborted) return
-      // Limit the distance of the next step after a dropped frame.
-      if (previous) elapsed += Math.min(now - previous, 50)
+      if (previous) {
+        const due = Math.max(Math.min(now - previous, 50), now - start - lag - elapsed)
+        elapsed += Math.min(due, Math.max(50, duration / 6))
+      } else start = now
       previous = now
       const t = Math.min(1, elapsed / duration)
       window.scrollTo({ top: from + distance * travelProgress(t), behavior: 'instant' })

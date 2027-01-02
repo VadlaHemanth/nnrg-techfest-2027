@@ -277,6 +277,45 @@ test('wheel, keyboard, touch and navigation can interrupt Explore', async ({ pag
   }
 })
 
+test('Explore keeps a bounded, continuous glide when frames arrive slowly', async ({ page, isMobile }) => {
+  // Deliver animation frames about three times a second once the page is ready.
+  await page.addInitScript(() => {
+    const raf = window.requestAnimationFrame.bind(window)
+    const caf = window.cancelAnimationFrame.bind(window)
+    const slow = new Map<number, number>()
+    let id = 0
+    window.requestAnimationFrame = (callback) => {
+      if (!(window as Window & { slowFrames?: boolean }).slowFrames) return raf(callback)
+      const key = --id
+      slow.set(key, window.setTimeout(() => { slow.delete(key); raf(callback) }, 300))
+      return key
+    }
+    window.cancelAnimationFrame = (key) => {
+      if (slow.has(key)) { clearTimeout(slow.get(key)); slow.delete(key) } else caf(key)
+    }
+  })
+  await open(page)
+  await page.evaluate(() => {
+    const samples: number[] = []
+    Object.assign(window, { samples, slowFrames: true })
+    const sample = () => { samples.push(scrollY); if (!location.hash) window.setTimeout(sample, 40) }
+    sample()
+  })
+  const explore = page.getByRole('link', { name: 'Explore Events' })
+  const started = Date.now()
+  await (isMobile ? explore.tap() : explore.click())
+  await expect(page).toHaveURL(/#departments$/, { timeout: 18000 })
+  const took = Date.now() - started
+  await expect(page.locator('#events-heading')).toBeInViewport()
+  await expect(page.locator('#events-heading')).toBeFocused()
+  const samples = await page.evaluate(() => (window as Window & { samples?: number[] }).samples!)
+  // The unbounded 50 ms step needed about ten seconds here.
+  expect(took).toBeLessThan(5000)
+  expect(new Set(samples.filter(y => y > samples[0])).size).toBeGreaterThanOrEqual(5)
+  const steps = samples.slice(1).map((y, i) => y - samples[i])
+  expect(Math.min(...steps)).toBeGreaterThanOrEqual(-1)
+})
+
 test('constrained devices use CSS Liquid Glass while keeping lightweight motion, and reduced motion stays static', async ({
   page,
   isMobile,
