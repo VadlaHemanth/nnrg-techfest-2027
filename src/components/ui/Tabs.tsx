@@ -62,6 +62,10 @@ export function Tabs<T extends string>({
   const cells = useRef<Cell[]>([])
   const drag = useRef<Drag | null>(null)
   const suppressClick = useRef(false)
+  // The option just chosen, until the selection prop catches up. The router applies a filter in a
+  // transition, so for a moment the old value is still selected. Measuring then must not move
+  // the indicator back to it.
+  const pending = useRef<{ index: number; timer: number } | null>(null)
   const hydrated = useHydrated()
   const isWide = useMediaQuery('(min-width: 720px)', true)
   const glass = useGlassActive({ deferUntilVisible, targetRef: rail })
@@ -98,7 +102,7 @@ export function Tabs<T extends string>({
         height: button.offsetHeight,
       }))
       if (!drag.current) {
-        place(buttons.findIndex((button) => button.getAttribute('aria-checked') === 'true'))
+        place(pending.current?.index ?? buttons.findIndex((button) => button.getAttribute('aria-checked') === 'true'))
       }
       root.dataset.measured = ''
     }
@@ -110,8 +114,19 @@ export function Tabs<T extends string>({
   }, [options.length, useGlassLensTabs])
 
   useLayoutEffect(() => {
+    if (pending.current) {
+      window.clearTimeout(pending.current.timer)
+      pending.current = null
+    }
     if (!useGlassLensTabs) place(selected)
   }, [selected, useGlassLensTabs])
+
+  useLayoutEffect(
+    () => () => {
+      if (pending.current) window.clearTimeout(pending.current.timer)
+    },
+    [],
+  )
 
   if (useGlassLensTabs && glassTabsMod) {
     const { GlassTabs } = glassTabsMod
@@ -132,7 +147,18 @@ export function Tabs<T extends string>({
 
   const choose = (index: number) => {
     place(index)
-    if (index !== selected) onValueChange(options[index].value)
+    if (index !== selected) {
+      if (pending.current) window.clearTimeout(pending.current.timer)
+      pending.current = {
+        index,
+        // A host that never applies the choice hands the indicator back to the selection.
+        timer: window.setTimeout(() => {
+          pending.current = null
+          place(selected)
+        }, 1600),
+      }
+      onValueChange(options[index].value)
+    }
     rail.current?.querySelectorAll<HTMLElement>('[role=radio]')[index]?.focus({ preventScroll: true })
   }
 
@@ -228,7 +254,7 @@ export function Tabs<T extends string>({
             <GlassLayer surface="hybrid" swell={false} backdrop="section" />
           </Suspense>
         )}
-        {/* The wrapped rail's selection is the solid cherry pill over the glass track. */}
+        {/* The wrapped rail's selection is the kit's neutral pill over the glass track. */}
         <span className="tab-indicator" aria-hidden ref={indicator} />
         {options.map((option, index) => (
           <button

@@ -101,49 +101,6 @@ html .nnrg-glass-panel[open],
 }
 #faq details:has(summary:active) { background: var(--surface-current); }
 
-/* Selected segmented option: one rich cherry pill with white type, shared by the glass lens path,
-   the wrapped indicator and the opaque or CSS fallbacks. Ruby is lifted slightly in dark. */
-:root {
-  --tab-pill-top: #ee2b26;
-  --tab-pill-bottom: #c90e0b;
-  --tab-pill-ink: #fff;
-  --tab-pill-text-shadow: 0 1px 1px rgb(80 0 0 / 38%);
-  --tab-pill-fill: linear-gradient(180deg, var(--tab-pill-top), var(--tab-pill-bottom));
-  --tab-pill-shadow: inset 0 1px 0 rgb(255 255 255 / 34%), inset 0 -1px 0 rgb(70 0 0 / 28%),
-    0 0 0 1px rgb(150 6 4 / 55%), 0 5px 12px -3px rgb(185 2 0 / 48%);
-  --tab-pill-shadow-lift: inset 0 1px 0 rgb(255 255 255 / 40%), inset 0 -1px 0 rgb(70 0 0 / 28%),
-    0 0 0 1px rgb(150 6 4 / 55%), 0 12px 24px -6px rgb(185 2 0 / 55%);
-}
-html.dark {
-  --tab-pill-top: #f63f39;
-  --tab-pill-bottom: #d01c18;
-  --tab-pill-shadow: inset 0 1px 0 rgb(255 255 255 / 38%), inset 0 -1px 0 rgb(80 0 0 / 30%),
-    0 0 0 1px rgb(255 120 112 / 38%), 0 6px 16px -4px rgb(0 0 0 / 60%);
-  --tab-pill-shadow-lift: inset 0 1px 0 rgb(255 255 255 / 42%), inset 0 -1px 0 rgb(80 0 0 / 30%),
-    0 0 0 1px rgb(255 120 112 / 45%), 0 14px 28px -6px rgb(0 0 0 / 70%);
-}
-html body .tab-track :is(.tab-indicator, [data-glass-highlight]),
-html body .tab-track:not(.tab-track-glass):not([data-measured]) [aria-checked=true] {
-  background-color: var(--tab-pill-bottom);
-  background-image: var(--tab-pill-fill);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-html body .tab-track [role=radio][aria-checked=true] {
-  color: var(--tab-pill-ink);
-  text-shadow: var(--tab-pill-text-shadow);
-}
-/* While the lens travels the highlight is hidden, so the label sits on clear glass. */
-html body [data-glass-traveling] .tab-track [role=radio][aria-checked=true],
-html body .tab-track[data-glass-traveling] [role=radio][aria-checked=true],
-html body .tab-track[data-tracking] [role=radio]:not([aria-checked=true]) {
-  text-shadow: none;
-}
-html body [data-glass-traveling] .tab-track [role=radio][aria-checked=true],
-html body .tab-track[data-glass-traveling] [role=radio][aria-checked=true] {
-  color: var(--foreground);
-}
-
 /* About chapters sit over the campus photo: give the rail a tinted backing and the unselected
    labels stronger ink, still quieter than the selected cherry pill. */
 #about .tab-track {

@@ -900,21 +900,26 @@ html.motion-off .lite-btn:active { transform: none; }
     font-size: 13px;
   }
 }
-.tab-track [role=radio][aria-checked=true] { color: var(--tab-pill-ink); text-shadow: var(--tab-pill-text-shadow); }
+/* Default glass-kit selection: a neutral pill with the foreground ink, in both themes. This is the
+   same highlight the kit draws under the lens (frosted: black 7.5%, dark black 34%). The wrapped
+   and lite rails use it directly, so every slider shows one selected look. */
+.tab-track [role=radio][aria-checked=true] { color: var(--foreground); }
 .tab-track :is(.tab-indicator, [data-glass-highlight]),
 .tab-track:not(.tab-track-glass):not([data-measured]) [aria-checked=true] {
-  background-color: var(--tab-pill-bottom);
-  background-image: var(--tab-pill-fill);
+  background-color: rgb(255 255 255 / 86%);
+}
+.dark .tab-track :is(.tab-indicator, [data-glass-highlight]),
+.dark .tab-track:not(.tab-track-glass):not([data-measured]) [aria-checked=true] {
+  background-color: rgb(255 255 255 / 20%);
 }
 .tab-indicator, .tab-track:not(.tab-track-glass):not([data-measured]) [aria-checked=true] {
-  box-shadow: var(--tab-pill-shadow);
+  box-shadow: 0 1px 2px rgb(40 10 20 / 18%), 0 4px 10px -4px rgb(40 10 20 / 28%), inset 0 1px 0 rgb(255 255 255 / 70%);
 }
-.tab-indicator[data-glass-host] {
-  isolation: isolate;
-  box-shadow: var(--tab-pill-shadow);
+.dark .tab-indicator, .dark .tab-track:not(.tab-track-glass):not([data-measured]) [aria-checked=true] {
+  box-shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 4px 12px -4px rgb(0 0 0 / 55%), inset 0 1px 0 rgb(255 255 255 / 28%);
 }
 .tab-track[data-tracking] .tab-indicator {
-  box-shadow: var(--tab-pill-shadow-lift);
+  box-shadow: 0 8px 20px -6px rgb(40 10 20 / 38%), inset 0 1px 0 rgb(255 255 255 / 80%);
 }
 .tab-indicator {
   position: absolute;
