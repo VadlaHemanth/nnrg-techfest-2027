@@ -3,9 +3,12 @@ import { getMotionEnabled, subscribeMotion } from '@/state/motion'
 
 // One target per visual. Keep the camera, chapter zoom, tab indicators and
 // spotlight effects on their own elements, and move complete cards together.
+const COPYRIGHT = 'footer > div > div:last-child'
+const OPENING = 'header .safe-top > *, .campus-actions'
+const FILTER_ACTIONS = '.event-filter-actions:not(:empty)'
 const TARGETS = [
   '#events-heading, .event-results > p, .event-tabs-slot, .event-search-saved',
-  '.event-filter-actions:not(:empty), .deck-title:not(.sr-only), [data-deck-card]',
+  FILTER_ACTIONS, '.deck-title:not(.sr-only), [data-deck-card]',
   '.event-deck > div:last-child, .events-catalogue > .event-results + div:not(.event-deck)',
   '#how > div > div:first-child > *, #how ol > li, #how ol + div',
   '.nnrg-about-photo, #about > div:last-child > div:first-child > *, #about > div:last-child > div:last-child',
@@ -14,7 +17,7 @@ const TARGETS = [
   '#arrive > div > div:first-child, #arrive > div > div:last-child > *',
   'main > :is(a, h1, p), main > .nnrg-glass-panel :is(.aspect-video, h1, h2, dl, p, a[href^="/departments/"])',
   'main > .nnrg-glass-panel :is(p + div, .aspect-video + div > div:last-child)',
-  'footer > div > div:first-child > div, footer > div > div:last-child',
+  'footer > div > div:first-child > div', COPYRIGHT,
 ].join(', ')
 
 function pose(el: Element) {
@@ -48,7 +51,8 @@ export function ScrollEntrances({ path }: { path: string }) {
 
     function reveal(el: HTMLElement) {
       pending.delete(el)
-      observer.unobserve(el)
+      edges.unobserve(el)
+      content.unobserve(el)
       el.removeAttribute('data-enter')
       el.removeAttribute('data-enter-held')
       held.delete(el)
@@ -73,10 +77,13 @@ export function ScrollEntrances({ path }: { path: string }) {
       animation.onfinish = animation.oncancel = () => active.delete(el)
     }
 
-    const observer = new IntersectionObserver(entries => {
+    function intersect(entries: IntersectionObserverEntry[], source: IntersectionObserver) {
+      if (source !== content && source !== edges) return
       // Use the observer's layout snapshot. Reading boxes during a sort forces
       // layout of deferred sections and can disturb scroll restoration.
-      const batch = entries.filter(entry => entry.isIntersecting && pending.has(entry.target as HTMLElement))
+      const batch = entries.filter(entry => entry.isIntersecting && entry.intersectionRatio > 0 &&
+        pending.has(entry.target as HTMLElement) &&
+        (!entry.target.matches(COPYRIGHT) || entry.intersectionRatio >= 0.5))
       batch.sort((a, b) => {
         const x = a.boundingClientRect
         const y = b.boundingClientRect
@@ -92,7 +99,39 @@ export function ScrollEntrances({ path }: { path: string }) {
         play(target as HTMLElement, delay)
         delay = Math.min(480, delay + (delay < 280 ? 70 : 40))
       }
-    }, { rootMargin: '0px 0px -16px' })
+    }
+
+    // The fixed header and stacked hero keep their after-curtain stagger.
+    // The copyright has only the footer padding below it at maximum scroll.
+    const edges = new IntersectionObserver(intersect, {
+      rootMargin: '0px 0px -16px', threshold: [0.001, 0.5],
+    })
+    // Percentage root margins resolve against width, so use height in pixels
+    // for a consistent distance on phones, landscape and wide screens.
+    const inset = () => Math.min(112, Math.round(window.innerHeight * 0.12))
+    let bottom = inset()
+    const observeContent = () => new IntersectionObserver(intersect, {
+      rootMargin: `0px 0px -${bottom}px`, threshold: 0.001,
+    })
+    let content = observeContent()
+    function observerFor(el: HTMLElement) {
+      return el.matches(`${OPENING}, ${COPYRIGHT}`) ? edges : content
+    }
+    function resize() {
+      const next = inset()
+      // Ignore small toolbar movements. Rotation and substantial resizes can
+      // move the line far enough to expose content on a short viewport.
+      if (Math.abs(next - bottom) < 12) return
+      bottom = next
+      content.disconnect()
+      content = observeContent()
+      if (!opening) {
+        pending.forEach(el => {
+          if (observerFor(el) === content) content.observe(el)
+        })
+      }
+    }
+    window.addEventListener('resize', resize)
 
     function track(el: HTMLElement) {
       if (seen.has(el) || (el.dataset.deckCard && shownCards.has(el.dataset.deckCard))) return
@@ -103,7 +142,7 @@ export function ScrollEntrances({ path }: { path: string }) {
       }
       pending.add(el)
       if (getMotionEnabled()) el.dataset.enter = 'pre'
-      if (!opening) observer.observe(el)
+      if (!opening) observerFor(el).observe(el)
     }
 
     function scan(node: HTMLElement) {
@@ -118,6 +157,9 @@ export function ScrollEntrances({ path }: { path: string }) {
         for (const el of pending) if (!el.isConnected) reveal(el)
       }
       for (const record of records) {
+        // A filter adds actions to an existing, previously empty container.
+        const parent = record.target
+        if (parent instanceof HTMLElement && parent.isConnected && parent.matches(FILTER_ACTIONS)) track(parent)
         for (const node of record.addedNodes) {
           if (node instanceof HTMLElement && node.isConnected) scan(node)
         }
@@ -138,12 +180,12 @@ export function ScrollEntrances({ path }: { path: string }) {
       // header and hero. Those controls were seen, so hiding them for an
       // entrance would flicker. They stay at rest instead.
       if (!loader || Number(getComputedStyle(loader).opacity) > 0.95) {
-        document.querySelectorAll<HTMLElement>('header .safe-top > *, .campus-actions').forEach(track)
+        document.querySelectorAll<HTMLElement>(OPENING).forEach(track)
       }
       const transitions = loader?.getAnimations() ?? []
       void Promise.allSettled(transitions.map(a => a.finished)).then(() => {
         opening = false
-        pending.forEach(el => observer.observe(el))
+        pending.forEach(el => observerFor(el).observe(el))
       })
     }
     if (loading()) curtain.observe(root, { attributes: true, attributeFilter: ['data-campus-loading'] })
@@ -217,7 +259,9 @@ export function ScrollEntrances({ path }: { path: string }) {
       window.removeEventListener('beforeprint', cancel)
       curtain.disconnect()
       changes.disconnect()
-      observer.disconnect()
+      window.removeEventListener('resize', resize)
+      edges.disconnect()
+      content.disconnect()
       cancel()
       pending.forEach(el => el.removeAttribute('data-enter'))
       pending.clear()
