@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from './fixtures'
+import type { Page } from '@playwright/test'
 
 // A filter is applied in a router transition, so the old value can stay selected for a moment
 // after a release. Emulate a slow host: the click that chooses an option reaches the app late.
