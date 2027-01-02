@@ -6,7 +6,7 @@ test.use({ autoOpen: false })
 const locked = (page: import('./fixtures').Page) =>
   page.evaluate(() => document.documentElement.hasAttribute('data-campus-loading'))
 
-test('the curtain waits for the visitor: Please wait, then a working slider, then Please wait until ready', async ({ page }) => {
+test('the curtain waits for the visitor: Loading, then a working slider, then Opening until ready', async ({ page }) => {
   const states: string[] = []
   await page.exposeFunction('gateState', (state: string) => { if (states.at(-1) !== state) states.push(state) })
   await page.addInitScript(() => {
@@ -20,7 +20,7 @@ test('the curtain waits for the visitor: Please wait, then a working slider, the
   const slider = page.locator('#campus-gate-slot').getByRole('slider', { name: 'Slide to open' })
   await expect(slider).toBeVisible({ timeout: 40000 })
   await expect(page.locator('html')).toHaveAttribute('data-campus-gate', 'slide')
-  // "Please wait" came first, while the slider got ready.
+  // "Loading" came first, while the slider got ready.
   expect(states.slice(0, 2)).toEqual(['wait', 'slide'])
   // A long wait never opens the site behind the visitor, nor does a key elsewhere.
   await page.waitForTimeout(2500)
@@ -94,7 +94,7 @@ test('a failed app bundle leaves a plain Open button instead of a trap', async (
   test.setTimeout(60000)
   await page.route(/\/assets\/index-[^/]+\.js$/, route => route.abort())
   await page.goto('/')
-  await expect(page.getByRole('status').filter({ hasText: 'Please wait' })).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: 'Loading' })).toBeVisible()
   const open = page.getByRole('button', { name: 'Open the site' })
   await expect(open).toBeVisible({ timeout: 20000 })
   await open.click()
@@ -122,16 +122,72 @@ test('a finger slides the gate open on touch screens', async ({ page, browserNam
 test('the real Liquid Glass slider opens the site by pointer or finger', async ({ page, isMobile, browserName }) => {
   test.skip(browserName !== 'chromium', 'The software renderer probe runs in Chromium')
   await allowTestRenderer(page)
-  await page.goto('/')
+  // Hold readiness (the first campus photo) so Opening can be seen on the slider.
+  let release!: () => void
+  const held = new Promise<void>(resolve => { release = resolve })
+  await page.route(/\/media\/campus-[dm]-\d+\.(avif|webp|jpe?g)/, async route => {
+    await held
+    await route.continue()
+  })
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  await expect(page.getByRole('status').filter({ hasText: 'Loading' })).toBeVisible()
   await expect(page.locator('html')).toHaveAttribute('data-glass-mode', 'webgl', { timeout: 40000 })
   const kit = page.locator('#campus-gate-slot [data-glass-host].campus-slide')
   await expect(kit).toBeVisible({ timeout: 40000 })
   await expect(kit.locator('canvas')).toHaveCount(1)
+  // Offered only once its lens has drawn, and with no fill behind the thumb.
+  await expect(kit).toHaveAttribute('data-glass-moving', '')
+  await expect(kit.locator('[data-glass-slide=fill]')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  await expect(page.locator('.campus-slide-keep[data-sweep-keep]')).toHaveCount(1)
   await slideToOpen(page, { via: isMobile ? 'touch' : 'pointer' })
+  // The slider stays and says Opening; the alternative leaves.
+  await expect(kit).toBeVisible()
+  await expect(kit.locator('[data-glass-slide=status]')).toHaveText('Opening')
+  await expect(page.locator('.campus-wait')).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Open without sliding' })).toBeHidden()
+  expect(await locked(page)).toBe(true)
+  release()
   await expect(page.locator('html')).not.toHaveAttribute('data-campus-loading', '', { timeout: 40000 })
+  await expect(page.locator('#campus-loader')).toBeHidden()
 })
 
-test('after the slide, Please wait holds the place of the control until the page is ready', async ({ page }) => {
+test('the curtain links have no hover or press box and keep a focus ring', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Forces pseudo states through the Chromium DevTools protocol')
+  for (const theme of ['light', 'dark']) {
+    await page.goto(`/?theme=${theme}`)
+    const skip = page.getByRole('button', { name: 'Open without sliding' })
+    await expect(skip).toBeVisible({ timeout: 40000 })
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('DOM.enable')
+    await cdp.send('CSS.enable')
+    const { root } = await cdp.send('DOM.getDocument')
+    expect(await page.locator('.campus-skip').evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)')
+    for (const selector of ['.campus-skip', '.campus-hint', '.campus-open']) {
+      const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector })
+      if (!nodeId) continue
+      const look = () => page.locator(selector).evaluate(el => {
+        const style = getComputedStyle(el)
+        return [style.backgroundImage, style.backgroundColor]
+      })
+      // Hover and press add no box: they look exactly like the control at rest
+      // (the text links have no fill at all, the fallback button keeps its pill).
+      const rest = await look()
+      expect(rest[0], `${theme} ${selector} rest`).toBe('none')
+      for (const state of ['hover', 'active']) {
+        await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [state] })
+        expect(await look(), `${theme} ${selector} ${state}`).toEqual(rest)
+      }
+      await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [] })
+    }
+    await cdp.detach()
+    await skip.focus()
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Tab')
+    expect(await page.locator('.campus-skip:focus-visible').evaluate(el => getComputedStyle(el).outlineStyle)).not.toBe('none')
+  }
+})
+
+test('after the slide, Opening holds the place of the control until the page is ready', async ({ page }) => {
   // Readiness decodes the first campus photo: hold it, not a timer.
   let release!: () => void
   const held = new Promise<void>(resolve => { release = resolve })
@@ -146,7 +202,8 @@ test('after the slide, Please wait holds the place of the control until the page
   await slideToOpen(page)
   const wait = page.locator('.campus-wait')
   await expect(wait).toBeVisible()
-  await expect(wait).toHaveText('Please wait')
+  await expect(wait).toHaveText('Opening')
+  await expect(page.getByRole('button', { name: 'Open without sliding' })).toBeHidden()
   const box = (await wait.boundingBox())!
   expect(Math.abs(box.y - place.y)).toBeLessThan(1)
   expect(Math.abs(box.height - place.height)).toBeLessThan(1)

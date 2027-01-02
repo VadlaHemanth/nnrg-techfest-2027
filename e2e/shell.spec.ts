@@ -146,7 +146,7 @@ test.describe('welcome gate without a slide', () => {
 test.describe('welcome gate', () => {
   test.use({ autoOpen: false })
 
-  test('fresh welcome permits play and the slide, then says Please wait until assets are in', async ({ page, isMobile }) => {
+  test('fresh welcome permits play and the slide, then says Opening until assets are in', async ({ page, isMobile }) => {
     let release!: () => void
     const hold = new Promise<void>(resolve => { release = resolve })
     await page.route(/\/media\/campus-[dm]-\d+\.(avif|webp)/, async route => {
@@ -160,7 +160,7 @@ test.describe('welcome gate', () => {
     await slideToOpen(page, { via: isMobile ? 'button' : 'pointer' })
     await page.waitForTimeout(600)
     await expect(page.locator('#root')).toHaveAttribute('inert', '')
-    await expect(page.getByRole('status').filter({ hasText: 'Please wait' })).toBeVisible()
+    await expect(page.getByRole('status').filter({ hasText: 'Opening' })).toBeVisible()
     release()
     await ready(page)
     await expect(page.locator('#root')).not.toHaveAttribute('inert', '')

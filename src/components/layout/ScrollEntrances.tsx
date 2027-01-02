@@ -173,17 +173,37 @@ export function ScrollEntrances({ path }: { path: string }) {
     // Loading ends when the curtain starts fading. Wait for the fade itself,
     // including the timeout fallback, before spending any of the entrance.
     const curtain = new MutationObserver(release)
+    // The ring reaches the header about halfway through its run (SWEEP.run:
+    // 1700 ms). Start the entrances as it crosses the page, or as it ends,
+    // so none of them plays out under the old picture.
+    function revealed() {
+      return new Promise<void>(resolve => {
+        const over = () => !root.hasAttribute('data-sweep') && !root.hasAttribute('data-campus-radial')
+        if (over()) return resolve()
+        const watch = new MutationObserver(() => { if (over()) done() })
+        const half = window.setTimeout(() => done(), 850)
+        const done = () => {
+          watch.disconnect()
+          window.clearTimeout(half)
+          resolve()
+        }
+        watch.observe(root, { attributes: true, attributeFilter: ['data-sweep', 'data-campus-radial'] })
+      })
+    }
+
     function release() {
       if (loading()) return
       curtain.disconnect()
       // A late start can find the curtain already fading over the prerendered
       // header and hero. Those controls were seen, so hiding them for an
-      // entrance would flicker. They stay at rest instead.
-      if (!loader || Number(getComputedStyle(loader).opacity) > 0.95) {
+      // entrance would flicker. They stay at rest instead. A sweep or a ring
+      // still covers them as the curtain leaves.
+      const wiped = 'campusSwept' in root.dataset || 'campusRadial' in root.dataset
+      if (wiped || !loader || Number(getComputedStyle(loader).opacity) > 0.95) {
         document.querySelectorAll<HTMLElement>(OPENING).forEach(track)
       }
       const transitions = loader?.getAnimations() ?? []
-      void Promise.allSettled(transitions.map(a => a.finished)).then(() => {
+      void Promise.allSettled([...transitions.map(a => a.finished), wiped && revealed()]).then(() => {
         opening = false
         pending.forEach(el => observerFor(el).observe(el))
       })

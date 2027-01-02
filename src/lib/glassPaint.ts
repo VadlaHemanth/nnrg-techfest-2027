@@ -99,3 +99,29 @@ export function paintNextGlass(): boolean {
   }
   return complete
 }
+
+/**
+ * Keep one control's glass from drawing for a while (its last frame stays on
+ * screen). The engine draws one surface copy at a time: a control that keeps
+ * redrawing, such as the curtain's slider while it says Opening, would
+ * otherwise hold that copy and starve the page's own first draws.
+ */
+export function holdView(host: Element): () => void {
+  const canvas = host.querySelector<HTMLCanvasElement>('canvas')
+  const view = canvas ? views.get(canvas) : undefined
+  if (!view) return () => {}
+  let held = true
+  const keep = () => {
+    if (!held) return
+    view.visible = false
+    requestAnimationFrame(keep)
+  }
+  keep()
+  return () => {
+    if (!held) return
+    held = false
+    view.visible = true
+    view.dirty = true
+    renderer?.wake()
+  }
+}

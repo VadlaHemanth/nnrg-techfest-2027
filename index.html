@@ -51,6 +51,7 @@
           delete root.dataset.campusIntro
           delete root.dataset.campusGate
           delete root.dataset.campusPrepared
+          delete root.dataset.campusOpening
           root.removeAttribute('data-campus-loading')
           document.getElementById('root')?.removeAttribute('inert')
           const loader = document.getElementById('campus-loader')
@@ -124,7 +125,7 @@
           <button type="button" class="campus-hint" hidden>Send a shooting star <span aria-hidden="true">✦</span></button>
         </div>
         <div class="campus-gate">
-          <p class="campus-wait" role="status"><span class="campus-wait-dot" aria-hidden="true"></span>Please wait</p>
+          <p class="campus-wait" role="status"><span class="campus-wait-dot" aria-hidden="true"></span><span class="campus-wait-text">Loading</span></p>
           <div id="campus-gate-slot" class="campus-gate-slot"></div>
           <button type="button" id="campus-open" class="campus-open" hidden>Open the site <span aria-hidden="true">→</span></button>
         </div>

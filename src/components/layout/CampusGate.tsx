@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import { useFxMode } from '@/lib/fx'
 import { glassModule, nextFrame } from '@/lib/glassReady'
+import { loadGlassSweep, warmOpening } from '@/lib/glassSweep'
 import { isGlassPreparing } from '@/state/glass'
 
 const LABEL = 'Slide to open'
@@ -9,26 +10,46 @@ const useSlideCode = glassModule(() =>
   import('@/components/liquid-glass/glass-slide-to-confirm').then((m) => ({ default: m.GlassSlideToConfirm })),
 )
 
+const OPENING = 'Opening'
+
 let opened: Promise<void> | null = null
 
-// One opening per document, whichever control asks for it. The loader keeps
-// saying "Please wait" until startup releases the page.
-function open() {
+// One opening per document, whichever control asks for it. The Liquid Glass
+// slider turns into its own "Opening" pill; the plain slider and the
+// single-tap alternative leave the same place to the loader's pill. Either
+// says "Opening" until startup releases the page.
+function open(control: Element | null = null, kit = false) {
   opened ??= new Promise<void>((resolve) => {
     const root = document.documentElement
     window.addEventListener('campus:ready', () => resolve(), { once: true })
     if (!root.hasAttribute('data-campus-loading')) return resolve()
     root.dataset.campusGate = 'opening'
-    // Write the status again so assistive technology announces it.
-    const status = document.querySelector('.campus-wait')
-    const text = status?.lastChild
-    if (status && text) {
-      status.removeChild(text)
-      requestAnimationFrame(() => status.appendChild(text))
-    }
-    window.dispatchEvent(new Event('campus:opening'))
+    root.dataset.campusOpening = kit ? 'kit' : 'pill'
+    const status = document.querySelector('.campus-wait-text')
+    // A new text node, so assistive technology announces it.
+    if (status) status.replaceChildren(document.createTextNode(OPENING))
+    window.dispatchEvent(new CustomEvent('campus:opening', { detail: { control } }))
   })
   return opened
+}
+
+// The kit's first WebGL frame of the thumb marks the slider as drawn.
+function firstDraw(host: Element, signal: AbortSignal) {
+  return new Promise<void>((resolve) => {
+    if (host.hasAttribute('data-glass-moving')) return resolve()
+    const observer = new MutationObserver(() => {
+      if (host.hasAttribute('data-glass-moving')) done()
+    })
+    // A renderer that never draws (a lost context) leaves the flat thumb: offer it anyway.
+    const cap = window.setTimeout(() => done(), 3000)
+    const done = () => {
+      observer.disconnect()
+      window.clearTimeout(cap)
+      resolve()
+    }
+    observer.observe(host, { attributes: true, attributeFilter: ['data-glass-moving'] })
+    signal.addEventListener('abort', done)
+  })
 }
 
 // The curtain's gate. It shows "Please wait" until the slider itself is
@@ -50,12 +71,18 @@ export function CampusGate() {
   const mode = deciding ? null : fx === 'full' ? (Slide ? 'glass' : null) : 'plain'
   const [ready, setReady] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const keep = useRef<HTMLDivElement>(null)
 
+  // "Loading" stays until the slider is loaded, drawn (its thumb's first
+  // WebGL frame for the Liquid Glass one) and painted.
   useLayoutEffect(() => {
     if (!mode) return
     let current = true
+    const stop = new AbortController()
     void (async () => {
       await document.fonts.ready
+      const host = keep.current?.querySelector('[data-glass-host]')
+      if (mode === 'glass' && host) await firstDraw(host, stop.signal)
       await nextFrame()
       await nextFrame()
       if (!current) return
@@ -70,8 +97,33 @@ export function CampusGate() {
     })()
     return () => {
       current = false
+      stop.abort()
     }
   }, [mode])
+
+  // Dragging the thumb leans the page in, and the opening sweep is made ahead
+  // while the visitor reaches for it.
+  const shown = ready !== null && ready === mode
+  useEffect(() => {
+    const host = keep.current?.querySelector('[data-glass-host]')
+    if (mode !== 'glass' || !shown || !host) return
+    let release = () => {}
+    let current = true
+    void loadGlassSweep().then((mod) => {
+      if (!current || !host.isConnected) return
+      release = mod.pullPage(host, 'center')
+      void warmOpening(host)
+    }, () => {})
+    // The lean ends with the slide: the opening sweep leans the page itself,
+    // and a lean that keeps copying the page would starve its first draws.
+    const slid = () => release()
+    window.addEventListener('campus:opening', slid, { once: true })
+    return () => {
+      current = false
+      window.removeEventListener('campus:opening', slid)
+      release()
+    }
+  }, [mode, shown])
 
   // Once slid, the loader itself says "Please wait": the slider leaves, so
   // nothing on the curtain competes with the page's own drawing.
@@ -93,26 +145,31 @@ export function CampusGate() {
     return () => observer.disconnect()
   }, [prepared])
 
-  const shown = ready !== null && ready === mode
-  if (busy) return null
+  // The plain slider leaves once slid: the loader's pill says Opening there.
+  if (busy && mode !== 'glass') return null
   return (
     <div className="campus-gate-controls" data-ready={shown ? '' : undefined}>
       {mode === 'glass' && Slide ? (
-        <Slide
-          onConfirm={open}
-          size="lg"
-          fillClassName="bg-white/90 text-neutral-900"
-          shimmer={false}
-          hint={shown && prepared}
-          disabled={!shown}
-          className="campus-slide"
-        >
-          {LABEL}
-        </Slide>
+        <div ref={keep} data-sweep-keep="" className="campus-slide-keep">
+          <Slide
+            onConfirm={() => open(keep.current?.querySelector('[data-glass-host]') ?? null, true)}
+            size="lg"
+            fill={false}
+            fillClassName="bg-transparent text-[#fff9f4]"
+            pendingLabel={OPENING}
+            successLabel={OPENING}
+            shimmer={false}
+            hint={shown && prepared && !busy}
+            disabled={!shown}
+            className="campus-slide"
+          >
+            {LABEL}
+          </Slide>
+        </div>
       ) : mode === 'plain' ? (
         <PlainSlide disabled={!shown} />
       ) : null}
-      <button type="button" className="campus-skip" disabled={!shown} onClick={() => void open()}>
+      <button type="button" className="campus-skip" disabled={!shown || busy} onClick={() => void open(keep.current)}>
         Open without sliding
       </button>
     </div>
@@ -129,7 +186,7 @@ function PlainSlide({ disabled }: { disabled: boolean }) {
   const done = value >= 100
   const commit = (next: number) => {
     setValue(next)
-    if (next >= 100) void open()
+    if (next >= 100) void open(track.current)
   }
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
@@ -190,7 +247,6 @@ function PlainSlide({ disabled }: { disabled: boolean }) {
       onPointerCancel={onPointerUp}
       onKeyDown={onKeyDown}
     >
-      <span className="campus-plain-fill" aria-hidden />
       <span className="campus-plain-label" aria-hidden>{LABEL}</span>
       <span className="campus-plain-thumb" aria-hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">

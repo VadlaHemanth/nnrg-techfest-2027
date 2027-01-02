@@ -56,7 +56,42 @@ export function loadGlassSweep(): Promise<SweepModule> {
   return sweepPromise
 }
 
-function sweepAllowed(): boolean {
+/** The curtain's opening: a ring from the slider with the kit's palette. */
+export const OPEN_TURN = { edge: 30, tones: 0.15, linger: 0.3, sink: 1, beat: 380 }
+
+let warming: Promise<void> | null = null
+
+/**
+ * Make what the opening sweep needs first (the lean around the slider, the
+ * wave's programs and first draws) while the visitor reaches for it, instead
+ * of `SWEEP.warm` ms after the first press. The kit takes one step per idle
+ * period and reports no end: this settles once those periods have come round,
+ * and after at most four seconds, so it can never keep the curtain up.
+ */
+export function warmOpening(control: Element): Promise<void> {
+  if (!sweepAllowed()) return Promise.resolve()
+  warming ??= loadGlassSweep().then(mod => new Promise<void>(resolve => {
+    mod.warmSweep(control, 'center')
+    const idle = window.requestIdleCallback ?? ((run: () => void) => window.setTimeout(run, 50))
+    const cap = window.setTimeout(resolve, 4000)
+    let turns = 0
+    const next = () => idle(() => {
+      if (++turns >= 8) {
+        window.clearTimeout(cap)
+        resolve()
+      } else next()
+    }, { timeout: 500 })
+    next()
+  }), () => {})
+  return warming
+}
+
+/** The warm-up of the opening sweep, once started; settled when there is none. */
+export function openingWarm(): Promise<void> {
+  return warming ?? Promise.resolve()
+}
+
+export function sweepAllowed(): boolean {
   return typeof document !== 'undefined' && typeof document.startViewTransition === 'function' &&
     getFxMode() === 'full' && getMotionEnabled()
 }
