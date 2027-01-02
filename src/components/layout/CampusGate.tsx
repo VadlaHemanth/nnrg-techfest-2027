@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import { useFxMode } from '@/lib/fx'
 import { glassModule, nextFrame } from '@/lib/glassReady'
+import { isGlassPreparing } from '@/state/glass'
 
 const LABEL = 'Slide to open'
-const WAIT = 'Please wait'
 
 const useSlideCode = glassModule(() =>
   import('@/components/liquid-glass/glass-slide-to-confirm').then((m) => ({ default: m.GlassSlideToConfirm })),
@@ -19,6 +19,13 @@ function open() {
     window.addEventListener('campus:ready', () => resolve(), { once: true })
     if (!root.hasAttribute('data-campus-loading')) return resolve()
     root.dataset.campusGate = 'opening'
+    // Write the status again so assistive technology announces it.
+    const status = document.querySelector('.campus-wait')
+    const text = status?.lastChild
+    if (status && text) {
+      status.removeChild(text)
+      requestAnimationFrame(() => status.appendChild(text))
+    }
     window.dispatchEvent(new Event('campus:opening'))
   })
   return opened
@@ -28,8 +35,19 @@ function open() {
 // mounted, its fonts are in and it has painted, and only then offers it.
 export function CampusGate() {
   const fx = useFxMode()
-  const Slide = useSlideCode(fx === 'full')?.default
-  const mode = fx === 'full' ? (Slide ? 'glass' : null) : 'plain'
+  // Offer one slider: wait for the graphics check instead of swapping the
+  // lightweight slider for the Liquid Glass one under the visitor.
+  const [deciding, setDeciding] = useState(isGlassPreparing)
+  useEffect(() => {
+    if (!deciding) return
+    let frame = requestAnimationFrame(function check() {
+      if (isGlassPreparing()) frame = requestAnimationFrame(check)
+      else setDeciding(false)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [deciding])
+  const Slide = useSlideCode(!deciding && fx === 'full')?.default
+  const mode = deciding ? null : fx === 'full' ? (Slide ? 'glass' : null) : 'plain'
   const [ready, setReady] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -43,38 +61,57 @@ export function CampusGate() {
       if (!current) return
       setReady(mode)
       const root = document.documentElement
-      if (root.dataset.campusGate === 'wait') root.dataset.campusGate = 'slide'
+      // A slider that arrives after the plain Open button takes its place.
+      if (root.dataset.campusGate === 'wait' || root.dataset.campusGate === 'plain') {
+        root.dataset.campusGate = 'slide'
+        const plain = document.getElementById('campus-open')
+        if (plain) plain.hidden = true
+      }
     })()
     return () => {
       current = false
     }
   }, [mode])
 
+  // Once slid, the loader itself says "Please wait": the slider leaves, so
+  // nothing on the curtain competes with the page's own drawing.
   useEffect(() => {
     const onOpening = () => setBusy(true)
     window.addEventListener('campus:opening', onOpening)
     return () => window.removeEventListener('campus:opening', onOpening)
   }, [])
+  // The thumb's nudge waits until the page is drawn and warm behind the
+  // curtain: an idle lens leaves the shared renderer to the page.
+  const [prepared, setPrepared] = useState(() => 'campusPrepared' in document.documentElement.dataset)
+  useEffect(() => {
+    if (prepared) return
+    const root = document.documentElement
+    const observer = new MutationObserver(() => {
+      if ('campusPrepared' in root.dataset) setPrepared(true)
+    })
+    observer.observe(root, { attributes: true, attributeFilter: ['data-campus-prepared'] })
+    return () => observer.disconnect()
+  }, [prepared])
 
   const shown = ready !== null && ready === mode
+  if (busy) return null
   return (
     <div className="campus-gate-controls" data-ready={shown ? '' : undefined}>
       {mode === 'glass' && Slide ? (
         <Slide
           onConfirm={open}
-          pendingLabel={WAIT}
           size="lg"
           fillClassName="bg-[#DE0301] text-white"
-          hint={shown}
+          hint={shown && prepared}
           disabled={!shown}
           className="campus-slide"
         >
           {LABEL}
         </Slide>
       ) : mode === 'plain' ? (
-        <PlainSlide disabled={!shown} busy={busy} />
+        <PlainSlide disabled={!shown} />
       ) : null}
-      <button type="button" className="campus-skip" disabled={!shown || busy} onClick={() => void open()}>
+      <button type="button" className="campus-skip" disabled={!shown} onClick={() => void open()}>
         Open without sliding
       </button>
     </div>
@@ -83,12 +120,12 @@ export function CampusGate() {
 
 // The lightweight gate for CSS, opaque and Off glass: the same deliberate
 // slide and keys, drawn without WebGL.
-function PlainSlide({ disabled, busy }: { disabled: boolean; busy: boolean }) {
+function PlainSlide({ disabled }: { disabled: boolean }) {
   const [value, setValue] = useState(0)
   const drag = useRef<{ id: number; x: number; from: number; travel: number } | null>(null)
   const track = useRef<HTMLDivElement>(null)
   const [dragging, setDragging] = useState(false)
-  const done = busy || value >= 100
+  const done = value >= 100
   const commit = (next: number) => {
     setValue(next)
     if (next >= 100) void open()
@@ -141,9 +178,8 @@ function PlainSlide({ disabled, busy }: { disabled: boolean; busy: boolean }) {
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(value)}
-      aria-valuetext={busy ? WAIT : `${Math.round(value)}%`}
+      aria-valuetext={`${Math.round(value)}%`}
       aria-disabled={disabled || undefined}
-      aria-busy={busy || undefined}
       className="campus-plain-slide"
       data-dragging={dragging ? '' : undefined}
       style={{ '--slide': value / 100 } as CSSProperties}
@@ -154,7 +190,7 @@ function PlainSlide({ disabled, busy }: { disabled: boolean; busy: boolean }) {
       onKeyDown={onKeyDown}
     >
       <span className="campus-plain-fill" aria-hidden />
-      <span className="campus-plain-label" aria-hidden>{busy ? WAIT : LABEL}</span>
+      <span className="campus-plain-label" aria-hidden>{LABEL}</span>
       <span className="campus-plain-thumb" aria-hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
           <path d="m9 18 6-6-6-6" />

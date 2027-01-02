@@ -50,6 +50,7 @@
           clearTimeout(limit)
           delete root.dataset.campusIntro
           delete root.dataset.campusGate
+          delete root.dataset.campusPrepared
           root.removeAttribute('data-campus-loading')
           document.getElementById('root')?.removeAttribute('inert')
           const loader = document.getElementById('campus-loader')

@@ -64,6 +64,8 @@ export function startCurtain() {
     await waitForGlass(signal)
     if (signal.aborted) return
     await prepareTitleGlow()
+    // Everything is drawn and warm behind the curtain.
+    root.dataset.campusPrepared = ''
     await opened
     if (signal.aborted) return
     if (assets && root.dataset.campusIntro) {

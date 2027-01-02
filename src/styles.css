@@ -1369,9 +1369,9 @@ html[data-campus-loading] .campus-intro {
   html:not(.motion-off) .campus-wait-dot { animation: campus-wait 1.2s ease-in-out infinite; }
 }
 @keyframes campus-wait { 50% { opacity: 0.35; transform: scale(0.7); } }
-html:not([data-campus-gate=wait]) .campus-wait { visibility: hidden; }
+html:not([data-campus-gate=wait]):not([data-campus-gate=opening]) .campus-wait { visibility: hidden; }
 .campus-gate-slot { width: 100%; }
-html:is([data-campus-gate=wait], [data-campus-gate=plain]) .campus-gate-slot { visibility: hidden; }
+html:is([data-campus-gate=wait], [data-campus-gate=plain], [data-campus-gate=opening]) .campus-gate-slot { visibility: hidden; }
 .campus-gate-controls { display: grid; justify-items: center; gap: 4px; width: 100%; }
 .campus-slide { width: 100%; }
 .campus-skip, .campus-open {
@@ -1453,7 +1453,6 @@ html:not(.dark) .campus-plain-slide {
   font-weight: 600;
   opacity: calc(1 - var(--slide) * 1.4);
 }
-.campus-plain-slide[aria-busy=true] .campus-plain-label { opacity: 1; padding-left: 0; padding-right: var(--thumb); color: #fff; }
 @media (prefers-reduced-motion: no-preference) {
   html:not(.motion-off) .campus-plain-slide:not([data-dragging]) :is(.campus-plain-fill, .campus-plain-thumb) {
     transition: left 260ms cubic-bezier(0.22, 1, 0.36, 1), width 260ms cubic-bezier(0.22, 1, 0.36, 1);

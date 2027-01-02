@@ -70,9 +70,13 @@ export const PAGE_HOSTS = '[data-glass-host]:not(#campus-loader [data-glass-host
 
 export function paintNextGlass(): boolean {
   const engine = renderer
+  if (!engine) return false
   // Do not dirty the same offscreen surface again while its GPU fence is
   // pending, or scan every host's layout on frames that cannot draw yet.
-  if (!engine || engine.pendingCopy()) return false
+  // A page that is drawn already is complete, whatever else is copying.
+  if (engine.pendingCopy()) {
+    return !!document.querySelector(PAGE_HOSTS) && !document.querySelector(`${PAGE_HOSTS}:not([data-glass-ready])`)
+  }
   // The curtain's own slider draws on demand; it is not page content.
   const hosts = document.querySelectorAll<HTMLElement>(PAGE_HOSTS)
   let complete = !!hosts.length
