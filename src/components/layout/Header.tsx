@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router'
-import { Moon, Pause, Play, Sparkles, Sun } from 'lucide-react'
+import { Moon, Sparkles, Sun } from 'lucide-react'
 import { SITE } from '@/data/site'
 import { Button } from '@/components/ui/Button'
 import { MotionSwitch } from '@/components/ui/MotionSwitch'
@@ -110,28 +110,28 @@ export function Header() {
     { label: 'About', to: '/#about' },
     { label: 'Team', to: '/#team' },
     ...moreItems,
-    {
-      label: `Theme: ${isDark ? 'Dark Glass' : 'Light Glass'}`,
-      to: '#theme',
-      separatorBefore: true,
-      onAction: () => {
-        warmThemeSweep()
-        const start = performance.now()
-        const trigger = () => {
-          const closing =
-            document.querySelector('[data-glass-morphing]') ||
-            document.querySelector('[role="menu"]')
-          if (!closing || performance.now() - start >= 420) {
-            const menuBtn = document.querySelector('header button[aria-label*="navigation menu"]')
-            toggleThemeWithSweep(menuBtn)
-            return
-          }
-          requestAnimationFrame(trigger)
-        }
-        requestAnimationFrame(trigger)
-      },
-    },
   ]
+  const motionSwitch = {
+    checked: motionOn,
+    onChange: changeMotion,
+    disabled: reduced,
+    label: motionLabel,
+    'aria-label': motionTitle,
+    title: motionTitle,
+  }
+  const themeButton = (compact: boolean) => (
+    <Button
+      size={compact ? 'lg' : 'md'}
+      tone={useDarkControls ? 'dark' : 'default'}
+      aria-label={isDark ? 'Switch to light glass theme' : 'Switch to dark glass theme'}
+      onPointerEnter={warmThemeSweep}
+      onFocus={warmThemeSweep}
+      onClick={(e) => toggleThemeWithSweep(e.currentTarget)}
+      className={cn('theme-toggle !px-0', compact ? 'w-11' : 'w-10')}
+    >
+      {isDark ? <Sun aria-hidden="true" className="size-4" /> : <Moon aria-hidden="true" className="size-4" />}
+    </Button>
+  )
 
   return (
     <header
@@ -195,33 +195,10 @@ export function Header() {
         {/* Right: Desktop controls (8px+ apart between independent glass buttons) */}
         {(!hydrated || isDesktop) && (
           <div className="hidden items-center gap-2 lg:flex">
-            <Button
-              size="md"
-              tone={useDarkControls ? 'dark' : 'default'}
-              aria-label={isDark ? 'Switch to light glass theme' : 'Switch to dark glass theme'}
-              onPointerEnter={warmThemeSweep}
-              onFocus={warmThemeSweep}
-              onClick={(e) => toggleThemeWithSweep(e.currentTarget)}
-              className="w-10 !px-0"
-            >
-              {isDark ? (
-                <Sun aria-hidden="true" className="size-4" />
-              ) : (
-                <Moon aria-hidden="true" className="size-4" />
-              )}
-            </Button>
+            {themeButton(false)}
 
             <div className={cn('mx-2 inline-flex min-h-10 items-center gap-3', darkOverSky && 'sky-motion')}>
-              <MotionSwitch
-                checked={motionOn}
-                onChange={changeMotion}
-                disabled={reduced}
-                label={motionLabel}
-                aria-label={motionTitle}
-                title={motionTitle}
-                size="sm"
-                dark={useDarkControls}
-              />
+              <MotionSwitch {...motionSwitch} dark={useDarkControls} />
               <MotionSwitch
                 checked={glassStatus.enabled}
                 onChange={changeGlass}
@@ -247,20 +224,7 @@ export function Header() {
         {/* Mobile compact bar (< 1024px) — 8px gap prevents Liquid Glass COHESION melting */}
         {(!hydrated || !isDesktop) && (
           <div className="flex items-center gap-2 lg:hidden">
-            <Button
-              size="lg"
-              tone={useDarkControls ? 'dark' : 'default'}
-              plain
-              title={motionTitle}
-              aria-label={motionTitle}
-              aria-pressed={motionOn}
-              disabled={reduced}
-              onClick={() => changeMotion(!motionOn)}
-              className="glass-toggle motion-toggle w-11 !px-0"
-            >
-              {motionOn ? <Play aria-hidden className="size-4" /> : <Pause aria-hidden className="size-4" />}
-              <span aria-hidden="true">{motionOn ? 'On' : 'Off'}</span>
-            </Button>
+            {themeButton(true)}
 
             <Button
               size="lg"
@@ -282,7 +246,7 @@ export function Header() {
               </Link>
             </Button>
 
-            <NavMenu items={mobileItems} dark={useDarkControls} />
+            <NavMenu items={mobileItems} dark={useDarkControls} motion={{ ...motionSwitch, dark: isDark }} />
           </div>
         )}
       </div>

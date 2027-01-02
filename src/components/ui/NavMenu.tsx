@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Menu, X } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { glassModule, useGlassActive } from '@/lib/glassReady'
 import { cn } from '@/lib/utils'
+import { MotionSwitch, type MotionSwitchProps } from './MotionSwitch'
 
 const useGlassMenuBundle = glassModule(() =>
   import('@/components/liquid-glass/glass-menu').then((m) => ({
@@ -11,12 +12,14 @@ const useGlassMenuBundle = glassModule(() =>
       onOpenChange,
       items,
       dark,
+      motion,
       onSelect,
     }: {
       open: boolean
       onOpenChange: (open: boolean) => void
       items: NavMenuItemSpec[]
       dark: boolean
+      motion?: MotionSwitchProps
       onSelect: (item: NavMenuItemSpec) => void
     }) {
       return (
@@ -27,13 +30,26 @@ const useGlassMenuBundle = glassModule(() =>
           >
             <Menu aria-hidden="true" className="size-5" />
           </m.GlassMenuTrigger>
-          <m.GlassMenuContent align="end" side="bottom" sideOffset={8}>
+          <m.GlassMenuContent className="header-menu" align="end" side="bottom" sideOffset={8}>
             {items.map((item) => (
-              <div key={item.label}>
-                {item.separatorBefore && <m.GlassMenuSeparator />}
-                <m.GlassMenuItem onSelect={() => onSelect(item)}>{item.label}</m.GlassMenuItem>
-              </div>
+              <m.GlassMenuItem key={item.to} onSelect={() => onSelect(item)}>{item.label}</m.GlassMenuItem>
             ))}
+            {motion && (
+              <>
+                <m.GlassMenuSeparator />
+                <m.GlassMenuCheckboxItem
+                  value="motion"
+                  checked={motion.checked}
+                  disabled={motion.disabled}
+                  aria-label={motion['aria-label']}
+                  onCheckedChange={motion.onChange}
+                  closeOnSelect
+                  className="motion-menu-item"
+                >
+                  {motion.label}
+                </m.GlassMenuCheckboxItem>
+              </>
+            )}
           </m.GlassMenuContent>
         </m.GlassMenu>
       )
@@ -44,17 +60,16 @@ const useGlassMenuBundle = glassModule(() =>
 export interface NavMenuItemSpec {
   label: string
   to: string
-  onAction?: () => void
-  separatorBefore?: boolean
 }
 
 export interface NavMenuProps {
   items: NavMenuItemSpec[]
   dark?: boolean
+  motion?: MotionSwitchProps
   className?: string
 }
 
-export function NavMenu({ items, dark = false, className = '' }: NavMenuProps) {
+export function NavMenu({ items, motion, dark = false, className = '' }: NavMenuProps) {
   const glassActive = useGlassActive()
   const GlassMenuBundle = useGlassMenuBundle(glassActive)?.default
   const navigate = useNavigate()
@@ -62,6 +77,22 @@ export function NavMenu({ items, dark = false, className = '' }: NavMenuProps) {
   const [nativeOpen, setNativeOpen] = useState(false)
 
   const menu = useRef<HTMLDivElement>(null)
+  const restoreFocus = useRef(false)
+  const motionItem = motion && {
+    ...motion,
+    onChange(checked: boolean) {
+      restoreFocus.current = true
+      setOpen(false)
+      motion.onChange(checked)
+    },
+  }
+  // Changing Motion can replace the Glass trigger with its native equivalent.
+  useLayoutEffect(() => {
+    if (!restoreFocus.current) return
+    restoreFocus.current = false
+    menu.current?.querySelector('button')?.focus({ preventScroll: true })
+  }, [motion?.checked])
+
   useEffect(() => {
     if (!open || !nativeOpen) return
     menu.current?.querySelector<HTMLAnchorElement>('nav a')?.focus({ preventScroll: true })
@@ -87,10 +118,6 @@ export function NavMenu({ items, dark = false, className = '' }: NavMenuProps) {
   const handleSelect = (item: NavMenuItemSpec) => {
     setOpen(false)
     menu.current?.querySelector('button')?.focus({ preventScroll: true })
-    if (item.onAction) {
-      item.onAction()
-      return
-    }
     navigate(item.to)
   }
 
@@ -120,23 +147,26 @@ export function NavMenu({ items, dark = false, className = '' }: NavMenuProps) {
       {open && (
         <nav
           aria-label="Navigation menu"
-          className="glass-menu-panel absolute right-0 top-14 z-50 max-h-[calc(100dvh-84px)] min-w-[220px] overflow-y-auto rounded-2xl border border-[#E5DDDF] bg-[#FAF8F5]/95 p-2 shadow-xl backdrop-blur-xl dark:border-white/16 dark:bg-[#170e14]/95"
+          className="glass-menu-panel absolute right-0 top-14 z-50 min-w-[220px] overflow-y-auto rounded-2xl border border-[#E5DDDF] bg-[#FAF8F5]/95 p-2 shadow-xl backdrop-blur-xl dark:border-white/16 dark:bg-[#170e14]/95"
         >
           {items.map((item) => (
-            <div key={item.label}>
-              {item.separatorBefore && <div className="my-1.5 h-px bg-[#E5DDDF] dark:bg-white/12" />}
-              <a
-                href={item.to}
-                onClick={(e) => {
-                  e.preventDefault()
-                  handleSelect(item)
-                }}
-                className="flex min-h-[44px] items-center rounded-xl px-3.5 text-sm font-medium text-[#171417] hover:bg-rose-tint hover:text-cherry dark:text-[#F8F3F5] dark:hover:bg-white/10 dark:hover:text-white"
-              >
-                {item.label}
-              </a>
-            </div>
+            <a
+              key={item.to}
+              href={item.to}
+              onClick={(e) => {
+                e.preventDefault()
+                handleSelect(item)
+              }}
+              className="relative flex min-h-[44px] items-center px-3.5 text-sm font-medium text-[#171417] hover:text-cherry dark:text-[#F8F3F5] dark:hover:text-white"
+            >
+              {item.label}
+            </a>
           ))}
+          {motionItem && (
+            <div className="mt-1.5 border-t border-[#E5DDDF] px-3.5 pt-1.5 dark:border-white/12">
+              <MotionSwitch {...motionItem} />
+            </div>
+          )}
         </nav>
       )}
     </div>
@@ -147,7 +177,7 @@ export function NavMenu({ items, dark = false, className = '' }: NavMenuProps) {
   }
 
   return (
-    <div className={className}>
+    <div ref={menu} className={className}>
       <GlassMenuBundle
         open={open}
         onOpenChange={(next) => {
@@ -155,6 +185,7 @@ export function NavMenu({ items, dark = false, className = '' }: NavMenuProps) {
           setOpen(next)
         }}
         items={items}
+        motion={motionItem}
         dark={dark}
         onSelect={handleSelect}
       />

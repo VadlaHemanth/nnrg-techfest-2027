@@ -635,7 +635,7 @@ html.dark .btn-cherry::after {
   color: #171417;
   backdrop-filter: blur(10px);
 }
-.lite-btn-clear:hover {
+.lite-btn-clear:hover:where(:not(.glass-toggle, .theme-toggle)) {
   background: rgba(255, 255, 255, 0.92);
 }
 html.dark .lite-btn-clear {
@@ -643,7 +643,7 @@ html.dark .lite-btn-clear {
   border: 1px solid rgba(255, 255, 255, 0.18);
   color: #faf8f5;
 }
-html.dark .lite-btn-clear:hover {
+html.dark .lite-btn-clear:hover:where(:not(.glass-toggle, .theme-toggle)) {
   background: rgba(255, 255, 255, 0.16);
 }
 .lite-btn-dark {
@@ -652,7 +652,7 @@ html.dark .lite-btn-clear:hover {
   color: #ffffff;
   backdrop-filter: blur(10px);
 }
-.lite-btn-dark:hover {
+.lite-btn-dark:hover:where(:not(.glass-toggle, .theme-toggle)) {
   background: rgba(17, 14, 18, 0.7);
 }
 .lite-btn-tinted {

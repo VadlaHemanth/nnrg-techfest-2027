@@ -20,18 +20,20 @@
 /* Toggles stay glass in both states. The state reads from the On/Off label, a brighter icon and
    a fine inner ring, never from a red fill. Hover adds no wash or lift. */
 .glass-toggle[aria-pressed=false] svg { opacity: .62; }
-html[data-glass=on] .glass-toggle[aria-pressed=true],
-html[data-motion=on] .motion-toggle[aria-pressed=true] {
+html[data-glass=on] .glass-toggle[aria-pressed=true] {
   box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 58%), inset 0 1px 1px rgb(255 255 255 / 40%);
 }
-html body :is(.glass-toggle, .glass-switch):is(:hover, :active) {
-  background-image: none;
-  transform: none;
+/* Keep the menu's keyboard highlight discernible without a hover fill. */
+.motion-menu-item[data-highlighted] { background-color: transparent; }
+.motion-menu-item:focus-visible { outline-offset: -2px; }
+
+/* On short screens keep the last setting reachable inside the safe area.
+   Only the list scrolls so the WebGL popup can still grow past its edges. */
+header .glass-menu-panel, .header-menu [data-glass-list] {
+  max-height: calc(100dvh - var(--header-h) - 24px - env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
 }
-html body .glass-toggle.lite-btn-clear:hover { background: rgba(255, 255, 255, 0.78); }
-html.dark body .glass-toggle.lite-btn-clear:hover { background: rgba(255, 255, 255, 0.1); }
-html body .glass-toggle.lite-btn-dark:hover { background: rgba(17, 14, 18, 0.54); }
-html body .glass-switch:hover .glass-track { filter: none; }
+.header-menu [data-glass-list] > * { flex-shrink: 0; }
 
 /* On the CSS path the rim and soft reflection still work without backdrop-filter.
    Keep scrolling cards and large surfaces free of live backdrop sampling. */

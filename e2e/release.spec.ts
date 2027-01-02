@@ -137,7 +137,7 @@ test('Register jumps straight to Events and toggling Liquid Glass or reduced mot
   await expect(section.locator('article img').first()).toHaveJSProperty('naturalWidth', 800)
   await section.getByRole('radio', { name: /CSE \(AI/ }).click()
   await expect(section.locator('[data-deck-card]')).toHaveCount(6)
-  const toggle = page.locator('header').getByRole(isMobile ? 'button' : 'switch', { name: /Glass/i })
+  const toggle = page.locator('header').getByRole(isMobile ? 'button' : 'switch', { name: /^Liquid Glass/ })
   await toggle.click()
   await expect(page.locator('html')).toHaveAttribute('data-glass', 'off')
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'on')

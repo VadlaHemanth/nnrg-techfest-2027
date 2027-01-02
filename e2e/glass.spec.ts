@@ -10,12 +10,8 @@ async function openEvents(page: Page, query = '') {
 }
 
 async function turn(page: Page, to: 'dark' | 'light', mobile: boolean, timeout?: number) {
-  if (mobile) {
-    await page.getByRole('button', { name: 'Open navigation menu' }).tap()
-    await page.getByText(/^Theme: (Light|Dark) Glass$/).first().tap()
-  } else {
-    await page.getByRole('button', { name: `Switch to ${to} glass theme` }).click()
-  }
+  const toggle = page.getByRole('button', { name: `Switch to ${to} glass theme` })
+  await (mobile ? toggle.tap() : toggle.click())
   await expect(page.locator('html')).toHaveAttribute('data-theme', to, { timeout })
 }
 

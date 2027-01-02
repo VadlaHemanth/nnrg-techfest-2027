@@ -23,14 +23,14 @@ html .event-search:not([data-pointer]):has(input:focus)::after {
    Team rows and primary actions have their own coordinated press states. */
 @media (hover: hover) and (pointer: fine) {
   html body :is(a[href], button:enabled, [role=menuitem], select, .event-input):hover:where(:not(
-    .team-spread *, .team-rotation, .btn-cherry, header nav a, .hero-reveal, [aria-disabled=true]
+    .team-spread *, .team-rotation, .btn-cherry, header nav a, .glass-switch, .glass-toggle, .theme-toggle, .hero-reveal, [aria-disabled=true]
   )) {
     background-image: linear-gradient(var(--surface-hover), var(--surface-hover));
   }
   .event-poster:hover img { opacity: .84; }
 }
 html body :is(a[href], button:enabled, [role=menuitem], select, .event-input):active:where(:not(
-  .team-spread *, .team-rotation, .btn-cherry, header nav a, .hero-reveal, [aria-disabled=true]
+  .team-spread *, .team-rotation, .btn-cherry, header nav a, .glass-switch, .glass-toggle, .theme-toggle, .hero-reveal, [aria-disabled=true]
 )), .event-input:focus-within {
   background-image: linear-gradient(var(--surface-press), var(--surface-press));
 }

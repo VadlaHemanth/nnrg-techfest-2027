@@ -542,7 +542,7 @@ test('events search keeps genuine glass without white box or overlap across Liqu
     }
   }
   await check(true)
-  const toggle = page.locator('header').getByRole(isMobile ? 'button' : 'switch', { name: /Glass/i })
+  const toggle = page.locator('header').getByRole(isMobile ? 'button' : 'switch', { name: /^Liquid Glass/ })
   await (isMobile ? toggle.tap() : toggle.click())
   await expect(page.locator('html')).toHaveAttribute('data-glass', 'off')
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'on')
