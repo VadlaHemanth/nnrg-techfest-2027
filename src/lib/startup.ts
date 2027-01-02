@@ -19,6 +19,9 @@ async function prepare() {
   return results.every(result => result.status === 'fulfilled')
 }
 
+// How long the post-slide "Please wait" stays readable at the least.
+const OPENING_MS = 480
+
 export function startCurtain() {
   const root = document.documentElement
   if (!root.hasAttribute('data-campus-loading')) return
@@ -46,8 +49,12 @@ export function startCurtain() {
 
   // The visitor opens the site from the gate (see CampusGate). Nothing else
   // does: no timer, key or hash change skips it.
+  let openedAt = 0
   const opened = new Promise<void>(resolve => {
-    window.addEventListener('campus:opening', () => resolve(), { signal, once: true })
+    window.addEventListener('campus:opening', () => {
+      openedAt = performance.now()
+      resolve()
+    }, { signal, once: true })
     signal.addEventListener('abort', () => resolve())
   })
 
@@ -76,6 +83,13 @@ export function startCurtain() {
     // Resize, storage and OS preference changes can replace surfaces while
     // the gate waits for the visitor.
     await waitForGlass(signal)
+    // After the slide the loader says "Please wait". Even when the page is
+    // already warm, paint it and leave it readable for a moment.
+    await nextFrame()
+    await nextFrame()
+    const rest = openedAt + OPENING_MS - performance.now()
+    if (rest > 0) await new Promise(resolve => setTimeout(resolve, rest))
+    if (signal.aborted) return
     finish()
   }
   void boot().catch(fallback)
