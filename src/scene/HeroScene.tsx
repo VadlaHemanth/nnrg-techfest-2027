@@ -147,7 +147,7 @@ export function HeroScene() {
         }
         lastTitleP = titleP
         titleMove!.style.transform = `translate3d(0, ${ty.toFixed(2)}px, 0)`
-        titleMove!.style.opacity = String(ease(ramp(titleP, 0, 0.24)))
+        titleMove!.style.opacity = String(ease(ramp(titleP, 0.02, 0.5)))
         if (revealButton) {
           if (titleP === 1 && document.activeElement === revealButton) {
             actions?.querySelector('a')?.focus({ preventScroll: true })

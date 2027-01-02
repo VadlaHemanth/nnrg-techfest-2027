@@ -3,7 +3,7 @@
 
 @media (scripting: enabled) {
   html:not(.motion-off) .nnrg-hero-track {
-    min-height: calc(var(--campus-height) * 1.78);
+    min-height: calc(var(--campus-height) * 2.15);
   }
 }
 

@@ -2,7 +2,7 @@ import { useEffect, useRef, type MouseEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { getMotionEnabled, subscribeMotion } from '@/state/motion'
 
-export const LIFT_END = 0.42
+export const LIFT_END = 0.55
 
 // Accelerate into a steady scroll, then brake near the destination. The same
 // velocity carries the title lift, camera push and Events entrance.
@@ -69,7 +69,8 @@ export function useExploreEvents() {
     })
 
     const distance = target - from
-    const duration = Math.max(180, (revealOnly ? 540 : 1450) * distance / target)
+    // Unhurried: the title rises over about 1.25 s, and Explore carries it on to Events in about 2.2 s.
+    const duration = Math.max(180, (revealOnly ? 1250 : 2200) * distance / target)
     // A late frame advances at most 50 ms, so one stall never jumps. Under
     // sustained low frame rates the glide catches up to trail the clock by
     // at most `lag`, in steps of at most a sixth of the journey, so it still
