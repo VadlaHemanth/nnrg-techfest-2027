@@ -1,6 +1,6 @@
 import { allowTestRenderer } from './glassProbe'
 import { AxeBuilder } from '@axe-core/playwright'
-import { chromium, expect, test } from './fixtures'
+import { autoSlide, chromium, expect, test } from './fixtures'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -131,7 +131,7 @@ test('journey 3: keyboard + reduced motion searches, opens details, closes, find
   browser,
 }) => {
   const ctx = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1366, height: 768 } })
-  const page = await ctx.newPage()
+  const page = autoSlide(await ctx.newPage())
 
   await page.goto('/?fx=lite#departments', { waitUntil: 'networkidle' })
   const search = page.locator('#departments').getByRole('searchbox')
@@ -271,8 +271,8 @@ test('storage persistence across browser restart + two-tab sync', async ({ brows
       executablePath: PW_CHROMIUM_PATH,
       args: ['--no-sandbox', '--disable-3d-apis'],
     })
-    const p1 = await ctx1.newPage()
-    const p2 = await ctx1.newPage()
+    const p1 = autoSlide(await ctx1.newPage())
+    const p2 = autoSlide(await ctx1.newPage())
     await p1.goto(`${baseURL}/events`, { waitUntil: 'networkidle' })
     await p2.goto(`${baseURL}/saved`, { waitUntil: 'networkidle' })
 
@@ -286,7 +286,7 @@ test('storage persistence across browser restart + two-tab sync', async ({ brows
       executablePath: PW_CHROMIUM_PATH,
       args: ['--no-sandbox', '--disable-3d-apis'],
     })
-    const p3 = await ctx2.newPage()
+    const p3 = autoSlide(await ctx2.newPage())
     await p3.goto(`${baseURL}/saved`, { waitUntil: 'networkidle' })
     await expect(p3.getByText('Speak Sphere')).toBeVisible()
     await ctx2.close()
@@ -304,7 +304,7 @@ test('WebGL2 disabled fallback + failed media graceful degradation + deep links 
     args: ['--no-sandbox', '--disable-3d-apis'],
   })
   const ctx = await b.newContext({ baseURL, viewport: { width: 1440, height: 900 } })
-  const page = await ctx.newPage()
+  const page = autoSlide(await ctx.newPage())
   await page.route('https://res.cloudinary.com/**', (route) => route.abort())
   await page.route('**/media/posters/**', (route) => route.abort())
   await page.goto('/#events', { waitUntil: 'domcontentloaded' })

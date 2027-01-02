@@ -104,3 +104,10 @@ test('without JavaScript the content is there and no curtain blocks it', async (
   await expect(page.locator('#campus-loader')).toBeHidden()
   await context.close()
 })
+
+test('a finger slides the gate open on touch screens', async ({ page, browserName, isMobile }) => {
+  test.skip(browserName !== 'chromium' || !isMobile, 'Touch input runs on the Chromium phone projects')
+  await page.goto('/')
+  await slideToOpen(page, { via: 'touch' })
+  await expect(page.locator('html')).not.toHaveAttribute('data-campus-loading', '', { timeout: 40000 })
+})
