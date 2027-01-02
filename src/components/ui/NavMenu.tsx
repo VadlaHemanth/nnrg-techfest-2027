@@ -78,13 +78,11 @@ export function NavMenu({ items, motion, dark = false, className = '' }: NavMenu
 
   const menu = useRef<HTMLDivElement>(null)
   const restoreFocus = useRef(false)
-  const motionItem = motion && {
-    ...motion,
-    onChange(checked: boolean) {
-      restoreFocus.current = true
-      setOpen(false)
-      motion.onChange(checked)
-    },
+  // Runs only from the switch's change event, after render.
+  function changeMotion(checked: boolean) {
+    restoreFocus.current = true
+    setOpen(false)
+    motion?.onChange(checked)
   }
   // Changing Motion can replace the Glass trigger with its native equivalent.
   useLayoutEffect(() => {
@@ -162,9 +160,9 @@ export function NavMenu({ items, motion, dark = false, className = '' }: NavMenu
               {item.label}
             </a>
           ))}
-          {motionItem && (
+          {motion && (
             <div className="mt-1.5 border-t border-[#E5DDDF] px-3.5 pt-1.5 dark:border-white/12">
-              <MotionSwitch {...motionItem} />
+              <MotionSwitch {...motion} onChange={changeMotion} />
             </div>
           )}
         </nav>
@@ -185,7 +183,7 @@ export function NavMenu({ items, motion, dark = false, className = '' }: NavMenu
           setOpen(next)
         }}
         items={items}
-        motion={motionItem}
+        motion={motion && { ...motion, onChange: changeMotion }}
         dark={dark}
         onSelect={handleSelect}
       />
