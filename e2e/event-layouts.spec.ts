@@ -114,9 +114,20 @@ test('every ticket on screen has real glass on Details and Register, and Glass O
   const allGlass = async (label: string) => {
     await expect.poll(async () => { const { cards, pairs } = await onScreen(); return cards > 1 && cards === pairs }, { message: label, timeout: 45000 }).toBe(true)
   }
+  // Record the lenses at the moment the curtain lets the visitor in.
+  await page.addInitScript(() => {
+    // Registered before the page's own listener, so this runs just before the curtain clears.
+    addEventListener('campus:ready', () => {
+      const w = window as unknown as { atOpen: number[] }
+      w.atOpen = [...document.querySelectorAll('[data-deck-card]')]
+        .map((card) => card.querySelectorAll('.event-actions [data-glass-ready]').length)
+    }, { once: true })
+  })
   await page.goto('/events?fx=full', { waitUntil: 'domcontentloaded' })
   await expect(root).not.toHaveAttribute('data-campus-loading', '', { timeout: 45000 })
   await expect(root).toHaveAttribute('data-glass-mode', 'webgl', { timeout: 45000 })
+  // All six first tickets were drawn before the curtain lifted, not just one pair.
+  expect(await page.evaluate(() => (window as unknown as { atOpen?: number[] }).atOpen)).toEqual([2, 2, 2, 2, 2, 2])
   await allGlass('initial tickets')
   const more = page.getByRole('button', { name: 'Show more' })
   await more.scrollIntoViewIfNeeded()
@@ -124,12 +135,14 @@ test('every ticket on screen has real glass on Details and Register, and Glass O
   await expect(page.locator('[data-deck-card]')).toHaveCount(12)
   await page.locator('[data-deck-card]').nth(8).evaluate((el) => el.scrollIntoView({ block: 'center' }))
   await allGlass('tickets after Show more')
-  // Lenses stay bounded to tickets near the screen: far tickets keep CSS pills.
-  await more.click()
-  await expect(page.locator('[data-deck-card]')).toHaveCount(18)
-  await page.locator('[data-deck-card]').nth(15).evaluate((el) => el.scrollIntoView({ block: 'center' }))
-  await allGlass('tickets far down the list')
-  await expect.poll(() => page.locator('.event-actions [data-glass-host]').count()).toBeLessThan(36)
+  // Lenses stay bounded to tickets within reach: the first rows drop theirs.
+  for (const count of [18, 24, 30, 31]) {
+    await more.click()
+    await expect(page.locator('[data-deck-card]')).toHaveCount(count)
+  }
+  await page.locator('[data-deck-card]').last().evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  await allGlass('tickets at the end of the list')
+  await expect.poll(() => page.locator('.event-actions [data-glass-host]').count()).toBeLessThan(62)
   await page.goto('/?fx=full#departments', { waitUntil: 'domcontentloaded' })
   await expect(root).not.toHaveAttribute('data-campus-loading', '', { timeout: 45000 })
   await page.locator('[data-deck-card]').nth(2).evaluate((el) => el.scrollIntoView({ block: 'center' }))

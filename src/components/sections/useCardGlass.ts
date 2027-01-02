@@ -4,14 +4,16 @@ import { glassModule, useGlassActive } from '@/lib/glassReady'
 
 const useDialogCode = glassModule(loadGlassDialog)
 
-// Give every ticket near the screen its own Details and Register lenses.
-// All lenses share the one engine context, and it skips views that are
-// off screen, so the cost follows what the visitor can see. Cards far from
-// the viewport drop their lenses and show the CSS pill until they return.
+// Every ticket gets its own Details and Register lenses. They all share the
+// one engine context, which skips views that are off screen.
+// - Behind the startup curtain every rendered ticket mounts its pair, so the
+//   curtain waits until all of the first tickets are drawn and warm.
+// - Afterwards a ticket gains lenses within one viewport of the screen and
+//   keeps them until it is two viewports away, so the count follows what the
+//   visitor can reach without churning on small scrolls.
 const NEAR = '100% 0px'
+const FAR = '200% 0px'
 
-// The startup curtain waits for every mounted lens to draw. Keep that work
-// as it was, one pair, and give the other tickets theirs once it lifts.
 const loading = () => document.documentElement.hasAttribute('data-campus-loading')
 function watchCurtain(change: () => void) {
   const curtain = new MutationObserver(change)
@@ -22,36 +24,56 @@ function watchCurtain(change: () => void) {
 export function useCardGlass(root: RefObject<HTMLElement | null>, deckKey: string) {
   const enabled = useGlassActive()
   useDialogCode(enabled)
-  const [near, setNear] = useState<ReadonlySet<string>>(() => new Set())
   const opening = useSyncExternalStore(watchCurtain, loading, () => true)
-  const first = deckKey.split(',', 1)[0] || null
+  const [shown, setShown] = useState<ReadonlySet<string>>(() => new Set())
 
   useEffect(() => {
     const deck = root.current
-    if (!enabled || opening || !deck || !('IntersectionObserver' in window)) return
-    const observer = new IntersectionObserver(
-      (entries) => {
-        setNear((previous) => {
-          let next: Set<string> | null = null
-          for (const entry of entries) {
-            const id = (entry.target as HTMLElement).dataset.deckCard
-            if (!id || entry.isIntersecting === previous.has(id)) continue
-            next ??= new Set(previous)
-            if (entry.isIntersecting) next.add(id)
-            else next.delete(id)
-          }
-          return next ?? previous
-        })
-      },
-      { rootMargin: NEAR },
-    )
-    deck.querySelectorAll('[data-deck-card]').forEach((card) => observer.observe(card))
-    return () => observer.disconnect()
+    if (!enabled || !deck || !('IntersectionObserver' in window)) return
+    const cards = [...deck.querySelectorAll<HTMLElement>('[data-deck-card]')]
+    // The tickets warmed behind the curtain keep their lenses when it lifts.
+    const lifted = loading() ? watchCurtain(() => {
+      if (loading()) return
+      lifted?.()
+      setShown((previous) => {
+        const next = new Set(previous)
+        for (const card of cards) if (card.dataset.deckCard) next.add(card.dataset.deckCard)
+        return next
+      })
+    }) : null
+    const update = (id: string | undefined, add: boolean) => (previous: ReadonlySet<string>) => {
+      if (!id || previous.has(id) === add) return previous
+      const next = new Set(previous)
+      if (add) next.add(id)
+      else next.delete(id)
+      return next
+    }
+    const near = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) setShown(update((entry.target as HTMLElement).dataset.deckCard, true))
+      }
+    }, { rootMargin: NEAR })
+    const far = new IntersectionObserver((entries) => {
+      // Never drop lenses before the curtain has let the visitor in.
+      if (loading()) return
+      for (const entry of entries) {
+        if (!entry.isIntersecting) setShown(update((entry.target as HTMLElement).dataset.deckCard, false))
+      }
+    }, { rootMargin: FAR })
+    for (const card of cards) {
+      near.observe(card)
+      far.observe(card)
+    }
+    return () => {
+      lifted?.()
+      near.disconnect()
+      far.disconnect()
+    }
   }, [root, deckKey, enabled, opening])
 
   if (!enabled) return EMPTY
-  if (opening) return first ? new Set([first]) : EMPTY
-  return near
+  // Behind the curtain every rendered ticket has lenses.
+  return opening ? new Set(deckKey.split(',').filter(Boolean)) : shown
 }
 
 const EMPTY: ReadonlySet<string> = new Set()
