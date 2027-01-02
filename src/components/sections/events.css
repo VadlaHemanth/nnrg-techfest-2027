@@ -180,6 +180,14 @@
   text-wrap: balance;
 }
 .events-section .event-card h4 a { display: block; width: fit-content; border-radius: 4px; }
+/* Titles are text links: no wash on hover or press, only colour and an
+   underline. Keyboard focus keeps the shared outline. */
+.events-section .event-card h4 a:is(:hover, :active) { background-image: none; }
+.events-section .event-card h4 a:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
 .events-section .event-bookmark {
   grid-area: save;
   width: 44px;
