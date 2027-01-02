@@ -1388,10 +1388,6 @@ html:not([data-campus-gate=wait]):not([data-campus-gate=opening]) .campus-wait {
 html:is([data-campus-gate=wait], [data-campus-gate=plain], [data-campus-gate=opening]) .campus-gate-slot { visibility: hidden; }
 .campus-gate-controls { display: grid; justify-items: center; gap: 4px; width: 100%; }
 .campus-slide { width: 100%; }
-/* The kit's dim label layer is mid-grey, too faint on the loader's dark red.
-   Keep the shimmer but start from a readable light ink in both themes. */
-.campus-slide [data-glass-slide=label] > span > span:first-child { color: rgb(255 255 255 / 76%); }
-.campus-slide [data-glass-slide=band] { color: #fff; }
 .campus-skip, .campus-open {
   min-height: 44px;
   padding-inline: 12px;
