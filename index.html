@@ -49,6 +49,7 @@
         const clear = () => {
           clearTimeout(limit)
           delete root.dataset.campusIntro
+          delete root.dataset.campusGate
           root.removeAttribute('data-campus-loading')
           document.getElementById('root')?.removeAttribute('inert')
           const loader = document.getElementById('campus-loader')
@@ -58,13 +59,28 @@
           }
         }
         const forced = new URLSearchParams(location.search).get('fx') === 'full'
-        const limit = setTimeout(() => {
-          // If the entry module itself was delayed, a late boot must stay
-          // on the lightweight controls already revealed by this guard.
+        const wait = forced ? 30000 : 15000
+        // The visitor opens the site. A deadline never opens it behind them:
+        // a slider that is not ready in time gives way to a plain Open
+        // button, and a page still preparing after the slide opens on the
+        // lightweight controls. A late boot stays on those controls.
+        const timeout = () => {
           root.dataset.campusTimedOut = ''
           window.dispatchEvent(new Event('campus:timeout'))
           clear()
-        }, forced ? 30000 : 15000)
+        }
+        let limit = setTimeout(() => {
+          if (root.dataset.campusGate !== 'wait') return
+          const open = document.getElementById('campus-open')
+          if (!open) return timeout()
+          root.dataset.campusGate = 'plain'
+          open.hidden = false
+          open.addEventListener('click', timeout, { once: true })
+        }, wait)
+        window.addEventListener('campus:opening', () => {
+          clearTimeout(limit)
+          limit = setTimeout(timeout, wait)
+        }, { once: true })
         window.addEventListener('campus:ready', clear, { once: true })
         window.addEventListener('pagehide', clear, { once: true })
         // Reserve play time only on a first, direct home visit. Local picker
@@ -77,6 +93,7 @@
           } catch { /* No storage: avoid a recurring delay. */ }
         }
         root.setAttribute('data-campus-loading', '')
+        root.dataset.campusGate = 'wait'
         // Start after the first painted welcome, independent of navigation
         // latency. Asset downloads and app startup can run during this time.
         if (root.dataset.campusIntro) {
@@ -103,9 +120,12 @@
         <span class="campus-welcome-kicker">Welcome to</span>
         <strong class="campus-welcome-title">NNRG<br />TECH FEST <span>2027</span></strong>
         <div class="campus-play">
-          <strong>Ready to explore?</strong>
           <button type="button" class="campus-hint" hidden>Send a shooting star <span aria-hidden="true">✦</span></button>
-          <button type="button" id="campus-continue" disabled>Continue <span aria-hidden="true">→</span></button>
+        </div>
+        <div class="campus-gate">
+          <p class="campus-wait" role="status"><span class="campus-wait-dot" aria-hidden="true"></span>Please wait</p>
+          <div id="campus-gate-slot" class="campus-gate-slot"></div>
+          <button type="button" id="campus-open" class="campus-open" hidden>Open the site <span aria-hidden="true">→</span></button>
         </div>
       </div>
     </div>

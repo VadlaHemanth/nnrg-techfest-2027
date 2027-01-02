@@ -1,6 +1,5 @@
 import { flushSync } from 'react-dom'
 import { prepareTitleGlow } from '@/scene/titleGlow'
-import { getMotionEnabled, subscribeMotion } from '@/state/motion'
 import { setFxDegraded } from './fx'
 import { nextFrame, waitForGlass } from './glassReady'
 
@@ -25,13 +24,10 @@ export function startCurtain() {
   if (!root.hasAttribute('data-campus-loading')) return
   const controller = new AbortController()
   const signal = controller.signal
-  const skip = document.getElementById('campus-continue') as HTMLButtonElement | null
-  let timer: number | undefined
 
   function finish() {
     if (signal.aborted) return
     const restoreFocus = document.activeElement?.closest('#campus-loader')
-    window.clearTimeout(timer)
     controller.abort()
     window.dispatchEvent(new Event('campus:ready'))
     if (restoreFocus) document.querySelector<HTMLElement>('header .site-logo')?.focus({ preventScroll: true })
@@ -48,6 +44,13 @@ export function startCurtain() {
   window.addEventListener('campus:timeout', fallback, { signal })
   window.addEventListener('pagehide', finish, { signal })
 
+  // The visitor opens the site from the gate (see CampusGate). Nothing else
+  // does: no timer, key or hash change skips it.
+  const opened = new Promise<void>(resolve => {
+    window.addEventListener('campus:opening', () => resolve(), { signal, once: true })
+    signal.addEventListener('abort', () => resolve())
+  })
+
   async function boot() {
     // A prerendered h1 can exist before React has hydrated the controls.
     while (!signal.aborted && (!document.querySelector('main h1') ||
@@ -56,43 +59,21 @@ export function startCurtain() {
     await nextFrame()
     const assets = await prepare()
     if (signal.aborted) return
-    // A tap ends the play period, never the preparation. The five seconds
-    // include downloads and drawing, even on a slow first visit.
-    const prepared = waitForGlass(signal)
-    let play: Promise<void> | undefined
-    if (assets && skip && root.dataset.campusIntro && getMotionEnabled()) {
+    // Load, draw and warm the page behind the curtain while the visitor
+    // reaches for the slider, so opening usually has nothing left to wait for.
+    await waitForGlass(signal)
+    if (signal.aborted) return
+    await prepareTitleGlow()
+    await opened
+    if (signal.aborted) return
+    if (assets && root.dataset.campusIntro) {
       try {
         localStorage.setItem('nnrg.welcome.v1', 'seen')
       } catch { /* The current visit still works without storage. */ }
-      const started = performance.getEntriesByName('campus-welcome')[0]?.startTime ?? performance.now()
-      const remaining = Math.ceil(started + 5000 - performance.now())
-      if (!location.hash && !location.search) {
-        play = new Promise(resolve => {
-          const advance = () => resolve()
-          signal.addEventListener('abort', advance)
-          skip.disabled = false
-          skip.addEventListener('click', () => {
-            skip.setAttribute('aria-busy', 'true')
-            skip.textContent = 'Preparing…'
-            advance()
-          }, { signal, once: true })
-          window.addEventListener('keydown', event => {
-            if (event.key === 'Escape') advance()
-          }, { signal })
-          window.addEventListener('hashchange', advance, { signal })
-          const unsubscribe = subscribeMotion(() => { if (!getMotionEnabled()) advance() })
-          signal.addEventListener('abort', unsubscribe)
-          if (remaining > 0) timer = window.setTimeout(advance, remaining)
-          else advance()
-        })
-      }
     }
-    await Promise.all([prepared, play])
-    if (signal.aborted) return
-    await prepareTitleGlow()
     // Resize, storage and OS preference changes can replace surfaces while
-    // the visitor is still playing with the stars.
-    if (play) await waitForGlass(signal)
+    // the gate waits for the visitor.
+    await waitForGlass(signal)
     finish()
   }
   void boot().catch(fallback)

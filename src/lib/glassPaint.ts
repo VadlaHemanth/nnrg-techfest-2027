@@ -66,12 +66,15 @@ export function prepareRenderer(engine: GlassEngine) {
 // Only run while the curtain or switch feedback is up. Draw at most one
 // additional offscreen surface per frame. The kit sets data-glass-ready in
 // its drawn callback, after successful submission, never on module load.
+export const PAGE_HOSTS = '[data-glass-host]:not(#campus-loader [data-glass-host])'
+
 export function paintNextGlass(): boolean {
   const engine = renderer
   // Do not dirty the same offscreen surface again while its GPU fence is
   // pending, or scan every host's layout on frames that cannot draw yet.
   if (!engine || engine.pendingCopy()) return false
-  const hosts = document.querySelectorAll<HTMLElement>('[data-glass-host]')
+  // The curtain's own slider draws on demand; it is not page content.
+  const hosts = document.querySelectorAll<HTMLElement>(PAGE_HOSTS)
   let complete = !!hosts.length
   for (const host of hosts) {
     if (host.hasAttribute('data-glass-ready') || !host.offsetWidth || !host.offsetHeight) continue

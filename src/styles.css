@@ -1339,6 +1339,127 @@ html[data-campus-loading] .campus-intro {
   transition: none;
 }
 
+/* The gate: "Please wait" until the slider has painted, then Slide to open.
+   Both share one cell, so the curtain never shifts as the slider arrives. */
+.campus-gate {
+  display: grid;
+  justify-items: center;
+  width: min(320px, 82vw);
+  margin-top: 14px;
+}
+.campus-gate > .campus-wait,
+.campus-gate > .campus-gate-slot { grid-area: 1 / 1; }
+.campus-wait {
+  display: inline-flex;
+  align-items: center;
+  align-self: start;
+  gap: 10px;
+  min-height: 56px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.campus-wait-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.motion-off) .campus-wait-dot { animation: campus-wait 1.2s ease-in-out infinite; }
+}
+@keyframes campus-wait { 50% { opacity: 0.35; transform: scale(0.7); } }
+html:not([data-campus-gate=wait]) .campus-wait { visibility: hidden; }
+.campus-gate-slot { width: 100%; }
+html:is([data-campus-gate=wait], [data-campus-gate=plain]) .campus-gate-slot { visibility: hidden; }
+.campus-gate-controls { display: grid; justify-items: center; gap: 4px; width: 100%; }
+.campus-slide { width: 100%; }
+.campus-skip, .campus-open {
+  min-height: 44px;
+  padding-inline: 12px;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+  opacity: 0.88;
+}
+.campus-skip:disabled { visibility: hidden; }
+.campus-open {
+  grid-area: 1 / 1;
+  align-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  background: rgb(255 255 255 / 8%);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  opacity: 1;
+}
+.campus-open[hidden] { display: none; }
+.campus-skip:focus-visible, .campus-open:focus-visible, .campus-plain-slide:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+.campus-plain-slide {
+  --thumb: 48px;
+  position: relative;
+  width: 100%;
+  height: 56px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 12%);
+  border: 1px solid rgb(255 255 255 / 22%);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+html:not(.dark) .campus-plain-slide {
+  background: rgb(138 16 40 / 8%);
+  border-color: rgb(138 16 40 / 22%);
+}
+.campus-plain-slide[aria-disabled=true] { cursor: default; }
+.campus-plain-slide[data-dragging] { cursor: grabbing; }
+.campus-plain-fill, .campus-plain-thumb { position: absolute; top: 3px; border-radius: 999px; }
+.campus-plain-fill {
+  left: 3px;
+  height: var(--thumb);
+  width: calc(var(--thumb) + (100% - var(--thumb) - 8px) * var(--slide));
+  background: #de0301;
+  opacity: calc(0.3 + var(--slide) * 0.7);
+}
+.campus-plain-thumb {
+  left: calc(3px + (100% - var(--thumb) - 8px) * var(--slide));
+  display: grid;
+  place-items: center;
+  width: var(--thumb);
+  height: var(--thumb);
+  background: #fff;
+  color: #de0301;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 22%);
+}
+.campus-plain-thumb svg { width: 20px; height: 20px; }
+.campus-plain-label {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding-left: var(--thumb);
+  font-size: 15px;
+  font-weight: 600;
+  opacity: calc(1 - var(--slide) * 1.4);
+}
+.campus-plain-slide[aria-busy=true] .campus-plain-label { opacity: 1; padding-left: 0; padding-right: var(--thumb); color: #fff; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.motion-off) .campus-plain-slide:not([data-dragging]) :is(.campus-plain-fill, .campus-plain-thumb) {
+    transition: left 260ms cubic-bezier(0.22, 1, 0.36, 1), width 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
 /* Living Logo Red ruby gradient aura matching the hero title gradient */
 .campus-intro-glow {
   position: absolute;

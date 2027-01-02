@@ -1,7 +1,7 @@
 import { useLayoutEffect, useState, useSyncExternalStore, type RefObject } from 'react'
 import { setFxDegraded, useFxMode } from '@/lib/fx'
 import { getGlassStatus, isGlassPreparing } from '@/state/glass'
-import { paintNextGlass } from './glassPaint'
+import { PAGE_HOSTS, paintNextGlass } from './glassPaint'
 
 const emptySubscribe = () => () => {}
 
@@ -77,7 +77,7 @@ export async function waitForGlass(signal: AbortSignal) {
     await nextFrame()
     if (signal.aborted) return
     const full = getGlassStatus().mode === 'webgl'
-    const drawn = full ? paintNextGlass() : !document.querySelector('[data-glass-host]')
+    const drawn = full ? paintNextGlass() : !document.querySelector(PAGE_HOSTS)
     const ready = drawn && !isGlassPreparing() && !pending && document.fonts.status !== 'loading'
     if (painted && ready) return
     painted = ready
