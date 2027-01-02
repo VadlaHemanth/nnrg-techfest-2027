@@ -229,7 +229,6 @@ export function Header() {
             <Button
               size="lg"
               tone={useDarkControls ? 'dark' : 'default'}
-              plain
               title={glassTitle}
               aria-label={glassTitle}
               aria-pressed={glassStatus.enabled}

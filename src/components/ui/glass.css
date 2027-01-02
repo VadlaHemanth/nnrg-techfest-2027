@@ -9,7 +9,7 @@
   transition: translate 260ms cubic-bezier(.2,.9,.28,1.14), transform 160ms var(--ease-out);
 }
 
-.glass-toggle.lite-btn {
+.glass-toggle {
   flex-direction: column;
   gap: 1px;
   font-size: 10px;
@@ -20,7 +20,7 @@
 /* Toggles stay glass in both states. The state reads from the On/Off label, a brighter icon and
    a fine inner ring, never from a red fill. Hover adds no wash or lift. */
 .glass-toggle[aria-pressed=false] svg { opacity: .62; }
-html[data-glass=on] .glass-toggle[aria-pressed=true] {
+html[data-glass=on]:not([data-glass-mode=webgl]) .glass-toggle[aria-pressed=true] {
   box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 58%), inset 0 1px 1px rgb(255 255 255 / 40%);
 }
 /* Keep the menu's keyboard highlight discernible without a hover fill. */
