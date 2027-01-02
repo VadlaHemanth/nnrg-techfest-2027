@@ -57,9 +57,22 @@ test('the curtain clears before the header descends and hero actions rise', asyn
   const logo = await intermediate(page.locator('header .site-logo'), -1)
   const controls = await intermediate(page.locator('header .safe-top > div:visible'), -1)
   expect(controls).toBeGreaterThan(logo)
-  const explore = await intermediate(page.locator('.campus-actions a'))
-  const reveal = await intermediate(page.locator('.hero-reveal'))
-  expect(reveal).toBeGreaterThan(explore)
+  const actions = await intermediate(page.locator('.campus-actions'))
+  expect(actions).toBeGreaterThan(controls)
+  // Mid-rise, both stacked controls keep their gap, and their current and
+  // resting centres still hit the control itself, never the neighbour.
+  const hits = await page.locator('.campus-actions').evaluate(group => {
+    const shift = new DOMMatrixReadOnly(getComputedStyle(group).transform).m42
+    const explore = group.querySelector('a')!, reveal = group.querySelector('.hero-reveal')!
+    const a = explore.getBoundingClientRect(), b = reveal.getBoundingClientRect()
+    const hit = (el: Element, r: DOMRect, dy: number) =>
+      el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2 - dy))
+    return { shift, gap: Math.round(b.top - a.bottom),
+      ok: [hit(explore, a, 0), hit(explore, a, shift), hit(reveal, b, 0), hit(reveal, b, shift)] }
+  })
+  expect(hits.shift).toBeGreaterThan(2)
+  expect(hits.gap).toBe(await page.locator('.campus-actions').evaluate(el => Math.round(parseFloat(getComputedStyle(el).rowGap))))
+  expect(hits.ok).toEqual([true, true, true, true])
   await finish(page)
   await expect(page.locator('.campus-actions a')).toHaveCSS('opacity', '1')
   await expect(page.locator('#events-heading')).toHaveCSS('opacity', '0')

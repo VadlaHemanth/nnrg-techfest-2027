@@ -19,7 +19,10 @@ const TARGETS = [
 
 function pose(el: Element) {
   if (el.matches('header .safe-top > *')) return { y: -24, ms: 760 }
-  if (el.matches('.campus-actions > *')) return { y: 32, ms: 820 }
+  // The stacked hero actions sit 4 px apart. Rise as one group, less than
+  // half a control's height, so a tap never reaches the neighbour and each
+  // control keeps covering its resting centre throughout.
+  if (el.matches('.campus-actions')) return { y: 16, ms: 820 }
   if (el.matches('[data-deck-card], .team-stage, .aspect-video')) return { y: 38, ms: 860 }
   if (el.matches('h1, h2')) return { y: 28, ms: 780 }
   return { y: 22, ms: 700 }
@@ -135,7 +138,7 @@ export function ScrollEntrances({ path }: { path: string }) {
       // header and hero. Those controls were seen, so hiding them for an
       // entrance would flicker. They stay at rest instead.
       if (!loader || Number(getComputedStyle(loader).opacity) > 0.95) {
-        document.querySelectorAll<HTMLElement>('header .safe-top > *, .campus-actions > *').forEach(track)
+        document.querySelectorAll<HTMLElement>('header .safe-top > *, .campus-actions').forEach(track)
       }
       const transitions = loader?.getAnimations() ?? []
       void Promise.allSettled(transitions.map(a => a.finished)).then(() => {
