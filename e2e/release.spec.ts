@@ -1,5 +1,5 @@
 import { allowTestRenderer } from './glassProbe'
-import { test, expect } from '@playwright/test'
+import { test, expect } from './fixtures'
 import { readFile } from 'node:fs/promises'
 import { revealAllEvents } from './event-deck'
 

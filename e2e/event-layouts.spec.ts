@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import { DEPARTMENTS } from '../src/data/departments'
 import { EVENTS } from '../src/data/events'
 import { revealAllEvents } from './event-deck'

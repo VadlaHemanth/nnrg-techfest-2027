@@ -1,6 +1,6 @@
 import anchors from '../src/scene/anchors.json' with { type: 'json' }
 import { allowTestRenderer } from './glassProbe'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './fixtures'
 
 const open = async (page: Page) => {
   await page.goto('/?fx=lite&qa=1')

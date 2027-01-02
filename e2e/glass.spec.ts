@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './fixtures'
 import { allowTestRenderer } from './glassProbe'
 
 const control = (page: Page) => page.locator('header [aria-label^="Liquid Glass"]:visible')

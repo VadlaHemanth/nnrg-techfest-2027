@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 
 const place = 'https://www.google.com/maps/place/Nalla+Narasimha+Reddy+Education+Society%E2%80%99s+Group+of+Institutions/@17.4022569,78.6506075,18.5z/data=!4m6!3m5!1s0x3bcb90cedb836e63:0xae409c5cd6f1ce0c!8m2!3d17.4025142!4d78.6526669!16s%2Fm%2F0zrq8db?hl=en-IN&entry=ttu&g_ep=EgoyMDI2MTIxNi4wIKXMDSoASAFQAw%3D%3D'
 

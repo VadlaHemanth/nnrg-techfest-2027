@@ -37,6 +37,8 @@ export async function slideToOpen(page: Page, { via = 'pointer', timeout = 60000
     // Hold at the end until the gate confirms, as a finger does.
     await page.waitForFunction(() => document.documentElement.dataset.campusGate !== 'slide', null, { timeout })
     await page.mouse.up()
+    // Leave the pointer where a fresh page has it, off the content.
+    await page.mouse.move(0, 0)
   }
 }
 

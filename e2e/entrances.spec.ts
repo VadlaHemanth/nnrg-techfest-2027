@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from './fixtures'
 
 // Seek the real entrance to a reproducible intermediate frame before its first
 // paint. Sampling after a fixed sleep misses the whole glide on busy runners.

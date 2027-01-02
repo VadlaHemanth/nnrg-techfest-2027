@@ -1,6 +1,6 @@
 import { allowTestRenderer } from './glassProbe'
 import { AxeBuilder } from '@axe-core/playwright'
-import { chromium, expect, test } from '@playwright/test'
+import { chromium, expect, test } from './fixtures'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'

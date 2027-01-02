@@ -1,7 +1,16 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, slideToOpen, test, type Page } from './fixtures'
 import sharp from 'sharp'
 
-const ready = (page: Page) => page.waitForSelector('html[data-motion]:not([data-campus-loading])')
+const ready = async (page: Page) => {
+  await slideToOpen(page)
+  await page.waitForSelector('html[data-motion]:not([data-campus-loading])')
+  // Measure the resting header and hero: let the curtain and their entrances finish.
+  await page.locator('#campus-loader').waitFor({ state: 'hidden' })
+  await page.evaluate(() => Promise.all(document.getAnimations()
+    .filter(a => a.effect instanceof KeyframeEffect && (a.effect.target as Element | null)?.closest?.('header, .campus-actions') &&
+      a.effect.getComputedTiming().endTime !== Infinity)
+    .map(a => a.finished.catch(() => {}))))
+}
 const sizes = [[320, 568], [390, 844], [568, 320], [844, 390], [768, 1024], [1024, 768],
   [1440, 900], [2560, 900], [3440, 1080], [3440, 1440]]
 
@@ -117,45 +126,48 @@ test('round full-logo icons have transparent corners and a red wordmark', async 
   }
 })
 
-test('direct welcome gives five seconds of play from first paint, then opens automatically', async ({ page }) => {
-  await page.addInitScript(() => {
-    window.addEventListener('campus:ready', () => {
-      const start = performance.getEntriesByName('campus-welcome')[0]
-      if (start) document.documentElement.dataset.playTime = String(performance.now() - start.startTime)
-    }, { once: true })
+test.describe('welcome gate without a slide', () => {
+  test.use({ autoOpen: false })
+
+  test('direct welcome never opens by itself, even after the former five-second play', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'domcontentloaded' })
+    await expect(page.locator('html')).toHaveAttribute('data-campus-gate', 'slide', { timeout: 40000 })
+    await page.waitForTimeout(6000)
+    await expect(page.locator('html')).toHaveAttribute('data-campus-loading', '')
+    await expect(page.locator('#root')).toHaveAttribute('inert', '')
+    await ready(page)
+    await expect(page.locator('#root')).not.toHaveAttribute('inert', '')
+    await page.goto('/')
+    await expect(page.locator('html')).not.toHaveAttribute('data-campus-intro')
+    await ready(page)
   })
-  await page.goto('/')
-  await ready(page)
-  expect(Number(await page.locator('html').getAttribute('data-play-time'))).toBeGreaterThanOrEqual(5000)
-  await expect(page.locator('#root')).not.toHaveAttribute('inert', '')
-  await page.goto('/')
-  await expect(page.locator('html')).not.toHaveAttribute('data-campus-intro')
-  await ready(page)
 })
 
-test('fresh welcome waits for assets, permits play, then offers keyboard or touch Continue', async ({ page, isMobile }) => {
-  let release!: () => void
-  const hold = new Promise<void>(resolve => { release = resolve })
-  await page.route(/\/media\/campus-[dm]-\d+\.(avif|webp)/, async route => {
-    await hold
-    await route.continue()
+test.describe('welcome gate', () => {
+  test.use({ autoOpen: false })
+
+  test('fresh welcome permits play and the slide, then says Please wait until assets are in', async ({ page, isMobile }) => {
+    let release!: () => void
+    const hold = new Promise<void>(resolve => { release = resolve })
+    await page.route(/\/media\/campus-[dm]-\d+\.(avif|webp)/, async route => {
+      await hold
+      await route.continue()
+    })
+    await page.goto('/', { waitUntil: 'domcontentloaded' })
+    const shoot = page.getByRole('button', { name: 'Send a shooting star' })
+    await (isMobile ? shoot.tap() : shoot.press('Enter'))
+    await (isMobile ? page.touchscreen.tap(42, 62) : page.mouse.click(42, 62))
+    await slideToOpen(page, { via: isMobile ? 'button' : 'pointer' })
+    await page.waitForTimeout(600)
+    await expect(page.locator('#root')).toHaveAttribute('inert', '')
+    await expect(page.getByRole('status').filter({ hasText: 'Please wait' })).toBeVisible()
+    release()
+    await ready(page)
+    await expect(page.locator('#root')).not.toHaveAttribute('inert', '')
+    await page.reload()
+    await expect(page.locator('html')).not.toHaveAttribute('data-campus-intro')
+    await ready(page)
   })
-  await page.goto('/', { waitUntil: 'domcontentloaded' })
-  const skip = page.locator('#campus-continue')
-  await expect(page.getByText('Ready to explore?')).toBeVisible()
-  const shoot = page.getByRole('button', { name: 'Send a shooting star' })
-  await (isMobile ? shoot.tap() : shoot.press('Enter'))
-  await expect(skip).toBeDisabled()
-  await (isMobile ? page.touchscreen.tap(42, 62) : page.mouse.click(42, 62))
-  await expect(page.locator('#root')).toHaveAttribute('inert', '')
-  release()
-  await expect(skip).toBeEnabled()
-  await (isMobile ? skip.tap() : skip.press('Enter'))
-  await ready(page)
-  await expect(page.locator('#root')).not.toHaveAttribute('inert', '')
-  await page.reload()
-  await expect(page.locator('html')).not.toHaveAttribute('data-campus-intro')
-  await ready(page)
 })
 
 // A decoded image and opaque title can both be hidden under a stale fade veil.
@@ -170,11 +182,11 @@ async function expectCampusPhoto(page: Page) {
   expect(channels[1].stdev).toBeGreaterThan(20)
 }
 
-test('a direct Events link bypasses the welcome hold', async ({ page }) => {
+test('a direct Events link skips the welcome play and lands on Events after the slide', async ({ page }) => {
   await page.goto('/#departments', { waitUntil: 'domcontentloaded' })
   await ready(page)
   await expect(page.locator('#events-heading')).toBeInViewport()
-  await expect(page.locator('#campus-continue')).toBeHidden()
+  await expect(page.locator('html')).not.toHaveAttribute('data-campus-intro')
   expect(await page.evaluate(() => localStorage.getItem('nnrg.welcome.v1'))).toBeNull()
 })
 

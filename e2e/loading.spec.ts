@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 
 test('About and Team load on approach and keep usable content during real waits', async ({ page }) => {
   let releasePhoto!: () => void

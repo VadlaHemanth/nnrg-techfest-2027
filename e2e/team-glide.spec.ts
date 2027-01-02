@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './fixtures'
 
 const open = async (page: Page, dark = false) => {
   if (dark) await page.addInitScript(() => localStorage.setItem('nnrg-theme', 'dark'))

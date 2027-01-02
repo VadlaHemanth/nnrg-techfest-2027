@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import { allowTestRenderer } from './glassProbe'
 
 test('refresh waits for GPU warm-up even after a gesture and releases only discarded contexts', async ({ page, browserName }) => {
