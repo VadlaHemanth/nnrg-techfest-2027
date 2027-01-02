@@ -157,8 +157,14 @@ export function useScrollMemory() {
       const main = document.getElementById('main')
       const target = document.getElementById(id)
       if (main && target && typeof ResizeObserver !== 'undefined') {
+        // Any scroll the hold did not make (the visitor, a reduced-motion
+        // reset, a script) ends it, so it never fights another position.
+        let expected = window.scrollY
         const follow = new ResizeObserver(() => {
-          if (Math.abs(target.getBoundingClientRect().top - anchoredTop()) > 2) target.scrollIntoView({ behavior: 'instant' })
+          if (Math.abs(target.getBoundingClientRect().top - anchoredTop()) > 2) {
+            target.scrollIntoView({ behavior: 'instant' })
+            expected = window.scrollY
+          }
         })
         const anchoredTop = () => parseFloat(getComputedStyle(target).scrollMarginTop) || 0
         follow.observe(main)
@@ -174,6 +180,9 @@ export function useScrollMemory() {
         for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
           window.addEventListener(type, stop, { passive: true, signal: settle.signal })
         }
+        window.addEventListener('scroll', () => {
+          if (Math.abs(window.scrollY - expected) > 2) stop()
+        }, { passive: true, signal: settle.signal })
       }
     }
     document.addEventListener('click', remember, true)
